@@ -62,6 +62,25 @@
       <section id="metrics" class="metrics" aria-label="Estado de las cuentas"></section>
       <details id="balanceBox" class="balance-detail"></details>
 
+      <section id="auditSection" class="audit-section" hidden aria-label="Detalle del ajuste aprobado de la Lista 5">
+        <div class="audit-heading">
+          <div>
+            <p class="eyebrow">LISTA 5 · AJUSTE APROBADO</p>
+            <h2 id="auditTitle">De dónde salió el ajuste</h2>
+            <p>Los importes son la parte que corresponde a Mimi. Las compras personales que ella pagó no generan cobro.</p>
+          </div>
+          <span class="audit-state">Solo pendiente el ajuste</span>
+        </div>
+        <div id="auditMath" class="audit-math"></div>
+        <p id="auditExplanation" class="audit-explanation"></p>
+        <details id="auditDetails" class="audit-details">
+          <summary>Ver las 41 compras, fechas y categorías <span aria-hidden="true">⌄</span></summary>
+          <div id="auditRows" class="audit-body"></div>
+        </details>
+        <button id="auditCopy" type="button" class="link-button">Copiar detalle del ajuste para WhatsApp</button>
+        <p id="auditCopyStatus" class="feedback compact" role="status"></p>
+      </section>
+
       <section class="browser" aria-label="Movimientos detallados">
         <div class="browser-head">
           <div>
