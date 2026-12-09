@@ -57,6 +57,71 @@ export default async function handler(req, res) {
         included: row[8]
       } : row);
     }
+
+    // La corrección aprobada está en una variable cifrada de Vercel,
+    // no en el repositorio público ni en las compras originales.
+    const adjustmentText = process.env.LIST5_ADJUSTMENT_APPROVED;
+    if (adjustmentText) {
+      const adjustment = Number(adjustmentText);
+      const toCents = amount => Math.round(Number(amount || 0) * 100);
+      if (!Number.isFinite(adjustment) || adjustment <= 0) {
+        throw new Error("Ajuste aprobado inválido");
+      }
+      const adjustmentCents = toCents(adjustment);
+      const list5 = parsed.lists.find(list => list.label === "Lista 5");
+      const summary = parsed.summary;
+      if (!list5 || !summary || !Number.isFinite(summary.oldDue) || !Number.isFinite(summary.combined)) {
+        throw new Error("Faltan importes de conciliación");
+      }
+      const originalTotalCents = toCents(list5.total);
+      const previousDueCents = toCents(summary.oldDue);
+      const combinedCents = toCents(summary.combined);
+      const adjustmentRows = list5.rows.filter(row => row.included === false);
+      const classifiedCents = adjustmentRows.reduce((sum,row) => sum + toCents(row.impact),0);
+
+      // Si las filas coinciden con el ajuste aprobado, incorporarlas una a una.
+      // Si no, conservar las clasificaciones y registrar el ajuste consolidado
+      // sin modificar arbitrariamente el importe de ninguna compra.
+      if (adjustmentRows.length > 0 && classifiedCents === adjustmentCents) {
+        for (const row of adjustmentRows) {
+          row.included = true;
+          row.adjustmentApproved = true;
+          if (/sin aprobar|por aprobar|pendiente de aprobaci[oó]n/i.test(row.status || "")) {
+            row.status = "Ajuste incorporado; pendiente de pago";
+          }
+        }
+        list5.adjustmentReconciled = true;
+      } else {
+        list5.rows.push({
+          date: "25/11/26",
+          name: "Ajuste aprobado de compras de la Lista 5",
+          payer: "Juan y Mimi",
+          full: null,
+          impact: adjustmentCents / 100,
+          category: "Ajuste de conciliación",
+          status: "Incorporado; pendiente de pago",
+          note: "El detalle de compras originales permanece separado para comprobación.",
+          included: true,
+          adjustmentApproved: true
+        });
+        list5.adjustmentReconciled = false;
+      }
+
+      list5.originalCoveredTotal = originalTotalCents / 100;
+      list5.approvedAdjustment = adjustmentCents / 100;
+      list5.currentOutstanding = adjustmentCents / 100;
+      list5.total = (originalTotalCents + adjustmentCents) / 100;
+      list5.state = "Lista corregida · original cubierto · ajuste pendiente";
+      list5.note = "El importe original ya quedó cubierto; únicamente el ajuste aprobado sigue pendiente de pago.";
+      list5.adjustmentNote = "";
+
+      summary.previousListsPending = previousDueCents / 100;
+      summary.oldDue = (previousDueCents + adjustmentCents) / 100;
+      summary.combined = (combinedCents + adjustmentCents) / 100;
+      summary.list5PossibleAdjustment = 0;
+      summary.list5ApprovedAdjustment = adjustmentCents / 100;
+      summary.lastReconciliation = "Ajuste Lista 5 aprobado; Lista 6 sigue provisional";
+    }
     return res.status(200).json(parsed);
   } catch {
     return res.status(500).json({ error: "No se pudieron abrir las cuentas privadas." });
