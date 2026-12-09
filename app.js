@@ -425,7 +425,7 @@ function moveCalendarMonth(delta) {
   const match = state.calendarMonth.match(/^(\d{4})-(\d\d)$/);
   const adjusted = new Date(Number(match[1]), Number(match[2]) - 1 + delta, 1);
   const result = dateISO(adjusted.getFullYear(), adjusted.getMonth() + 1, 1).slice(0, 7);
-  if (result < "2026-09" || result > "2026-12") return;
+  if (result < "2026-08" || result > "2026-12") return;
   state.calendarMonth = result;
   state.selectedDay = null;
   renderCalendar();
@@ -455,7 +455,11 @@ function renderCalendarDayDetails() {
   const chargeAmount = sum(charges) / 100;
   const discountAmount = -sum(discounts) / 100;
   const difference = Math.round((chargeAmount - discountAmount) * 100) / 100;
-  const cycleTitle = cycle ? "Lista " + cycle.number + (iso === cycle.end ? " · Día de corte" : "") : "Fuera de las seis listas";
+  const associatedListNumber = cycle ? cycle.number : (entries.length ? entries[0].index + 1 : null);
+  const cycleTitle = cycle
+    ? "Lista " + cycle.number + (iso === cycle.end ? " · Día de corte" : "")
+    : associatedListNumber ? "Ajuste anterior registrado en Lista " + associatedListNumber
+    : "Fuera de las seis listas";
 
   let html = '<div class="day-detail-header"><div>' +
     '<h4>' + escapeHTML(displayDay(iso)) + '</h4>' +
@@ -484,9 +488,9 @@ function renderCalendarDayDetails() {
   if (!entries.length) {
     html += '<p class="day-empty">No hay compras con fecha registrada para este día y filtro. Puedes abrir la lista completa.</p>';
   }
-  if (cycle) {
+  if (associatedListNumber) {
     html += '<div class="day-actions"><button class="link-button" type="button" data-open-cycle="' +
-      cycle.number + '">Abrir Lista ' + cycle.number + ' completa</button>' +
+      associatedListNumber + '">Abrir Lista ' + associatedListNumber + ' completa</button>' +
       (entries.length ? '<button class="link-button" type="button" data-copy-day="' + iso + '">Copiar movimientos de este día</button>' : '') +
       '</div>';
   }
@@ -499,7 +503,7 @@ function renderCalendar() {
   const daysCount = new Date(year, month, 0).getDate();
   const offsetMonday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
   $("#calMonth").textContent = MONTHS_ES[month - 1].replace(/^./, char => char.toUpperCase()) + " " + year;
-  $("#calPrev").disabled = state.calendarMonth <= "2026-09";
+  $("#calPrev").disabled = state.calendarMonth <= "2026-08";
   $("#calNext").disabled = state.calendarMonth >= "2026-12";
   const cells = [];
   for (let i = 0; i < offsetMonday; i++) cells.push('<span class="calendar-pad" aria-hidden="true"></span>');
@@ -511,17 +515,21 @@ function renderCalendar() {
     const hasMimi = entries.some(e => !isReview(e.row) && e.row.payer === "Mimi");
     const hasReview = entries.some(e => isReview(e.row));
     const selected = iso === state.selectedDay;
-    const outsidePeriod = state.period !== "all" && (!cycle || String(cycle.number) !== state.period);
+    const belongsToPeriod = (cycle && String(cycle.number) === state.period) ||
+      entries.some(entry => String(entry.index + 1) === state.period);
+    const outsidePeriod = state.period !== "all" && !belongsToPeriod;
     const classes = [
       "calendar-day", entries.length ? "has-items" : "", selected ? "is-selected" : "",
-      !cycle ? "no-list" : "", outsidePeriod ? "is-outside-list" : "",
+      !cycle && !entries.length ? "no-list" : "", outsidePeriod ? "is-outside-list" : "",
       cycle && iso === cycle.end ? "is-cutoff" : ""
     ].filter(Boolean).join(" ");
     const legend = (hasJuan ? '<i class="legend-dot paid-juan"></i>' : '') +
       (hasMimi ? '<i class="legend-dot paid-mimi"></i>' : '') +
       (hasReview ? '<i class="legend-dot review"></i>' : '');
-    const caption = cycle ? iso === cycle.end ? "Corte L" + cycle.number : "L" + cycle.number : "—";
-    const label = displayDay(iso) + (cycle ? ", lista " + cycle.number : "") +
+    const caption = cycle ? (iso === cycle.end ? "Corte L" + cycle.number : "L" + cycle.number) :
+      entries.length ? "Ajuste L" + (entries[0].index + 1) : "—";
+    const label = displayDay(iso) + (cycle ? ", lista " + cycle.number :
+      entries.length ? ", ajuste de lista " + (entries[0].index + 1) : "") +
       (entries.length ? ", " + entries.length + " movimientos" : ", sin movimientos") +
       (cycle && iso === cycle.end ? ", día de corte" : "");
     cells.push('<button class="' + classes + '" type="button" data-cal-day="' + iso +
