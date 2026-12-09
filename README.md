@@ -1,21 +1,32 @@
-# Portal privado de cuentas familiares
-Este repositorio **no contiene importes, recibos, nombres de comercios ni información bancaria privada**. Solo publica la interfaz y un endpoint protegido.
+# Cuentas de casa — portal de consulta por IP
 
-## Cómo se accede
-La portada es pública, pero los datos se entregan únicamente cuando se cumplen **las tres condiciones**: 
-1. La IP pública de la solicitud coincide exactamente con la variable de Vercel `HOME_IP`.
-2. El código de acceso coincide con el SHA-256 guardado como `ACCESS_HASH`.
-3. El JSON privado está cargado en la variable de Vercel `LEDGER_DATA_BR`, `LEDGER_DATA_GZ` o `LEDGER_DATA`.
-Si alguna variable falta, el servidor responde 503 o 403 sin datos: **fail closed**.
+Este repositorio público contiene **solo la interfaz y la lógica de autorización**. El archivo con compras, importes y saldos **NO** se guarda en GitHub.
 
-## Configuración en Vercel
-- Proyecto de Vercel enlazado al repositorio. Variables de entorno cifradas, solo en `production`.
-- `HOME_IP`: IP pública del router de casa; entra a la portada desde ese Wi-Fi y pulsa **Ver IP**.
-- `ACCESS_HASH`: hash SHA-256 de un código secreto privado, **no** pongas el código en este repositorio.
-- `LEDGER_DATA_BR`: JSON privado comprimido con Brotli y codificado en base64 (recomendado). Como alternativa, se admite `LEDGER_DATA_GZ` (gzip en base64) o `LEDGER_DATA` (JSON literal), con `summary` y `lists`. Cada lista contiene `label`, `period`, `state`, `total`, `note` y `rows`; cada fila tiene `date`, `name`, `payer`, `full`, `impact`, `category`, `status`.
-- Volver a desplegar después de modificar variables de entorno. Si cambia la IP del router, actualizar `HOME_IP`.
+## Acceso sin contraseña
 
-**Importante:** nunca pegues `LEDGER_DATA` en código público, ni en una página HTML ni en el cliente. La IP sola no es autenticación suficiente; el código sigue siendo obligatorio. La portada visible desde Internet no contiene cifras. La ausencia de garantía de disponibilidad absoluta aplica a cualquier hosting.
+La portada de la página es pública. El archivo completo se descarga **solo si la IP pública de la solicitud coincide con `HOME_IP`**. Ya no se requiere contraseña ni código.
 
-## Estado inicial y privacidad
-La interfaz, libre de importes, es pública. El archivo privado permanece **cerrado por defecto** hasta establecer `HOME_IP` desde la red doméstica. Después se exige además el código secreto. Se puede copiar el resumen o cada lista para WhatsApp, sin enviar nada automáticamente.
+1. Conéctate al Wi-Fi doméstico.
+2. Abre la web y pulsa **Ver la IP de esta red**.
+3. Configura esa IP pública en Vercel como variable cifrada `HOME_IP` para producción (no uses una IP local 192.168.x.x).
+4. Vuelve a desplegar el proyecto. Si cambia la IP pública del proveedor, hay que actualizar esa variable.
+
+Si falta `HOME_IP` o el archivo privado, el servidor **deniega el acceso por defecto**.
+
+## Datos privados
+
+El JSON con `summary` y `lists` debe permanecer **solo en las variables privadas de Vercel**:
+
+- `LEDGER_DATA_BR`: Brotli + base64 (preferida).
+- `LEDGER_DATA_GZ`: gzip + base64 (alternativa).
+- `LEDGER_DATA`: JSON literal (alternativa).
+
+Cada lista contiene `label`, `period`, `state`, `total`, `note` y `rows`. Cada movimiento muestra fecha, comercio, pagador, importe original, efecto en el saldo, clasificación y estado.
+
+Nunca incluyas el archivo financiero en HTML, JavaScript público, commits ni GitHub Issues.
+
+## Advertencia importante
+
+El bloqueo por IP **no equivale a una cuenta privada con autenticación**. Quien use la red de casa y pueda acceder a la URL puede ver las cuentas; si un proveedor comparte la misma IP pública con otras casas, podrían verse afectadas las restricciones. VPN, datos móviles e IP dinámica pueden impedir el acceso legítimo. Si los datos son especialmente sensibles, vuelve a habilitar autenticación además de la IP.
+
+La página no envía WhatsApp automáticamente; solo permite copiar texto.
