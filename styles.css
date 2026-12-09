@@ -271,3 +271,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 26px; }
 @media(max-width:640px){ .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .metrics .metric:last-child { grid-column: auto; } }
+
+.calendar-undated { margin: 13px 0 0; }
+.calendar-undated details { border: 1px solid #ebdfc5; border-radius: 10px; background: #fffcf6; overflow: hidden; }
+.calendar-undated summary { padding: 12px 14px; font-size: 12px; font-weight: 750; color: #795920; cursor: pointer; }
+.calendar-undated .undated-body { padding: 4px 13px 14px; background: white; border-top: 1px solid #f2e8d4; }
+.calendar-undated .undated-body p { color: var(--muted); font-size: 11px; line-height: 1.55; }
+.calendar-undated .undated-group-label { font-size: 11px; font-weight: 800; margin: 14px 0 6px; color: var(--ink); }
+.calendar-cal-note { color: var(--muted); font-size: 11px; line-height: 1.55; margin: 6px 1px 10px; }
