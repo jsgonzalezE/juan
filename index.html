@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuentas de casa · Archivo privado</title>
+<meta name="description" content="Acceso privado al archivo de cuentas familiares.">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+<header class="header"><div class="brand-symbol">C</div><div class="brand-block"><strong>CUENTAS DE CASA</strong><span>Archivo familiar · Acceso restringido</span></div><span class="chip"><i class="dot"></i> PRIVADO</span></header>
+<section id="login" class="login-pane">
+  <div class="eyebrow">DOCUMENTO COMPARTIDO</div>
+  <h1>Todo claro, compra por compra.</h1>
+  <p class="lede">Seis listas organizadas para revisar juntos los gastos, descuentos y pagos, sin perder el detalle de cada movimiento.</p>
+  <form id="accessForm" class="login-form" autocomplete="off">
+    <label for="code">Código privado de acceso</label>
+    <div class="form-row"><input id="code" type="password" placeholder="Código privado" minlength="1" maxlength="256" required autocomplete="off"/><button class="primary" type="submit">Abrir cuentas</button></div>
+  </form>
+  <p id="msg" class="status">Solo se puede entrar desde el Wi-Fi de casa y con el código privado.</p>
+  <button id="myIP" class="textbutton" type="button">Ver la IP de esta red para configurar acceso</button>
+  <p class="fine">Si estás usando datos móviles o una VPN, puede que no puedas entrar. Ninguna cantidad ni movimiento se publica en esta página.</p>
+</section>
+<section id="vault" class="vault" hidden>
+  <div class="intro"><div><div class="eyebrow">CONCILIACIÓN FAMILIAR</div><h1>Juan y Mimi</h1><p>Compras con fechas, descuentos y estado de cada lista.</p></div><button id="lock" class="subtle">Cerrar archivo</button></div>
+  <div class="metrics" id="metrics"></div>
+  <nav class="tabs" aria-label="Vistas"><button data-tab="lists" class="active" type="button">1 · Listas</button><button data-tab="mimi" type="button">2 · Mimi</button><button data-tab="juan" type="button">3 · Juan</button></nav>
+  <div class="filters"><label>Buscar una compra <input id="search" placeholder="Comercio, fecha, categoría…" type="search" /></label><span id="viewInfo"></span></div>
+  <div id="content" class="content"></div>
+  <footer><p>Los movimientos se muestran para transparencia. Los importes provisionales y ajustes no aprobados no son solicitudes nuevas de pago.</p></footer>
+</section>
+<footer class="public-footer">Archivo familiar · Acceso desde la red autorizada · Sin datos financieros públicos</footer>
+</div>
+<script type="module" src="/app.js"></script>
+</body></html>
