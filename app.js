@@ -19,6 +19,18 @@ function categoryOf(row) {
   const category = normalize(row.category);
   const name = normalize(row.name);
   const payer = normalize(row.payer);
+  if (row.auditOnly) {
+    if (row.impact === 0) return "Personales";
+    if (category.includes("supermercado")) return "Mercado";
+    if (category.includes("gasolina") || category.includes("transporte")) return "Auto y transporte";
+    if (category.includes("restaurante")) return "Comidas";
+    if (category.includes("tecnolog") || category.includes("compras en linea") || category.includes("ropa")) return "Compras";
+    if (category.includes("belleza") || category.includes("maquina")) return "Personales";
+    if (category.includes("cuotas klarna")) return "Klarna";
+    if (category.includes("servicios digitales")) return "Servicios";
+    if (category.includes("entretenimiento")) return "Entretenimiento";
+    if (category.includes("movimientos personales")) return "Personales";
+  }
   if (payer.includes("visa") || category === "visa" || name.includes("pago visa") || name.includes("visa uw")) return "Visa";
   if (category.includes("empresa")) return "Empresa";
   if (category.includes("personal")) return "Personales";
@@ -39,6 +51,170 @@ function categoryOf(row) {
 function totalFor(rows, includeReview = false) {
   return rows.reduce((sum, row) => sum + ((includeReview || !isReview(row)) ? cents(row.impact) : 0), 0);
 }
+
+/* Originales de Lista 5 y auditoría aprobada se muestran por separado para no
+   duplicar filas ni esconder la conciliación de las 41 compras. */
+function baseRowsForList(list) {
+  if (list?.label === "Lista 5" && list.adjustmentAudit) {
+    return list.rows.filter(row => !row.adjustmentApproved && row.included !== false);
+  }
+  return list.rows || [];
+}
+function displayRowsForList(list) {
+  const original = baseRowsForList(list);
+  if (list?.label !== "Lista 5" || !list.adjustmentAudit) return original;
+  return original.concat(list.adjustmentAudit.rows.map(row => ({
+    ...row,
+    included: true,
+    auditOnly: true,
+    status: row.classification === "Compartido 50/50"
+      ? "Compra compartida · ajuste aprobado"
+      : row.impact === 0
+        ? "Personal de Mimi · fuera del cobro"
+        : "Personal de Mimi pagado por Juan · ajuste aprobado",
+    note: row.impact === 0
+      ? "Mimi pagó este gasto personal: no suma ni descuenta."
+      : "Movimiento incluido una sola vez en el ajuste aprobado de Lista 5."
+  })));
+}
+
+
+/* Desglose detallado del ajuste aprobado. Sin montos ni compras hardcodeadas
+   en esta aplicación pública: todos vienen del endpoint restringido. */
+const AUDIT_CATEGORIES = [
+  "Supermercados y mercado","Gasolina y transporte","Tecnología y electrónica",
+  "Ropa, tiendas y hogar","Belleza y cuidado personal","Cuotas Klarna",
+  "Máquinas expendedoras","Servicios digitales","Restaurantes y domicilios",
+  "Compras en línea","Entretenimiento y entradas","Movimientos personales excluidos","Otros"
+];
+const AUDIT_GROUPS = [
+  {key:"juanShared", label:"1. Compras compartidas pagadas por Juan",
+   desc:"Mimi debe su mitad de estas compras.", className:""},
+  {key:"juanPersonal", label:"2. Gastos personales de Mimi pagados por Juan",
+   desc:"Se agrega el importe completo porque Juan los pagó.", className:""},
+  {key:"mimiShared", label:"3. Descuento por compras compartidas pagadas por Mimi",
+   desc:"Se resta la mitad que corresponde a Juan.", className:"discount"},
+  {key:"mimiExcluded", label:"4. Gastos personales pagados por Mimi",
+   desc:"Se muestran para transparencia. No cambian la deuda.", className:"excluded"}
+];
+function auditGroupOf(row) {
+  if (row.payer === "Juan") return row.classification === "Compartido 50/50" ? "juanShared" : "juanPersonal";
+  return row.classification === "Compartido 50/50" ? "mimiShared" : "mimiExcluded";
+}
+function auditRowsByGroup(audit, key) {
+  return (audit.rows || []).filter(row => auditGroupOf(row) === key);
+}
+function auditSum(rows) {
+  return rows.reduce((acc,row) => acc + cents(row.impact), 0) / 100;
+}
+function auditCategorySort(categories) {
+  return [...categories].sort((a,b) => {
+    const ia=AUDIT_CATEGORIES.indexOf(a), ib=AUDIT_CATEGORIES.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b,"es");
+  });
+}
+function auditSingleRow(row) {
+  const value = Number(row.impact) || 0;
+  const portion = row.classification === "Compartido 50/50"
+    ? "50% de la compra"
+    : value === 0 ? "Personal, excluido del reparto" : "Importe completo";
+  return '<div class="audit-purchase">' +
+    '<div class="audit-purchase-main"><strong>' + escapeHTML(row.name) +
+    '</strong><small>' + escapeHTML(row.date) + ' · compra original ' + money(row.full) +
+    ' · ' + escapeHTML(portion) + '</small></div>' +
+    '<strong class="audit-purchase-value ' + (value < 0 ? "discount" : value === 0 ? "excluded" : "") +
+    '">' + (value > 0 ? "+" : "") + money(value) + '</strong></div>';
+}
+function auditGroupHtml(audit, group) {
+  const rows = auditRowsByGroup(audit,group.key);
+  if (!rows.length) return "";
+  const buckets = [...new Set(rows.map(row => row.category))];
+  const categories = auditCategorySort(buckets).map(category => {
+    const items = rows.filter(row => row.category === category);
+    return '<section class="audit-category"><div class="audit-category-heading"><h4>' +
+      escapeHTML(category) + ' · ' + items.length +
+      '</h4><span>' + money(auditSum(items)) + '</span></div>' +
+      items.map(auditSingleRow).join("") + '</section>';
+  }).join("");
+  const subtotal = auditSum(rows);
+  return '<section class="audit-group"><div class="audit-grouphead"><h3>' +
+    escapeHTML(group.label) + ' · ' + rows.length + ' movimientos</h3>' +
+    '<strong class="' + escapeHTML(group.className) + '">' + (subtotal > 0 ? "+" : "") +
+    money(subtotal) + '</strong></div><p>' + escapeHTML(group.desc) +
+    '</p>' + categories + '</section>';
+}
+function renderAuditPanel() {
+  const list = state.data?.lists?.find(item => item.label === "Lista 5");
+  const audit = list?.adjustmentAudit;
+  const panel = $("#auditSection");
+  if (!audit || !Array.isArray(audit.rows)) {panel.hidden = true;return;}
+  panel.hidden = false;
+  $("#auditTitle").textContent = "¿De dónde salieron los " + money(list.approvedAdjustment) + "?";
+  const v = audit.subtotals || {};
+  const small = (title,value,style="") =>
+    '<div class="audit-number ' + style + '"><small>' + escapeHTML(title) +
+    '</small><strong>' + (value>0?"+":"") + money(value) + '</strong></div>';
+  $("#auditMath").innerHTML =
+    small("Compras compartidas pagadas por Juan",v.juanShared) +
+    small("Personales de Mimi pagados por Juan",v.juanPaidMimiPersonal) +
+    small("Descuento por compras pagadas por Mimi",v.mimiSharedDiscount,"discount") +
+    small("Ajuste aprobado",v.approvedNet,"total");
+  $("#auditExplanation").textContent =
+    "La Lista 5 original de " + money(list.originalCoveredTotal) +
+    " ya estaba cubierta. El total corregido es " + money(list.total) +
+    ", pero SOLO queda pendiente el ajuste aprobado de " + money(list.currentOutstanding) +
+    ". Las compras de Mimi para ella misma se muestran aparte con efecto $0.00.";
+  $("#auditRows").innerHTML = AUDIT_GROUPS.map(group => auditGroupHtml(audit,group)).join("") +
+    '<p class="audit-foot">Los 41 movimientos se clasificaron individualmente. Estas mismas compras no generan otro cargo adicional por mostrarse aquí.</p>';
+}
+function auditWhatsAppMessage() {
+  const list = state.data?.lists?.find(item => item.label === "Lista 5");
+  const audit = list?.adjustmentAudit;
+  if (!audit) return "No está disponible el detalle de la Lista 5.";
+  const lines = ["*AJUSTE LISTA 5 · 12/11/26 → 25/11/26*",
+    "Detalle de las compras adicionales, por categoría.", ""];
+  for (const group of AUDIT_GROUPS) {
+    const rows = auditRowsByGroup(audit,group.key);
+    if (!rows.length) continue;
+    lines.push("*" + group.label + "*");
+    for (const cat of auditCategorySort(new Set(rows.map(row => row.category)))) {
+      lines.push("", cat);
+      for (const row of rows.filter(item => item.category === cat)) {
+        const amt=Number(row.impact)||0;
+        const portion=row.classification === "Compartido 50/50" ? "mitad de " :
+          amt===0 ? "personal, no suma; compra " : "importe completo de ";
+        lines.push((amt > 0 ? "+" : "") + money(amt) + " " + row.name +
+          " (" + portion + money(row.full) + ") · " + row.date);
+      }
+    }
+    lines.push("Subtotal: " + money(auditSum(rows)), "");
+  }
+  lines.push("━━━━━━━━━━━━",
+    "Pagado por Juan, parte compartida: " + money(audit.subtotals.juanShared),
+    "Personal de Mimi pagado por Juan: " + money(audit.subtotals.juanPaidMimiPersonal),
+    "Descuentos por compras de Mimi: " + money(audit.subtotals.mimiSharedDiscount),
+    "*AJUSTE APROBADO PENDIENTE: " + money(list.currentOutstanding) + "*",
+    "",
+    "Lista 5 original cubierta: " + money(list.originalCoveredTotal),
+    "Lista 5 total corregido: " + money(list.total),
+    "NO pagar el original otra vez. Solo queda por pagar el ajuste.",
+    "El saldo de listas anteriores y la Lista 6 se llevan aparte.",
+    "https://cuentas-de-casa-psi.vercel.app (solo Wi-Fi de casa)");
+  return lines.join("\n");
+}
+$("#auditCopy").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  try {
+    await navigator.clipboard.writeText(auditWhatsAppMessage());
+    $("#auditCopyStatus").textContent = "Detalle del ajuste copiado. Puedes pegarlo en WhatsApp.";
+    const before=button.textContent;
+    button.textContent="Copiado ✓";
+    setTimeout(()=>{button.textContent=before},1800);
+  } catch {
+    $("#auditCopyStatus").textContent = "No se pudo copiar. Inténtalo desde Safari.";
+  }
+});
+
 function flagOf(list) {
   if (list.label === "Lista 6") return ["Provisional", "warn"];
   if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") return ["Ajuste incorporado · por pagar", "warn"];
@@ -58,7 +234,7 @@ function selectedLists() {
   return state.data.lists.filter((list, index) => state.period === "all" || String(index + 1) === state.period);
 }
 function candidateRows() {
-  return selectedLists().flatMap(list => list.rows.filter(row => {
+  return selectedLists().flatMap(list => displayRowsForList(list).filter(row => {
     if (state.tab === "mimi") return row.payer === "Mimi";
     if (state.tab === "juan") return row.payer === "Juan" || row.payer === "Visa UW";
     return true;
@@ -121,7 +297,7 @@ function renderGroups(entries, showListLabels = false, isUnapproved = false) {
 }
 
 function renderList(list, index) {
-  const rows = list.rows.filter(matches);
+  const rows = baseRowsForList(list).filter(matches);
   const includedRows = rows.filter(row => !isReview(row));
   const reviewRows = rows.filter(isReview);
   if (!rows.length && (state.query || state.category !== "Todas")) return "";
@@ -134,7 +310,7 @@ function renderList(list, index) {
   if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") {
     body += '<p class="review-note">Importe corregido: ' + money(list.total) + '. Ya cubierto: ' + money(list.originalCoveredTotal) + '. <strong>Solo queda por pagar el ajuste de ' + money(list.currentOutstanding) + '.</strong> No se cobra otra vez el importe original.</p>';
   }
-  const missingDates = list.rows.filter(row => !rowDayISO(row.date)).length;
+  const missingDates = baseRowsForList(list).filter(row => !rowDayISO(row.date)).length;
   if (missingDates) body += '<p class="review-note">' + missingDates +
     ' movimientos de esta lista no tienen día exacto en el registro original. No se colocaron en fechas inventadas.</p>';
   if (entries.length) body += renderGroups(entries);
@@ -168,7 +344,7 @@ function renderListView() {
 function renderMemberView(member) {
   const entries = [];
   for (const list of selectedLists()) {
-    for (const row of list.rows) {
+    for (const row of displayRowsForList(list)) {
       if (member === "Mimi" && row.payer !== "Mimi") continue;
       if (member === "Juan" && row.payer !== "Juan" && row.payer !== "Visa UW") continue;
       if (matches(row)) entries.push({ list, row });
@@ -237,6 +413,7 @@ function openVault(data) {
     ' + Lista 6 provisional ' + money(summary.list6) +
     ' = <strong>' + money(summary.combined) +
     '</strong>. El importe original cubierto de la Lista 5 no se suma otra vez.</div>';
+  renderAuditPanel();
   render();
 }
 async function openArchive() {
@@ -330,6 +507,7 @@ function shortMessage() {
   ].join("\n");
 }
 function fullMessage(list) {
+  if (list?.label === "Lista 5" && list.adjustmentAudit) return auditWhatsAppMessage();
   const [start,end] = messageCycle(list);
   const included = (list.rows || []).filter(r => !isReview(r));
   const charges = included.filter(r => cents(r.impact) > 0).sort((a,b) => cents(b.impact)-cents(a.impact));
@@ -427,7 +605,7 @@ function entriesForDay(iso) {
   const found = [];
   state.data.lists.forEach((list, index) => {
     if (state.period !== "all" && state.period !== String(index + 1)) return;
-    for (const row of list.rows || []) {
+    for (const row of displayRowsForList(list)) {
       if (rowDayISO(row.date) === iso && matches(row)) found.push({ row, list, index });
     }
   });
@@ -577,7 +755,7 @@ function renderUndatedCalendar() {
   for (const cycle of relevant) {
     const list = state.data.lists[cycle.number - 1];
     if (!list) continue;
-    const rows = list.rows.filter(row => !rowDayISO(row.date) && matches(row));
+    const rows = displayRowsForList(list).filter(row => !rowDayISO(row.date) && matches(row));
     if (rows.length) groups.push({cycle,rows});
   }
   const count = groups.reduce((sum,g) => sum + g.rows.length, 0);
