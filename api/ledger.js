@@ -163,6 +163,29 @@ export default async function handler(req, res) {
         };
       }
     }
+    // Presentación corta del corte, almacenada solo en variables cifradas de Vercel.
+    // El navegador recibe estos importes únicamente tras pasar la comprobación de IP.
+    if (process.env.CURRENT_CUT_VIEW) {
+      const view = JSON.parse(process.env.CURRENT_CUT_VIEW);
+      if (view.version !== 1 || !Array.isArray(view.charges) || !Array.isArray(view.discounts) ||
+          view.charges.length === 0 || view.discounts.length === 0) {
+        throw new Error("Presentación de corte inválida");
+      }
+      const validateRows = rows => {
+        for (const row of rows) {
+          if (!row || typeof row.name !== "string" || !Number.isFinite(row.amount) ||
+              row.amount < 0 || row.name.length === 0) throw new Error("Categoría inválida");
+        }
+        return rows.reduce((sum,row) => sum + Math.round(row.amount*100),0);
+      };
+      const charges = validateRows(view.charges);
+      const discounts = validateRows(view.discounts);
+      const recentList = parsed.lists.find(list=>list.label==="Lista 6");
+      if (!recentList || charges-discounts !== Math.round(recentList.total*100)) {
+        throw new Error("Los totales del corte no coinciden");
+      }
+      parsed.currentCut = view;
+    }
     return res.status(200).json(parsed);
   } catch {
     return res.status(500).json({ error: "No se pudieron abrir las cuentas privadas." });

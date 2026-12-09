@@ -2,145 +2,147 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f9faf9">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8faf8">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta name="description" content="Archivo privado de las cuentas compartidas de casa.">
-  <title>Cuentas de Juan y Mimi</title>
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Archivo de cuentas compartidas, disponible desde la red autorizada.">
+  <title>Cuentas de casa · Juan y Mimi</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
-      <div class="brand" aria-label="Cuentas de casa">
-        <span class="monogram" aria-hidden="true">JM</span>
-        <div><strong>Cuentas de casa</strong><small>Juan y Mimi</small></div>
+  <div class="shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">JM</span>
+        <div class="brand-name"><strong>Cuentas de casa</strong><span>Juan y Mimi</span></div>
       </div>
-      <span class="privacy"><span class="privacy-dot"></span> Red de casa</span>
+      <span class="private-mark"><span class="private-dot" aria-hidden="true"></span> Solo red de casa</span>
     </header>
 
-    <main id="login" class="login">
-      <p class="eyebrow">ARCHIVO FAMILIAR</p>
-      <h1>Las cuentas, claras.</h1>
-      <p class="lead">Cada compra, cada descuento y cada pago. Todo en un solo lugar, organizado por lista y por persona.</p>
-      <button class="button primary" id="openArchive" type="button">Abrir mis cuentas <span aria-hidden="true">↗</span></button>
-      <p id="msg" class="feedback" role="status">Acceso sin contraseña, disponible solo desde el Wi-Fi autorizado de casa.</p>
-      <button class="inline-button" id="myIP" type="button">Consultar la IP de esta conexión</button>
-      <p class="fine">Los importes no se publican. Si estás fuera del Wi-Fi de casa, usas una VPN o cambió la IP pública, el archivo estará bloqueado.</p>
+    <main id="gate" class="gate">
+      <p class="eyebrow">NUESTRO ARCHIVO</p>
+      <h1>Las cuentas, sin enredos.</h1>
+      <p class="gate-intro">Una cifra clara para este corte, compras para revisar y lo anterior guardado por separado.</p>
+      <button type="button" class="button primary" id="unlock">Abrir las cuentas <span aria-hidden="true">↗</span></button>
+      <p id="gateStatus" class="quiet" role="status">Sin contraseña. Disponible desde el Wi-Fi autorizado de casa.</p>
+      <button type="button" id="showIP" class="text-button">Ver IP de esta conexión</button>
+      <p class="tiny-text">Si estás en datos móviles, con VPN o cambió la IP de tu Wi-Fi, el archivo permanecerá cerrado.</p>
     </main>
 
-    <main id="vault" hidden>
-      <section class="intro">
+    <main id="app" hidden>
+      <div class="page-heading">
         <div>
-          <p class="eyebrow">RESUMEN FAMILIAR</p>
-          <h1>Todo en orden.</h1>
-          <p class="subhead">Cifras separadas, compras claras y ningún cargo contado dos veces.</p>
+          <p class="eyebrow">NUESTRA CUENTA COMPARTIDA</p>
+          <h1>Todo más claro.</h1>
+          <p>Primero lo de ahora. Después, lo que quieras revisar.</p>
         </div>
-        <button class="button ghost tiny" type="button" id="lock">Cerrar archivo</button>
+        <button type="button" id="closeApp" class="text-button close-button">Cerrar archivo</button>
+      </div>
+
+      <nav class="nav" id="nav" aria-label="Secciones de cuentas">
+        <button type="button" data-view="summary" class="active" aria-pressed="true">Resumen</button>
+        <button type="button" data-view="lists" aria-pressed="false">Listas</button>
+        <button type="button" data-view="calendar" aria-pressed="false">Calendario</button>
+      </nav>
+
+      <section id="summaryView" class="screen" aria-label="Resumen del corte">
+        <div class="summary-cards">
+          <section class="now-card" aria-label="Corte actual">
+            <div class="row-between"><p class="card-label">ESTE CORTE · 26 NOV – 08 DIC</p><span class="status-tag">Provisional</span></div>
+            <p class="hero-label">Para revisar con Emi</p>
+            <strong id="amountNow" class="hero-number">—</strong>
+            <div class="split-lines" id="currentPieces"></div>
+            <p class="caution"><span aria-hidden="true">◷</span> Incluye renta, línea y Visa; esos tres conceptos faltan confirmar.</p>
+            <button type="button" id="copySummary" class="button primary full">Copiar cuenta para WhatsApp</button>
+            <p id="summaryCopyStatus" class="feedback" role="status"></p>
+          </section>
+
+
+        </div>
+
+        <div class="section-heading">
+          <div><h2>¿Cómo se forma este corte?</h2><p>Solo los totales. Toca para ver el desglose.</p></div>
+        </div>
+        <div class="summary-accordions">
+          <details class="fold">
+            <summary><span><strong>Gastos y apartados</strong><small>Lo que corresponde a Emi</small></span><strong id="chargeAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
+            <div id="chargeRows" class="fold-body"></div>
+          </details>
+          <details class="fold">
+            <summary><span><strong>Descuento por</strong><small>Compras compartidas que pagó Emi</small></span><strong id="discountAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
+            <div id="discountRows" class="fold-body"></div>
+          </details>
+          <details class="fold">
+            <summary><span><strong>Ajuste de la Lista 5</strong><small>De dónde salió y por qué solo queda el ajuste</small></span><strong id="adjustmentAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
+            <div id="adjustmentPreview" class="fold-body"></div>
+          </details>
+        </div>
+        <div class="quiet-end">
+          <p>¿Quieres revisar compras individuales, fechas o quién pagó?</p>
+          <button id="openLists" type="button" class="button outline">Abrir las listas y movimientos</button>
+        </div>
+          <aside class="later-card at-end" aria-label="Saldo anterior reservado">
+            <p class="card-label">APARTE · PARA ENERO</p>
+            <strong id="amountLater" class="later-number">—</strong>
+            <p>Saldo de listas anteriores.</p>
+            <p class="tiny-text">No está sumado al corte de arriba. Lo dejamos separado para revisarlo en enero.</p>
+          </aside>
       </section>
 
-      <section class="focus" aria-label="Lista recomendada para compartir">
-        <div class="focus-top">
-          <span class="focus-kicker">ÚLTIMO CORTE · LISTA 6</span>
-          <span class="pill warn">Provisional</span>
+      <section id="listsView" class="screen" hidden aria-label="Historial por lista">
+        <div class="section-heading">
+          <div><p class="eyebrow">HISTORIAL</p><h2>Las seis listas</h2><p>Abre una lista para ver los cargos, descuentos y compras originales.</p></div>
         </div>
-        <div class="focus-main">
-          <div>
-            <h2>26 nov – 8 dic 2026</h2>
-            <p>Esta es la lista que corresponde revisar con Mimi.</p>
+        <div class="list-tools">
+          <label>Buscar compra<input id="listSearch" type="search" placeholder="Comercio o fecha" autocomplete="off"></label>
+          <label>Quién pagó<select id="whoPaid"><option value="all">Todos</option><option value="Juan">Juan</option><option value="Mimi">Mimi</option></select></label>
+        </div>
+        <details class="more-filters">
+          <summary>Filtrar por tipo de gasto o categoría <span aria-hidden="true">⌄</span></summary>
+          <div class="filter-grid">
+            <label>Para quién<select id="expenseType">
+              <option value="all">Todos los gastos</option>
+              <option value="Compartido">Compartido</option>
+              <option value="Personal de Juan">Personal de Juan</option>
+              <option value="Personal de Mimi">Personal de Mimi</option>
+              <option value="Solo consulta">Sin cobrar / solo consulta</option>
+              <option value="Por revisar">Reparto por revisar</option>
+            </select></label>
+            <label>Qué fue<select id="purchaseCategory">
+              <option value="all">Todas las categorías</option>
+            </select></label>
           </div>
-          <strong class="focus-amount" id="lastTotal">—</strong>
-        </div>
-        <p class="focus-note">Incluye apartados de renta, líneas y Visa que todavía requieren confirmación. La deuda anterior se muestra aparte.</p>
-        <div class="actions">
-          <button id="copyShort" class="button primary" type="button">Copiar resumen para Mimi</button>
-          <button id="copyFull" class="button secondary" type="button">Copiar cuenta detallada</button>
-        </div>
-        <p id="copyStatus" class="feedback compact" role="status"></p>
-      </section>
-
-      <section id="metrics" class="metrics" aria-label="Estado de las cuentas"></section>
-      <details id="balanceBox" class="balance-detail"></details>
-
-      <section id="auditSection" class="audit-section" hidden aria-label="Detalle del ajuste aprobado de la Lista 5">
-        <div class="audit-heading">
-          <div>
-            <p class="eyebrow">LISTA 5 · AJUSTE APROBADO</p>
-            <h2 id="auditTitle">De dónde salió el ajuste</h2>
-            <p>Los importes son la parte que corresponde a Mimi. Las compras personales que ella pagó no generan cobro.</p>
-          </div>
-          <span class="audit-state">Solo pendiente el ajuste</span>
-        </div>
-        <div id="auditMath" class="audit-math"></div>
-        <p id="auditExplanation" class="audit-explanation"></p>
-        <details id="auditDetails" class="audit-details">
-          <summary>Ver las 41 compras, fechas y categorías <span aria-hidden="true">⌄</span></summary>
-          <div id="auditRows" class="audit-body"></div>
+          <p class="filter-explain">«Pagó» indica de quién salió el dinero. «Para quién» indica cómo se reparte.</p>
         </details>
-        <button id="auditCopy" type="button" class="link-button">Copiar detalle del ajuste para WhatsApp</button>
-        <p id="auditCopyStatus" class="feedback compact" role="status"></p>
+        <p id="listCount" class="result-count" aria-live="polite"></p>
+        <div id="listCards" class="list-cards"></div>
       </section>
 
-      <section class="browser" aria-label="Movimientos detallados">
-        <div class="browser-head">
-          <div>
-            <p class="eyebrow">DETALLE DE LAS CUENTAS</p>
-            <h2>Explorar las compras</h2>
-          </div>
-          <span id="viewInfo" class="counter"></span>
+      <section id="calendarView" class="screen" hidden aria-label="Calendario de compras">
+        <div class="section-heading">
+          <div><p class="eyebrow">POR FECHA</p><h2>Calendario</h2><p>Toca un día para ver los movimientos de esa fecha. El corte del día 8 de diciembre es el último registrado.</p></div>
         </div>
-        <nav class="tabs" aria-label="Explorar por lista o persona">
-          <button data-tab="lists" class="active" type="button">1 · Listas</button>
-          <button data-tab="mimi" type="button">2 · Mimi</button>
-          <button data-tab="juan" type="button">3 · Juan</button>
-        </nav>
-
-        <section class="calendar-shell" id="calendarSection" aria-label="Calendario de compras" hidden>
-          <div class="calendar-top">
-            <div>
-              <p class="eyebrow">CADA QUINCENA, EN SU DÍA</p>
-              <h3>Calendario de las listas</h3>
-              <p>Elige una fecha para ver qué compró cada uno y cuánto se descuenta.</p>
-            </div>
-            <div class="calendar-pager">
-              <button type="button" id="calPrev" aria-label="Mes anterior">‹</button>
-              <strong id="calMonth" aria-live="polite">Diciembre 2026</strong>
-              <button type="button" id="calNext" aria-label="Mes siguiente">›</button>
-            </div>
+        <div class="calendar-card">
+          <div class="month-bar">
+            <button type="button" id="calPrev" aria-label="Mes anterior">‹</button>
+            <strong id="calMonth">Diciembre 2026</strong>
+            <button type="button" id="calNext" aria-label="Mes siguiente">›</button>
           </div>
-          <div class="calendar-weekdays" aria-hidden="true">
-            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
-          </div>
-          <div id="calGrid" class="calendar-grid" role="group" aria-label="Elegir día"></div>
-          <div class="calendar-legend">
-            <span><i class="legend-dot paid-juan"></i> Pagó Juan</span>
-            <span><i class="legend-dot paid-mimi"></i> Pagó Mimi</span>
-            <span><i class="legend-dot review"></i> Ajuste por revisar</span>
-          </div>
-          <div class="calendar-cycles">
-            <div class="cycle-head"><strong>Quincenas</strong><small>Toca una para abrirla</small></div>
-            <div id="calCycles" class="cycle-track"></div>
-          </div>
-          <div id="calUndated" class="calendar-undated"></div>
-          <div id="calDayDetails" class="calendar-day-details" aria-live="polite"></div>
-        </section>
-
-        <div class="filters">
-          <label class="search-label" for="search">Buscar
-            <input id="search" type="search" placeholder="Comercio, fecha o categoría" autocomplete="off">
-          </label>
-          <label class="period-label" for="period">Período
-            <select id="period"><option value="all">Todas las listas</option></select>
-          </label>
+          <div class="weekday-row" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+          <div class="day-grid" id="dayGrid"></div>
+          <div class="calendar-help"><span class="dot dark"></span> Movimientos registrados <span class="dot gold"></span> Día de corte</div>
+          <div id="dayDetail" class="day-detail" aria-live="polite"></div>
+          <div id="undated" class="undated"></div>
         </div>
-        <div class="category-bar" aria-label="Filtrar por categoría" id="categories"></div>
-        <div id="content" class="content"></div>
       </section>
-      <p class="bottom-note">Solo consulta: abre cualquier fecha o lista para ver cada compra. Los importes «por revisar» o «provisional» no son cobros aprobados. Las compras de Visa aparecen para transparencia, sin duplicar la parte de la tarjeta. Las categorías agrupan comercios, no confirman exactamente qué artículos compraron.</p>
+
+      <footer class="footer">
+        <p>Archivo de consulta privada · Sin cargos duplicados · Cierre registrado: 08/12/2026</p>
+        <p>Los datos se consultan únicamente desde la red autorizada.</p>
+      </footer>
     </main>
-
-    <footer class="footer">Cuentas de casa · Documento de consulta privada · Diciembre 2026</footer>
   </div>
-  <script type="module" src="/app.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

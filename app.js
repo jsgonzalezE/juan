@@ -1,888 +1,469 @@
-const $ = selector => document.querySelector(selector);
-const state = { data: null, tab: "lists", period: "all", category: "Todas", query: "", calendarMonth: "2026-12", selectedDay: "2026-12-08" };
-const categoryOrder = [
-  "Vivienda", "Servicios", "Auto y transporte", "Mercado", "Comidas", "Salud y bienestar",
-  "Compras", "Klarna", "Visa", "Entretenimiento", "Personales", "Empresa", "Otros"
+"use strict";
+const $ = (sel) => document.querySelector(sel);
+const state = {data:null,screen:"summary",search:"",payer:"all",kind:"all",category:"all",openedList:0,month:"2026-12",day:"2026-12-08"};
+const fmt = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const euros = (value) => typeof value==="number" && Number.isFinite(value) ? (value<0 ? "−" : "")+"$"+fmt.format(Math.abs(value)) : "—";
+const plain = value => typeof value==="number" && Number.isFinite(value) ? fmt.format(value) : "—";
+const toCents = x => Math.round(Number(x||0)*100);
+const sum = rows => rows.reduce((total,item)=>total+toCents(item.amount),0);
+const escapeText = value => String(value??"").replace(/[&<>"']/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const norm = x => String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const listNum = list => Number(String(list?.label||"").match(/\d+/)?.[0]||0);
+const pad = n => String(n).padStart(2,"0");
+const CYCLES = [
+ {id:1,start:"2026-09-17",end:"2026-09-30"},
+ {id:2,start:"2026-10-01",end:"2026-10-14"},
+ {id:3,start:"2026-10-15",end:"2026-10-28"},
+ {id:4,start:"2026-10-29",end:"2026-11-11"},
+ {id:5,start:"2026-11-12",end:"2026-11-25"},
+ {id:6,start:"2026-11-26",end:"2026-12-08"}
 ];
-const money = value => typeof value === "number"
-  ? (value < 0 ? "−" : "") + "$" + Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  : "—";
-const cents = value => Math.round((Number(value) || 0) * 100);
-const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[char]));
-const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const has = (text, keywords) => keywords.some(keyword => text.includes(keyword));
-const isReview = row => row.included === false;
-
-function categoryOf(row) {
-  const category = normalize(row.category);
-  const name = normalize(row.name);
-  const payer = normalize(row.payer);
-  if (row.auditOnly) {
-    if (row.impact === 0) return "Personales";
-    if (category.includes("supermercado")) return "Mercado";
-    if (category.includes("gasolina") || category.includes("transporte")) return "Auto y transporte";
-    if (category.includes("restaurante")) return "Comidas";
-    if (category.includes("tecnolog") || category.includes("compras en linea") || category.includes("ropa")) return "Compras";
-    if (category.includes("belleza") || category.includes("maquina")) return "Personales";
-    if (category.includes("cuotas klarna")) return "Klarna";
-    if (category.includes("servicios digitales")) return "Servicios";
-    if (category.includes("entretenimiento")) return "Entretenimiento";
-    if (category.includes("movimientos personales")) return "Personales";
-  }
-  if (payer.includes("visa") || category === "visa" || name.includes("pago visa") || name.includes("visa uw")) return "Visa";
-  if (category.includes("empresa")) return "Empresa";
-  if (category.includes("personal")) return "Personales";
-  if (category.includes("vivienda") || has(name, ["renta", "rent ", "zapata coop"])) return "Vivienda";
-  if (category === "servicios" || has(name, ["linea octubre", "linea noviembre", "lineas", "at&t", "amazon prime", "dashpass", "apple services", "icloud", "toyota connected service"])){
-    if (has(name, ["toyota connected service"])) return "Auto y transporte";
-    return "Servicios";
-  }
-  if (category.includes("klarna") || name.includes("klarna")) return "Klarna";
-  if (has(name, ["ticketmaster", "excellent adventures", "jack's pumpkin", "jacks pumpkin", "jackpocket", "topgolf", "concierto", "entrada"])) return "Entretenimiento";
-  if (has(name, ["gym crunch", "crunch fitness", "gym", "centro de salud"])) return "Salud y bienestar";
-  if (has(category, ["transporte", "auto", "seguro"]) || has(name, ["kwik trip", "mobil", "shell", "toyota", "parking", "parkmobile", "spothero", "root insurance", "auto ", "gasolina", "vehicle loan"])) return "Auto y transporte";
-  if (has(category, ["mercado", "groceries"]) || has(name, ["walmart", "woodman", "whole foods", "los perez", "los pérez", "costco", "gopuff", "global market", "supermarket", "supermercado", "al costo", "alkosto"])) return "Mercado";
-  if (has(category, ["comidas", "dining"]) || has(name, ["doordash", "la pollera", "taco bell", "chick-fil", "mcdonald", "starbucks", "culver", "pizza", "ramen", "wingstop", "burger king", "pelmeni", "pollo rumbero", "mixteco", "mooyah", "crumbl", "baked wings", "shake shack", "restaurant", "taqueria", "taquería", "candy cloud", "teamoji", "subway", "in ka", "estacion inka", "glass nickel", "nayax vending", "la rosa", "olive garden", "milin", "la salle", "the mason", "la pollera", "zafferano"])) return "Comidas";
-  if (has(category, ["compras", "tiendas", "shopping"]) || has(name, ["amazon", "marshalls", "target", "shein", "temu", "best buy", "hobby lobby", "burlington", "h&m", "ulta", "charlotte russe", "bath & body", "famous footwear", "tiktok", "sharkninja", "new look", "eylibeauty", "spritecook"])) return "Compras";
-  return "Otros";
+const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MP = {ene:1,enero:1,feb:2,febrero:2,mar:3,marzo:3,abr:4,abril:4,may:5,mayo:5,jun:6,junio:6,jul:7,julio:7,ago:8,agosto:8,sep:9,sept:9,septiembre:9,oct:10,octubre:10,nov:11,noviembre:11,dic:12,diciembre:12};
+const iso = (y,m,d)=>[String(y),pad(m),pad(d)].join("-");
+function validDate(y,m,d){
+  const day=new Date(y,m-1,d);
+  return day.getFullYear()===y && day.getMonth()===m-1 && day.getDate()===d?iso(y,m,d):null;
 }
-function totalFor(rows, includeReview = false) {
-  return rows.reduce((sum, row) => sum + ((includeReview || !isReview(row)) ? cents(row.impact) : 0), 0);
-}
-
-/* Originales de Lista 5 y auditoría aprobada se muestran por separado para no
-   duplicar filas ni esconder la conciliación de las 41 compras. */
-function baseRowsForList(list) {
-  if (list?.label === "Lista 5" && list.adjustmentAudit) {
-    return list.rows.filter(row => !row.adjustmentApproved && row.included !== false);
-  }
-  return list.rows || [];
-}
-function displayRowsForList(list) {
-  const original = baseRowsForList(list);
-  if (list?.label !== "Lista 5" || !list.adjustmentAudit) return original;
-  return original.concat(list.adjustmentAudit.rows.map(row => ({
-    ...row,
-    included: true,
-    auditOnly: true,
-    status: row.classification === "Compartido 50/50"
-      ? "Compra compartida · ajuste aprobado"
-      : row.impact === 0
-        ? "Personal de Mimi · fuera del cobro"
-        : "Personal de Mimi pagado por Juan · ajuste aprobado",
-    note: row.impact === 0
-      ? "Mimi pagó este gasto personal: no suma ni descuenta."
-      : "Movimiento incluido una sola vez en el ajuste aprobado de Lista 5."
-  })));
-}
-
-
-/* Desglose detallado del ajuste aprobado. Sin montos ni compras hardcodeadas
-   en esta aplicación pública: todos vienen del endpoint restringido. */
-const AUDIT_CATEGORIES = [
-  "Supermercados y mercado","Gasolina y transporte","Tecnología y electrónica",
-  "Ropa, tiendas y hogar","Belleza y cuidado personal","Cuotas Klarna",
-  "Máquinas expendedoras","Servicios digitales","Restaurantes y domicilios",
-  "Compras en línea","Entretenimiento y entradas","Movimientos personales excluidos","Otros"
-];
-const AUDIT_GROUPS = [
-  {key:"juanShared", label:"1. Compras compartidas pagadas por Juan",
-   desc:"Mimi debe su mitad de estas compras.", className:""},
-  {key:"juanPersonal", label:"2. Gastos personales de Mimi pagados por Juan",
-   desc:"Se agrega el importe completo porque Juan los pagó.", className:""},
-  {key:"mimiShared", label:"3. Descuento por compras compartidas pagadas por Mimi",
-   desc:"Se resta la mitad que corresponde a Juan.", className:"discount"},
-  {key:"mimiExcluded", label:"4. Gastos personales pagados por Mimi",
-   desc:"Se muestran para transparencia. No cambian la deuda.", className:"excluded"}
-];
-function auditGroupOf(row) {
-  if (row.payer === "Juan") return row.classification === "Compartido 50/50" ? "juanShared" : "juanPersonal";
-  return row.classification === "Compartido 50/50" ? "mimiShared" : "mimiExcluded";
-}
-function auditRowsByGroup(audit, key) {
-  return (audit.rows || []).filter(row => auditGroupOf(row) === key);
-}
-function auditSum(rows) {
-  return rows.reduce((acc,row) => acc + cents(row.impact), 0) / 100;
-}
-function auditCategorySort(categories) {
-  return [...categories].sort((a,b) => {
-    const ia=AUDIT_CATEGORIES.indexOf(a), ib=AUDIT_CATEGORIES.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b,"es");
-  });
-}
-function auditSingleRow(row) {
-  const value = Number(row.impact) || 0;
-  const portion = row.classification === "Compartido 50/50"
-    ? "50% de la compra"
-    : value === 0 ? "Personal, excluido del reparto" : "Importe completo";
-  return '<div class="audit-purchase">' +
-    '<div class="audit-purchase-main"><strong>' + escapeHTML(row.name) +
-    '</strong><small>' + escapeHTML(row.date) + ' · compra original ' + money(row.full) +
-    ' · ' + escapeHTML(portion) + '</small></div>' +
-    '<strong class="audit-purchase-value ' + (value < 0 ? "discount" : value === 0 ? "excluded" : "") +
-    '">' + (value > 0 ? "+" : "") + money(value) + '</strong></div>';
-}
-function auditGroupHtml(audit, group) {
-  const rows = auditRowsByGroup(audit,group.key);
-  if (!rows.length) return "";
-  const buckets = [...new Set(rows.map(row => row.category))];
-  const categories = auditCategorySort(buckets).map(category => {
-    const items = rows.filter(row => row.category === category);
-    return '<section class="audit-category"><div class="audit-category-heading"><h4>' +
-      escapeHTML(category) + ' · ' + items.length +
-      '</h4><span>' + money(auditSum(items)) + '</span></div>' +
-      items.map(auditSingleRow).join("") + '</section>';
-  }).join("");
-  const subtotal = auditSum(rows);
-  return '<section class="audit-group"><div class="audit-grouphead"><h3>' +
-    escapeHTML(group.label) + ' · ' + rows.length + ' movimientos</h3>' +
-    '<strong class="' + escapeHTML(group.className) + '">' + (subtotal > 0 ? "+" : "") +
-    money(subtotal) + '</strong></div><p>' + escapeHTML(group.desc) +
-    '</p>' + categories + '</section>';
-}
-function renderAuditPanel() {
-  const list = state.data?.lists?.find(item => item.label === "Lista 5");
-  const audit = list?.adjustmentAudit;
-  const panel = $("#auditSection");
-  if (!audit || !Array.isArray(audit.rows)) {panel.hidden = true;return;}
-  panel.hidden = false;
-  $("#auditTitle").textContent = "¿De dónde salieron los " + money(list.approvedAdjustment) + "?";
-  const v = audit.subtotals || {};
-  const small = (title,value,style="") =>
-    '<div class="audit-number ' + style + '"><small>' + escapeHTML(title) +
-    '</small><strong>' + (value>0?"+":"") + money(value) + '</strong></div>';
-  $("#auditMath").innerHTML =
-    small("Compras compartidas pagadas por Juan",v.juanShared) +
-    small("Personales de Mimi pagados por Juan",v.juanPaidMimiPersonal) +
-    small("Descuento por compras pagadas por Mimi",v.mimiSharedDiscount,"discount") +
-    small("Ajuste aprobado",v.approvedNet,"total");
-  $("#auditExplanation").textContent =
-    "La Lista 5 original de " + money(list.originalCoveredTotal) +
-    " ya estaba cubierta. El total corregido es " + money(list.total) +
-    ", pero SOLO queda pendiente el ajuste aprobado de " + money(list.currentOutstanding) +
-    ". Las compras de Mimi para ella misma se muestran aparte con efecto $0.00.";
-  $("#auditRows").innerHTML = AUDIT_GROUPS.map(group => auditGroupHtml(audit,group)).join("") +
-    '<p class="audit-foot">Los 41 movimientos se clasificaron individualmente. Estas mismas compras no generan otro cargo adicional por mostrarse aquí.</p>';
-}
-function auditWhatsAppMessage() {
-  const list = state.data?.lists?.find(item => item.label === "Lista 5");
-  const audit = list?.adjustmentAudit;
-  if (!audit) return "No está disponible el detalle de la Lista 5.";
-  const lines = ["*AJUSTE LISTA 5 · 12/11/26 → 25/11/26*",
-    "Detalle de las compras adicionales, por categoría.", ""];
-  for (const group of AUDIT_GROUPS) {
-    const rows = auditRowsByGroup(audit,group.key);
-    if (!rows.length) continue;
-    lines.push("*" + group.label + "*");
-    for (const cat of auditCategorySort(new Set(rows.map(row => row.category)))) {
-      lines.push("", cat);
-      for (const row of rows.filter(item => item.category === cat)) {
-        const amt=Number(row.impact)||0;
-        const portion=row.classification === "Compartido 50/50" ? "mitad de " :
-          amt===0 ? "personal, no suma; compra " : "importe completo de ";
-        lines.push((amt > 0 ? "+" : "") + money(amt) + " " + row.name +
-          " (" + portion + money(row.full) + ") · " + row.date);
-      }
-    }
-    lines.push("Subtotal: " + money(auditSum(rows)), "");
-  }
-  lines.push("━━━━━━━━━━━━",
-    "Pagado por Juan, parte compartida: " + money(audit.subtotals.juanShared),
-    "Personal de Mimi pagado por Juan: " + money(audit.subtotals.juanPaidMimiPersonal),
-    "Descuentos por compras de Mimi: " + money(audit.subtotals.mimiSharedDiscount),
-    "*AJUSTE APROBADO PENDIENTE: " + money(list.currentOutstanding) + "*",
-    "",
-    "Lista 5 original cubierta: " + money(list.originalCoveredTotal),
-    "Lista 5 total corregido: " + money(list.total),
-    "NO pagar el original otra vez. Solo queda por pagar el ajuste.",
-    "El saldo de listas anteriores y la Lista 6 se llevan aparte.",
-    "https://cuentas-de-casa-psi.vercel.app (solo Wi-Fi de casa)");
-  return lines.join("\n");
-}
-$("#auditCopy").addEventListener("click", async event => {
-  const button = event.currentTarget;
-  try {
-    await navigator.clipboard.writeText(auditWhatsAppMessage());
-    $("#auditCopyStatus").textContent = "Detalle del ajuste copiado. Puedes pegarlo en WhatsApp.";
-    const before=button.textContent;
-    button.textContent="Copiado ✓";
-    setTimeout(()=>{button.textContent=before},1800);
-  } catch {
-    $("#auditCopyStatus").textContent = "No se pudo copiar. Inténtalo desde Safari.";
-  }
-});
-
-function flagOf(list) {
-  if (list.label === "Lista 6") return ["Provisional", "warn"];
-  if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") return ["Ajuste incorporado · por pagar", "warn"];
-  if (list.label === "Lista 5") return ["Original cubierto", "paid"];
-  if (list.label === "Lista 4") return ["Con estimaciones", "review"];
-  return ["Cierre anterior", "closed"];
-}
-function searchable(row) {
-  return normalize([row.name, row.date, row.payer, row.category, row.note, row.status, categoryOf(row)].join(" "));
-}
-function matches(row) {
-  if (state.category !== "Todas" && categoryOf(row) !== state.category) return false;
-  if (state.query && !searchable(row).includes(state.query)) return false;
-  return true;
-}
-function selectedLists() {
-  return state.data.lists.filter((list, index) => state.period === "all" || String(index + 1) === state.period);
-}
-function candidateRows() {
-  return selectedLists().flatMap(list => displayRowsForList(list).filter(row => {
-    if (state.tab === "mimi") return row.payer === "Mimi";
-    if (state.tab === "juan") return row.payer === "Juan" || row.payer === "Visa UW";
-    return true;
-  }));
-}
-
-function renderCategories() {
-  const rows = candidateRows().filter(row => !state.query || searchable(row).includes(state.query));
-  const counts = new Map();
-  for (const row of rows) counts.set(categoryOf(row), (counts.get(categoryOf(row)) || 0) + 1);
-  if (state.category !== "Todas" && !counts.has(state.category)) state.category = "Todas";
-  const labels = ["Todas", ...categoryOrder.filter(category => counts.has(category))];
-  $("#categories").innerHTML = labels.map(label => {
-    const count = label === "Todas" ? rows.length : counts.get(label);
-    return '<button type="button" data-category="' + escapeHTML(label) + '" class="' + (state.category === label ? 'active' : '') + '">' + escapeHTML(label) + " · " + count + "</button>";
-  }).join("");
-}
-function renderRow(row, listLabel = "") {
-  const impact = typeof row.impact === "number" ? row.impact : 0;
-  const review = isReview(row);
-  const pendingPayment = /apartado|presupuest|falta pago|no pagado|sin pagar/i.test(String(row.status || ""));
-  const impactClass = review ? "unapproved" : (impact < 0 ? "discount" : impact === 0 ? "zero" : "");
-  const impactType = review ? "Sin aprobar" : pendingPayment ? "Apartado por confirmar" : impact < 0 ? "Descuento" : impact === 0 ? "No modifica el saldo" : "Parte de Mimi";
-  const dateAndPayer = [row.date || "Sin fecha", row.payer || "Sin pagador", listLabel].filter(Boolean).join(" · ");
-  const type = categoryOf(row);
-  return '<details class="entry">' +
-    '<summary>' +
-      '<div class="entry-main"><strong>' + escapeHTML(row.name) + '</strong><small>' + escapeHTML(dateAndPayer) + '</small></div>' +
-      '<div class="entry-money ' + impactClass + '">' + money(impact) + '<small>' + escapeHTML(impactType) + '</small></div>' +
-    '</summary>' +
-    '<div class="entry-detail">' +
-      '<div class="entry-meta">' +
-        '<div><small>Importe completo</small><strong>' + money(row.full) + '</strong></div>' +
-        '<div><small>Parte de Mimi</small><strong>' + money(impact) + '</strong></div>' +
-        '<div><small>' + (pendingPayment ? "Responsable" : "Pagó") + '</small><strong>' + escapeHTML(row.payer || "Sin dato") + '</strong></div>' +
-        '<div><small>Categoría</small><strong>' + escapeHTML(type) + '</strong></div>' +
-        '<div><small>Estado</small><strong>' + escapeHTML(row.status || "Para consulta") + '</strong></div>' +
-        '<div><small>En el total de la lista</small><strong>' + (review ? "No, ajuste aparte" : "Sí") + '</strong></div>' +
-      '</div>' +
-      (row.note ? '<p>' + escapeHTML(row.note) + '</p>' : '') +
-    '</div></details>';
-}
-function renderGroups(entries, showListLabels = false, isUnapproved = false) {
-  const output = [];
-  for (const category of categoryOrder) {
-    const subset = entries.filter(entry => categoryOf(entry.row) === category);
-    if (!subset.length) continue;
-    const sum = subset.reduce((acc, entry) => acc + cents(entry.row.impact), 0);
-    const detailRows = subset.map(entry => renderRow(entry.row, showListLabels ? entry.list.label : "")).join("");
-    output.push('<details class="category-group" ' + ((state.query || state.category !== "Todas") ? 'open' : '') + '>' +
-      '<summary><strong class="category-name">' + escapeHTML(category) + '</strong>' +
-      '<span class="category-count">' + subset.length + ' movimientos</span>' +
-      '<span class="category-amount">' + money(sum / 100) + '</span>' +
-      '<span class="category-arrow" aria-hidden="true">›</span></summary>' +
-      '<div class="category-contents">' +
-      (isUnapproved ? '<p class="section-note">Estos importes son para revisar; no están sumados al saldo oficial.</p>' : '') +
-      detailRows + '</div></details>');
-  }
-  return output.join("") || '<p class="empty">No hay movimientos en esta categoría.</p>';
-}
-
-function renderList(list, index) {
-  const rows = baseRowsForList(list).filter(matches);
-  const includedRows = rows.filter(row => !isReview(row));
-  const reviewRows = rows.filter(isReview);
-  if (!rows.length && (state.query || state.category !== "Todas")) return "";
-  const entries = includedRows.map(row => ({ row, list }));
-  const adjustmentEntries = reviewRows.map(row => ({ row, list }));
-  const status = flagOf(list);
-  const expanded = Boolean(state.query || state.category !== "Todas" || (state.period !== "all" && state.period === String(index + 1)));
-  let body = '<div class="list-body">';
-  if (list.note) body += '<p class="caption-note">' + escapeHTML(list.note) + '</p>';
-  if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") {
-    body += '<p class="review-note">Importe corregido: ' + money(list.total) + '. Ya cubierto: ' + money(list.originalCoveredTotal) + '. <strong>Solo queda por pagar el ajuste de ' + money(list.currentOutstanding) + '.</strong> No se cobra otra vez el importe original.</p>';
-  }
-  const missingDates = baseRowsForList(list).filter(row => !rowDayISO(row.date)).length;
-  if (missingDates) body += '<p class="review-note">' + missingDates +
-    ' movimientos de esta lista no tienen día exacto en el registro original. No se colocaron en fechas inventadas.</p>';
-  if (entries.length) body += renderGroups(entries);
-  if (reviewRows.length) {
-    const reviewAmount = totalFor(reviewRows, true);
-    body += '<div class="subgroup-title">Ajuste privado de la Lista 5 <span>' + money(reviewAmount / 100) + ' sin aprobar</span></div>';
-    body += '<p class="review-note">Estas compras ya fueron clasificadas, pero su ajuste aún no fue aprobado. No se agregan al importe original cubierto de ' + money(list.total) + ' ni al saldo anterior.</p>';
-    body += renderGroups(adjustmentEntries, false, true);
-  }
-  if (!entries.length && !reviewRows.length) body += '<p class="empty">No hay compras para este filtro.</p>';
-  body += '<div class="copy-row"><button type="button" class="link-button" data-copy-list="' + index + '">Copiar lista completa</button></div></div>';
-
-  return '<details class="list-card" ' + (expanded ? 'open' : '') + '><summary>' +
-    '<div class="list-text"><strong>' + escapeHTML(list.label) + '</strong><small>' + escapeHTML(list.period) +
-    ' · ' + escapeHTML(status[0]) + '</small></div>' +
-    '<div class="list-amount">' + money(list.total) + '<small>Importe de la lista</small></div>' +
-    '</summary>' + body + '</details>';
-}
-function renderListView() {
-  const lists = state.data.lists;
-  let visible = 0;
-  const content = lists.map((list, index) => ({list, index})).reverse().map(({list, index}) => {
-    if (state.period !== "all" && String(index + 1) !== state.period) return "";
-    const html = renderList(list, index);
-    if (html) visible++;
-    return html;
-  }).join("");
-  $("#viewInfo").textContent = visible + (visible === 1 ? " lista" : " listas");
-  return content ? '<h3 class="list-section-heading">Abrir cada lista completa</h3>' + content : '<p class="empty">No hay listas que coincidan con la búsqueda.</p>';
-}
-function renderMemberView(member) {
-  const entries = [];
-  for (const list of selectedLists()) {
-    for (const row of displayRowsForList(list)) {
-      if (member === "Mimi" && row.payer !== "Mimi") continue;
-      if (member === "Juan" && row.payer !== "Juan" && row.payer !== "Visa UW") continue;
-      if (matches(row)) entries.push({ list, row });
-    }
-  }
-  $("#viewInfo").textContent = entries.length + " movimientos";
-  const included = entries.filter(entry => !isReview(entry.row));
-  const excluded = entries.filter(entry => isReview(entry.row));
-  const description = member === "Juan"
-    ? "Aquí están las compras pagadas por Juan y las compras de su Visa. Las compras de Visa aparecen con parte $0 cuando ya están incluidas en el pago de la tarjeta."
-    : "Aquí están las compras pagadas por Mimi. Cuando una compra es compartida, su mitad aparece como descuento de la deuda.";
-  let html = '<p class="member-intro"><strong>Pagó ' + escapeHTML(member) + '.</strong> ' + escapeHTML(description) + '</p>';
-  if (included.length) html += renderGroups(included, true);
-  if (excluded.length) {
-    html += '<div class="subgroup-title">Clasificaciones en revisión <span>No sumadas</span></div>';
-    html += '<p class="review-note">Son movimientos revisados de la Lista 5. El posible ajuste de ' + money(state.data.summary?.list5PossibleAdjustment) + ' sigue separado y sin aprobar.</p>';
-    html += renderGroups(excluded, true, true);
-  }
-  if (!entries.length) return '<p class="empty">No se encontraron movimientos para estos filtros.</p>';
-  return html;
-}
-function render() {
-  if (!state.data) return;
-  $(".tabs").querySelectorAll("button").forEach(button => {
-    const active = button.dataset.tab === state.tab;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
-  $("#calendarSection").hidden = state.tab !== "lists";
-  if (state.tab === "lists") renderCalendar();
-  renderCategories();
-  $("#content").innerHTML = state.tab === "lists"
-    ? renderListView()
-    : renderMemberView(state.tab === "juan" ? "Juan" : "Mimi");
-}
-function metric(title, value, sub) {
-  return '<article class="metric"><small>' + escapeHTML(title) + '</small><strong>' + money(value) + '</strong><em>' + escapeHTML(sub) + '</em></article>';
-}
-function openVault(data) {
-  state.data = data;
-  state.tab = "lists";
-  state.period = "all";
-  state.category = "Todas";
-  state.query = "";
-  state.calendarMonth = "2026-12";
-  state.selectedDay = "2026-12-08";
-  $("#login").hidden = true;
-  $("#vault").hidden = false;
-  $("#search").value = "";
-  $("#period").innerHTML = '<option value="all">Todas las listas</option>' +
-    data.lists.map((list, index) => '<option value="' + (index + 1) + '">' + escapeHTML(list.label) + ' · ' + escapeHTML(list.period) + '</option>').join("");
-  const summary = data.summary || {};
-  const last = data.lists.find(list => list.label === "Lista 6");
-  $("#lastTotal").textContent = money(last ? last.total : summary.list6);
-  $("#metrics").innerHTML =
-    metric("Pendiente de listas anteriores", typeof summary.previousListsPending === "number" ? summary.previousListsPending : summary.oldDue, "Saldo anterior tras el Zelle") +
-    metric("Ajuste Lista 5", typeof summary.list5ApprovedAdjustment === "number" ? summary.list5ApprovedAdjustment : summary.list5PossibleAdjustment,
-      typeof summary.list5ApprovedAdjustment === "number" ? "Aprobado · pendiente de pago" : "Por revisar · no sumado");
-  $("#balanceBox").innerHTML =
-    '<summary>¿Cómo se calcula el total?</summary>' +
-    '<div class="balance-detail-body">Pendiente de listas anteriores ' +
-    money(typeof summary.previousListsPending === "number" ? summary.previousListsPending : summary.oldDue) +
-    (typeof summary.list5ApprovedAdjustment === "number"
-      ? ' + ajuste aprobado Lista 5 ' + money(summary.list5ApprovedAdjustment)
-      : ' (sin incluir ajuste por revisar)') +
-    ' + Lista 6 provisional ' + money(summary.list6) +
-    ' = <strong>' + money(summary.combined) +
-    '</strong>. El importe original cubierto de la Lista 5 no se suma otra vez.</div>';
-  renderAuditPanel();
-  render();
-}
-async function openArchive() {
-  const button = $("#openArchive");
-  button.disabled = true;
-  $("#msg").classList.remove("error");
-  $("#msg").textContent = "Comprobando la red de casa…";
-  try {
-    const response = await fetch("/api/ledger", { method: "GET", cache: "no-store", credentials: "same-origin" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Acceso no permitido.");
-    openVault(data);
-  } catch (error) {
-    $("#msg").classList.add("error");
-    $("#msg").textContent = error.message || "No se pudo abrir el archivo.";
-  } finally {
-    button.disabled = false;
-  }
-}
-async function copy(value, button, message) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(value);
-    } else {
-      const area = document.createElement("textarea");
-      area.value = value;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      if (!document.execCommand("copy")) throw new Error("copy");
-      area.remove();
-    }
-    if (button) {
-      const original = button.textContent;
-      button.textContent = "Copiado ✓";
-      setTimeout(() => { button.textContent = original; }, 1800);
-    }
-    if (message) $("#copyStatus").textContent = "Texto copiado. Puedes pegarlo en WhatsApp.";
-  } catch {
-    if (message) $("#copyStatus").textContent = "No se pudo copiar en este navegador. Intenta abrir la página en Safari.";
-  }
-}
-
-function formatCycleDate(iso) {
-  if (!iso) return "";
-  const parts = iso.split("-");
-  return parts[2] + "/" + parts[1] + "/" + parts[0].slice(2);
-}
-function messageCycle(list) {
-  const cycle = CAL_CYCLES.find(item => "Lista " + item.number === list?.label);
-  return cycle ? [formatCycleDate(cycle.start),formatCycleDate(cycle.end)] :
-    [list?.period || "Fecha sin verificar", ""];
-}
-function describeCharge(row, discount = false) {
-  const impact = Math.abs(Number(row.impact) || 0);
-  const full = typeof row.full === "number" ? Math.abs(row.full) : null;
-  let suffix = "";
-  if (full !== null) {
-    const rounded = value => Math.round(value * 100);
-    if (Math.abs(rounded(impact * 2) - rounded(full)) <= 2)
-      suffix = " (mitad de " + money(full) + ")";
-    else if (Math.abs(rounded(impact) - rounded(full)) <= 2)
-      suffix = " (completo)";
-  }
-  const state = normalize(row.status);
-  if (/apartado|presupuest|falta pago|no pagado/.test(state)) suffix += " [pendiente de confirmar]";
-  const date = row.date && rowDayISO(row.date) ? " · " + row.date : "";
-  return impact.toFixed(2) + " " + (row.name || "Movimiento") + suffix + date;
-}
-function shortMessage() {
-  const list = state.data?.lists?.find(item => item.label === "Lista 6");
-  if (!list) return "No se pudo encontrar la Lista 6.";
-  const [start,end] = messageCycle(list);
-  return [
-    "Cuentas " + start + " → " + end,
-    "",
-    "Gastos y apartados a tu cargo: " +
-      money(list.rows.filter(r => !isReview(r) && cents(r.impact) > 0)
-        .reduce((a,r)=>a + cents(r.impact),0)/100),
-    "Descuento por lo que pagaste: " +
-      money(list.rows.filter(r => !isReview(r) && cents(r.impact) < 0)
-        .reduce((a,r)=>a + Math.abs(cents(r.impact)),0)/100),
-    "——————————",
-    "*" + money(list.total) + "* (provisional)",
-    "",
-    "Renta, líneas y Visa están apartadas y falta confirmarlas.",
-    "La Lista 5 y el saldo anterior van por separado. El ajuste aprobado de Lista 5 no está incluido aquí.",
-    "Cada compra se puede revisar en https://cuentas-de-casa-psi.vercel.app",
-    "(Abrir desde el Wi-Fi de casa.)"
-  ].join("\n");
-}
-function fullMessage(list) {
-  if (list?.label === "Lista 5" && list.adjustmentAudit) return auditWhatsAppMessage();
-  const [start,end] = messageCycle(list);
-  const included = (list.rows || []).filter(r => !isReview(r));
-  const charges = included.filter(r => cents(r.impact) > 0).sort((a,b) => cents(b.impact)-cents(a.impact));
-  const discounts = included.filter(r => cents(r.impact) < 0).sort((a,b) => cents(a.impact)-cents(b.impact));
-  const positive = charges.reduce((sum,row) => sum + cents(row.impact), 0);
-  const negative = discounts.reduce((sum,row) => sum + Math.abs(cents(row.impact)), 0);
-  const lines = [
-    "Cuentas " + start + " → " + end,
-    "",
-    ...charges.map(r => describeCharge(r)),
-    "——————————",
-    (positive / 100).toFixed(2),
-    "",
-    "Descuento por",
-    ...discounts.map(r => describeCharge(r, true)),
-    "——————————",
-    (negative / 100).toFixed(2),
-    "_-_-_-_-_-_-_-_-_-_",
-    "*" + money(list.total) + "*" + (/provisional/i.test(list.state) ? " (provisional)" : ""),
-    end
-  ];
-  if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") {
-    lines.push("", "IMPORTANTE: importe original " + money(list.originalCoveredTotal) + " YA CUBIERTO. Solo queda pendiente el ajuste de " + money(list.currentOutstanding) + ". No se paga el total corregido otra vez.");
-  }
-  const expected = Math.round(Number(list.total || 0) * 100);
-  if (positive - negative !== expected) {
-    lines.push("", "Nota: el detalle no coincide exactamente con el importe histórico de esta lista. Revisar antes de cobrar.");
-  }
-  if (charges.some(r => /apartado|presupuest|falta pago|no pagado/i.test(r.status || ""))) {
-    lines.push("", "Incluye apartados todavía por confirmar: no implica que ya se hayan pagado.");
-  }
-  if ((list.rows || []).some(isReview)) {
-    lines.push("", "Hay ajustes privados sin aprobar que NO están sumados aquí.");
-  }
-  lines.push("", "Detalle en https://cuentas-de-casa-psi.vercel.app (solo Wi-Fi de casa).");
-  return lines.join("\n");
-}
-
-/* Calendario de compras. Los movimientos solo se reciben después de la comprobación de IP. */
-const CAL_CYCLES = [
-  { number: 1, start: "2026-09-17", end: "2026-09-30", short: "17–30 sep" },
-  { number: 2, start: "2026-10-01", end: "2026-10-14", short: "1–14 oct" },
-  { number: 3, start: "2026-10-15", end: "2026-10-28", short: "15–28 oct" },
-  { number: 4, start: "2026-10-29", end: "2026-11-11", short: "29 oct–11 nov" },
-  { number: 5, start: "2026-11-12", end: "2026-11-25", short: "12–25 nov" },
-  { number: 6, start: "2026-11-26", end: "2026-12-08", short: "26 nov–8 dic" }
-];
-const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-const MONTH_LOOKUP = {
-  ene: 1, enero: 1, jan: 1, feb: 2, febrero: 2, mar: 3, marzo: 3,
-  abr: 4, abril: 4, apr: 4, may: 5, mayo: 5, jun: 6, junio: 6,
-  jul: 7, julio: 7, ago: 8, agosto: 8, aug: 8,
-  sep: 9, sept: 9, septiembre: 9, september: 9,
-  oct: 10, octubre: 10, october: 10,
-  nov: 11, noviembre: 11, november: 11,
-  dic: 12, diciembre: 12, dec: 12, december: 12
-};
-const dateISO = (year, month, day) =>
-  String(year).padStart(4,"0") + "-" + String(month).padStart(2,"0") + "-" + String(day).padStart(2,"0");
-
-function validISO(year, month, day) {
-  const result = new Date(year, month - 1, day);
-  return result.getFullYear() === year &&
-    result.getMonth() === month - 1 && result.getDate() === day
-    ? dateISO(year, month, day) : null;
-}
-function rowDayISO(input) {
-  const raw = String(input || "").trim();
-  if (!raw) return null;
-  let m = raw.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})(?:T.*)?$/);
-  if (m) return validISO(Number(m[1]), Number(m[2]), Number(m[3]));
-  m = raw.match(/^(\d{1,2})[\/.\\-](\d{1,2})(?:[\/.\\-](\d{2,4}))?$/);
-  if (m) {
-    let year = Number(m[3] || "2026");
-    if (year < 100) year += 2000;
-    return validISO(year, Number(m[2]), Number(m[1]));
-  }
-  m = normalize(raw).match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)(?:\s+(?:de\s+)?(\d{2,4}))?$/);
-  if (m) {
-    let year = Number(m[3] || "2026");
-    if (year < 100) year += 2000;
-    const month = MONTH_LOOKUP[m[2]];
-    return month ? validISO(year, month, Number(m[1])) : null;
-  }
+function dateOf(input){
+  const raw=String(input||"").trim();
+  if(!raw)return null;
+  let match=raw.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})(?:T.*)?$/);
+  if(match)return validDate(+match[1],+match[2],+match[3]);
+  match=raw.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/);
+  if(match){let y=+(match[3]||"2026");if(y<100)y+=2000;return validDate(y,+match[2],+match[1]);}
+  match=norm(raw).match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)(?:\s+(?:de\s+)?(\d{2,4}))?$/);
+  if(match){let y=+(match[3]||"2026");if(y<100)y+=2000;return MP[match[2]]?validDate(y,MP[match[2]],+match[1]):null;}
   return null;
 }
-function displayDay(iso) {
-  const match = iso && iso.match(/^(20\d{2})-(\d\d)-(\d\d)$/);
-  if (!match) return "Día sin fecha";
-  return Number(match[3]) + " de " + MONTHS_ES[Number(match[2]) - 1] + " de " + match[1];
+function dayLabel(day){
+  const parts=day.split("-").map(Number);
+  return parts[2]+" de "+MONTHS[parts[1]-1]+" de "+parts[0];
 }
-function matchingCycle(iso) { return CAL_CYCLES.find(cycle => iso >= cycle.start && iso <= cycle.end) || null; }
-function entriesForDay(iso) {
-  if (!state.data) return [];
-  const found = [];
-  state.data.lists.forEach((list, index) => {
-    if (state.period !== "all" && state.period !== String(index + 1)) return;
-    for (const row of displayRowsForList(list)) {
-      if (rowDayISO(row.date) === iso && matches(row)) found.push({ row, list, index });
+function cycleOf(day){return CYCLES.find(c=>day>=c.start && day<=c.end)||null;}
+function getList(n){return state.data?.lists?.find(list=>listNum(list)===n);}
+function currentAmount(){
+  return (toCents(getList(6)?.total)+toCents(getList(5)?.approvedAdjustment))/100;
+}
+function originalRows(list){
+  if(!list)return [];
+  if(listNum(list)===5 && list.adjustmentAudit)
+    return (list.rows||[]).filter(row=>!row.adjustmentApproved && row.included!==false);
+  return list.rows||[];
+}
+function allRowsFor(list){
+  const original=originalRows(list);
+  if(listNum(list)!==5 || !list.adjustmentAudit)return original;
+  return original.concat(list.adjustmentAudit.rows.map(row=>({...row,auditRow:true,included:true})));
+}
+const CATEGORY_OPTIONS = [
+ "Delivery","Mercado y tiendas","Restaurantes","Compras online","Cuotas Klarna",
+ "Gasolina y auto","Vivienda","Servicios","Visa","Retiros / ATM",
+ "Ropa y belleza","Mascotas","Máquinas expendedoras","Transferencias / recargas","Entretenimiento","Otros"
+];
+function expenseCategory(row){
+ const name=norm(row.name),cat=norm(row.category);
+ if(/doordash|double\s?dash|ubereats|uber eats|grubhub|caviar|instacart|gopuff|delivery|deliveroo/.test(name))return "Delivery";
+ if(/\batm\b|retiro|cash withdrawal|cash advance/.test(name))return "Retiros / ATM";
+ if(/majority|cash\s?app|venmo|zelle|transferencia/.test(name))return "Transferencias / recargas";
+ if(/nayax|vending/.test(name)||/maquinas expendedoras/.test(cat))return "Máquinas expendedoras";
+ if(/klarna|cuota\s*[0-9]|pay in 4/.test(name)||/klarna|cuotas/.test(cat))return "Cuotas Klarna";
+ if(/serenity pet spa|pet\s?spa|veterin|mascota|pet store/.test(name))return "Mascotas";
+ if(row.payer==="Visa UW"||/pago visa|visa uw|visa signature|primera mitad visa/.test(name)||cat==="visa")return "Visa";
+ if(/renta|alquiler|rent|zapata coop/.test(name)||/vivienda/.test(cat))return "Vivienda";
+ if(/gasolina|kwik trip|mobil\b|shell|toyota|parkmobile|parking|spothero|root insurance|auto\s|vehicle loan/.test(name)||/transporte|gasolina/.test(cat))return "Gasolina y auto";
+ if(/at&t|\blineas?\b|amazon prime|dashpass|apple services|icloud|connected service|internet|spectrum|openai|chatgpt/.test(name)||/servicios digitales/.test(cat))return "Servicios";
+ if(/pizza|chick.fil|taco bell|mcdonald|starbucks|culver|ramen|burger|pel.meni|pollera|restaurant|restaurante|taqueria|t[aá]queria|olive garden|shake shack|subway|wingstop|topgolf cafe|crumbl|candy cloud|glass nickel|baked wings|mooyah|teamoji|in ka|mixteco|la rosa|the mason/.test(name)||/restaurantes|comidas/.test(cat))return "Restaurantes";
+ if(/amazon|shein|temu|sharkninja|tiktok shop/.test(name)||/compras en linea/.test(cat))return "Compras online";
+ if(/bath.?body|ulta|eylibeauty|glossgenius|noah|marshalls|burlington|famous footwear|charlotte russe|hobby lobby|h&m|saks|beauty|peluqueria/.test(name)||/belleza|ropa|tiendas y hogar/.test(cat))return "Ropa y belleza";
+ if(/ticketmaster|excellent adventures|jacks pumpkin|jack.s pumpkin|jackpocket|concierto|entradas/.test(name)||/entretenimiento/.test(cat))return "Entretenimiento";
+ if(/walmart|woodman|costco|los perez|los p[eé]rez|global market|willy street|whole foods|supermarket|supermercado|target|mercado|alkosto/.test(name)||/supermercado|grocer|mercado/.test(cat))return "Mercado y tiendas";
+ return "Otros";
+}
+function expenseKind(row){
+ const terms=norm([row.classification,row.category,row.status,row.note].join(" "));
+ if(/personal\s+(?:de\s+)?(?:mimi|luisa)|(?:mimi|luisa)\s+personal|solo\s+(?:mimi|luisa)|gasto\s+(?:de\s+)?(?:mimi|luisa)/.test(terms))return "Personal de Mimi";
+ if(/personal\s+(?:de\s+)?juan|juan\s+personal|solo\s+juan|gasto\s+(?:de\s+)?juan|compra\s+(?:de\s+)?juan/.test(terms))return "Personal de Juan";
+ if(row.classification==="Compartido 50/50"||/compartid|50\/50|mitad/.test(terms))return "Compartido";
+ const val=toCents(row.impact),full=typeof row.full==="number"?toCents(row.full):null;
+ if(row.included===false||val===0)return "Solo consulta";
+ if(full!==null && full!==0 && Math.abs(Math.abs(val)*2-Math.abs(full))<=2)return "Compartido";
+ return "Por revisar";
+}
+function ownText(row){return [row.name,row.date,row.payer,row.category,row.classification,row.note,expenseCategory(row),expenseKind(row)].map(norm).join(" ");}
+function selected(row){
+ const paid=state.payer==="all"||row.payer===state.payer||(state.payer==="Juan"&&row.payer==="Visa UW");
+ const kind=state.kind==="all"||expenseKind(row)===state.kind;
+ const category=state.category==="all"||expenseCategory(row)===state.category;
+ return paid&&kind&&category&&(!state.search||ownText(row).includes(state.search));
+}
+function renderPurchaseCategoryOptions(){
+ const found=new Set();
+ for(const list of state.data?.lists||[])for(const row of allRowsFor(list))found.add(expenseCategory(row));
+ const options=CATEGORY_OPTIONS.filter(name=>found.has(name));
+ const filter=$("#purchaseCategory");
+ filter.innerHTML='<option value="all">Todas las categorías</option>'+options.map(name=>
+   '<option value="'+escapeText(name)+'">'+escapeText(name)+'</option>').join("");
+ filter.value=state.category;
+}
+function pending(row){return /apartado|presupuest|falta pago|no pagado|sin pagar/i.test(String(row.status||""));}
+function impacted(row){return row.included!==false&&!row.auditApprovedDuplicate;}
+function itemHtml(row,extra){
+  const impact=typeof row.impact==="number"?row.impact:0;
+  const desc=[];
+  if(row.date)desc.push(row.date);
+  if(row.payer)desc.push((pending(row)?"Asignado a ":"Pagó ")+row.payer);
+  if(typeof row.full==="number")desc.push("Compra "+euros(row.full));
+  if(row.classification)desc.push(row.classification==="Compartido 50/50"?"Mitad":"Personal");
+  if(row.status&&pending(row))desc.push("Pendiente de confirmar");
+  const detail=(row.note&&!extra?row.note:"");
+  if(detail&&/no se duplica|no suma|pendiente|pago/.test(norm(detail)))desc.push(detail);
+  const kind=expenseKind(row),category=expenseCategory(row);
+  const className=impact<0?"neg":impact===0?"zero":pending(row)?"provisional":"";
+  return '<div class="item"><div class="item-main"><strong>'+escapeText(row.name)+
+  '</strong><small>'+escapeText(desc.join(" · "))+'</small><div class="item-badges">'+
+  '<span class="item-chip">'+escapeText(category)+'</span>'+
+  '<span class="item-chip '+(kind==="Por revisar"?"chip-review":"")+'">'+escapeText(kind)+'</span>'+
+  '</div></div><div class="item-val '+className+'">'+
+  (impact>0?"+":"")+euros(impact)+(impact===0?'<small>No suma</small>':"")+'</div></div>';
+}
+function groupRows(rows,title,desc){
+  if(!rows.length)return "";
+  const cents=rows.reduce((s,r)=>s+toCents(r.impact),0);
+  return '<details class="group-fold"><summary><strong>'+escapeText(title)+' · '+rows.length+
+    '</strong><span>'+euros(cents/100)+' · Abrir</span></summary><div class="group-items">'+
+    (desc?'<p class="tiny-text">'+escapeText(desc)+'</p>':"")+
+    rows.map(row=>itemHtml(row)).join("")+'</div></details>';
+}
+function groupedCategories(rows,title){
+ if(!rows.length)return "";
+ const net=rows.reduce((sum,row)=>sum+toCents(row.impact),0);
+ const categories=CATEGORY_OPTIONS.filter(name=>rows.some(row=>expenseCategory(row)===name));
+ return '<div class="section-mini"><strong>'+escapeText(title)+'</strong><span>'+euros(net/100)+'</span></div>'+
+   categories.map(name=>groupRows(rows.filter(row=>expenseCategory(row)===name),name)).join("");
+}
+async function copyText(text,button,feedback){
+  try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+    else{
+      const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";
+      document.body.appendChild(area);area.select();
+      const ok=document.execCommand("copy");area.remove();
+      if(!ok)throw Error("clipboard unavailable");
     }
-  });
-  return found;
+    if(feedback)$(feedback).textContent="Copiado. Pégalo en WhatsApp.";
+    const old=button.textContent;button.textContent="Copiado ✓";
+    setTimeout(()=>{button.textContent=old},1700);
+  }catch{
+    if(feedback)$(feedback).textContent="No se pudo copiar. Ábrelo en Safari y vuelve a intentarlo.";
+  }
 }
-function moveCalendarMonth(delta) {
-  const match = state.calendarMonth.match(/^(\d{4})-(\d\d)$/);
-  const adjusted = new Date(Number(match[1]), Number(match[2]) - 1 + delta, 1);
-  const result = dateISO(adjusted.getFullYear(), adjusted.getMonth() + 1, 1).slice(0, 7);
-  if (result < "2026-08" || result > "2026-12") return;
-  state.calendarMonth = result;
-  state.selectedDay = null;
-  renderCalendar();
-}
-function calendarRows(items, title, extraClass = "") {
-  if (!items.length) return "";
-  return '<section class="day-section">' +
-    '<h5>' + escapeHTML(title) + '</h5>' +
-    items.map(item => renderRow(item.row, item.list.label)).join("") +
-    '</section>';
-}
-function renderCalendarDayDetails() {
-  const el = $("#calDayDetails");
-  const iso = state.selectedDay;
-  if (!iso || iso.slice(0, 7) !== state.calendarMonth) {
-    el.innerHTML = '<p class="day-empty">Toca un día del calendario para revisar sus compras.</p>';
-    return;
-  }
-  const cycle = matchingCycle(iso);
-  const entries = entriesForDay(iso);
-  const posted = entries.filter(item => !isReview(item.row));
-  const charges = posted.filter(item => cents(item.row.impact) > 0);
-  const discounts = posted.filter(item => cents(item.row.impact) < 0);
-  const neutral = posted.filter(item => cents(item.row.impact) === 0);
-  const review = entries.filter(item => isReview(item.row));
-  const sum = list => list.reduce((acc, item) => acc + cents(item.row.impact), 0);
-  const chargeAmount = sum(charges) / 100;
-  const discountAmount = -sum(discounts) / 100;
-  const difference = Math.round((chargeAmount - discountAmount) * 100) / 100;
-  const associatedListNumber = cycle ? cycle.number : (entries.length ? entries[0].index + 1 : null);
-  const cycleTitle = cycle
-    ? "Lista " + cycle.number + (iso === cycle.end ? " · Día de corte" : "")
-    : associatedListNumber ? "Ajuste anterior registrado en Lista " + associatedListNumber
-    : "Fuera de las seis listas";
-
-  let html = '<div class="day-detail-header"><div>' +
-    '<h4>' + escapeHTML(displayDay(iso)) + '</h4>' +
-    '<p>' + escapeHTML(cycleTitle) + ' · ' + entries.length + ' movimientos visibles</p></div></div>';
-
-  if (!cycle && !entries.length) {
-    el.innerHTML = html + '<p class="day-empty">Este día no pertenece a ninguna de las seis listas cerradas.</p>';
-    return;
-  }
-  html += '<div class="day-detail-summary">' +
-    '<div class="day-summary-item"><small>A cargo de Mimi</small><strong>' + money(chargeAmount) + '</strong></div>' +
-    '<div class="day-summary-item discount"><small>Descuentos</small><strong>' + money(discountAmount) + '</strong></div>' +
-    '<div class="day-summary-item"><small>Neto asignado</small><strong>' + money(difference) + '</strong></div>' +
-    '</div>';
-
-  if (posted.some(item => /apartado|presupuest|falta pago|no pagado/i.test(String(item.row.status || "")))) {
-    html += '<p class="calendar-cal-note">Este día incluye apartados o pagos previstos. La fecha sirve para organizar la lista, no confirma que se hayan pagado.</p>';
-  }
-  html += calendarRows(charges, "Cargos y apartados de Mimi");
-  html += calendarRows(discounts, "Descuentos por compras de Mimi");
-  html += calendarRows(neutral, "Solo para consultar · no suma a la deuda");
-  if (review.length) {
-    html += '<div class="review-note">Hay ' + review.length + ' movimientos clasificados pero SIN APROBAR. No están sumados.</div>' +
-      calendarRows(review, "Ajustes pendientes · fuera del total");
-  }
-  if (!entries.length) {
-    html += '<p class="day-empty">No hay compras con fecha registrada para este día y filtro. Puedes abrir la lista completa.</p>';
-  }
-  if (associatedListNumber) {
-    html += '<div class="day-actions"><button class="link-button" type="button" data-open-cycle="' +
-      associatedListNumber + '">Abrir Lista ' + associatedListNumber + ' completa</button>' +
-      (entries.length ? '<button class="link-button" type="button" data-copy-day="' + iso + '">Copiar movimientos de este día</button>' : '') +
-      '</div>';
-  }
-  el.innerHTML = html;
-}
-function renderCalendar() {
-  if (!state.data) return;
-  const parts = state.calendarMonth.match(/^(\d{4})-(\d\d)$/);
-  const year = Number(parts[1]), month = Number(parts[2]);
-  const daysCount = new Date(year, month, 0).getDate();
-  const offsetMonday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
-  $("#calMonth").textContent = MONTHS_ES[month - 1].replace(/^./, char => char.toUpperCase()) + " " + year;
-  $("#calPrev").disabled = state.calendarMonth <= "2026-08";
-  $("#calNext").disabled = state.calendarMonth >= "2026-12";
-  const cells = [];
-  for (let i = 0; i < offsetMonday; i++) cells.push('<span class="calendar-pad" aria-hidden="true"></span>');
-  for (let day = 1; day <= daysCount; day++) {
-    const iso = dateISO(year, month, day);
-    const cycle = matchingCycle(iso);
-    const entries = entriesForDay(iso);
-    const hasJuan = entries.some(e => !isReview(e.row) && (e.row.payer === "Juan" || e.row.payer === "Visa UW"));
-    const hasMimi = entries.some(e => !isReview(e.row) && e.row.payer === "Mimi");
-    const hasReview = entries.some(e => isReview(e.row));
-    const selected = iso === state.selectedDay;
-    const belongsToPeriod = (cycle && String(cycle.number) === state.period) ||
-      entries.some(entry => String(entry.index + 1) === state.period);
-    const outsidePeriod = state.period !== "all" && !belongsToPeriod;
-    const classes = [
-      "calendar-day", entries.length ? "has-items" : "", selected ? "is-selected" : "",
-      !cycle && !entries.length ? "no-list" : "", outsidePeriod ? "is-outside-list" : "",
-      cycle && iso === cycle.end ? "is-cutoff" : ""
-    ].filter(Boolean).join(" ");
-    const legend = (hasJuan ? '<i class="legend-dot paid-juan"></i>' : '') +
-      (hasMimi ? '<i class="legend-dot paid-mimi"></i>' : '') +
-      (hasReview ? '<i class="legend-dot review"></i>' : '');
-    const caption = cycle ? (iso === cycle.end ? "Corte L" + cycle.number : "L" + cycle.number) :
-      entries.length ? "Ajuste L" + (entries[0].index + 1) : "—";
-    const label = displayDay(iso) + (cycle ? ", lista " + cycle.number :
-      entries.length ? ", ajuste de lista " + (entries[0].index + 1) : "") +
-      (entries.length ? ", " + entries.length + " movimientos" : ", sin movimientos") +
-      (cycle && iso === cycle.end ? ", día de corte" : "");
-    cells.push('<button class="' + classes + '" type="button" data-cal-day="' + iso +
-      '" aria-pressed="' + (selected ? "true" : "false") + '" aria-label="' + escapeHTML(label) +
-      '"><span class="day-number">' + day + '</span><span class="day-list">' + caption +
-      '</span><span class="day-meta">' + legend +
-      (entries.length ? '<span class="day-count">' + entries.length + '</span>' : '') +
-      '</span></button>');
-  }
-  $("#calGrid").innerHTML = cells.join("");
-  const selectedCycle = matchingCycle(state.selectedDay || "");
-  $("#calCycles").innerHTML = CAL_CYCLES.map(cycle => {
-    const active = state.period === String(cycle.number) ||
-      (state.period === "all" && selectedCycle && selectedCycle.number === cycle.number);
-    const visible = state.data.lists[cycle.number - 1];
-    return '<button type="button" class="cycle-button ' + (active ? 'active' : '') +
-      '" data-cycle="' + cycle.number + '"><strong>Lista ' + cycle.number +
-      '</strong><small>' + escapeHTML(cycle.short) + (visible && visible.label === "Lista 5" ? " · Revisada" : "") +
-      '</small></button>';
-  }).join("");
-  renderUndatedCalendar();
-  renderCalendarDayDetails();
-}
-
-function renderUndatedCalendar() {
-  const month = state.calendarMonth;
-  const monthStart = month + "-01";
-  const p = month.split("-").map(Number);
-  const monthEnd = dateISO(p[0], p[1], new Date(p[0], p[1], 0).getDate());
-  const relevant = CAL_CYCLES.filter(cycle => cycle.start <= monthEnd && cycle.end >= monthStart &&
-    (state.period === "all" || state.period === String(cycle.number)));
-  const groups = [];
-  for (const cycle of relevant) {
-    const list = state.data.lists[cycle.number - 1];
-    if (!list) continue;
-    const rows = displayRowsForList(list).filter(row => !rowDayISO(row.date) && matches(row));
-    if (rows.length) groups.push({cycle,rows});
-  }
-  const count = groups.reduce((sum,g) => sum + g.rows.length, 0);
-  if (!count) {
-    $("#calUndated").innerHTML = "";
-    return;
-  }
-  $("#calUndated").innerHTML =
-    '<details><summary>Sin fecha exacta · ' + count + ' movimientos <span aria-hidden="true">⌄</span></summary>' +
-    '<div class="undated-body"><p>Estas compras están registradas en su lista, pero el documento original no indica el día. No hemos inventado fechas.</p>' +
-    groups.map(g =>
-      '<h4 class="undated-group-label">Lista ' + g.cycle.number + ' · ' + g.rows.length + ' movimientos</h4>' +
-      g.rows.map(row => renderRow(row, "Lista " + g.cycle.number)).join("")
-    ).join("") + '</div></details>';
-}
-
-function copyCalendarDay(iso) {
-  const rows = entriesForDay(iso);
-  const lines = ["*Compras " + displayDay(iso) + "*", matchingCycle(iso) ? "Lista " + matchingCycle(iso).number : "", ""];
-  for (const { row } of rows.filter(e => !isReview(e.row))) {
-    lines.push((row.name || "Movimiento") + " · Pagó " + row.payer +
-      " · total " + money(row.full) + " · parte de Mimi " + money(row.impact));
-  }
-  if (rows.some(e => isReview(e.row))) lines.push("", "Hay ajustes sin aprobar, no incluidos en el total.");
-  lines.push("", "Solo para revisar los gastos.");
+function message(){
+  const cut=state.data.currentCut, list5=getList(5), list6=getList(6);
+  const prev=state.data.summary?.previousListsPending;
+  if(!cut||!list5||!list6||typeof prev!=="number")return "Falta el detalle del corte. Revisa la página desde tu Wi-Fi de casa.";
+  const add=toCents(list5.approvedAdjustment),charges=sum(cut.charges),discounts=sum(cut.discounts);
+  if(charges-discounts!==toCents(list6.total))return "El detalle necesita una revisión de importes antes de compartirlo.";
+  const lines=[
+    "*Cuentas 26/11/26 → 08/12/26*","",
+    ...cut.charges.map(x=>plain(x.amount)+" "+x.name),
+    plain(add/100)+" Ajuste pendiente Lista 5","",
+    "——————————",
+    "*"+plain((charges+add)/100)+"*","",
+    "*Descuento por*","",
+    ...cut.discounts.map(x=>plain(x.amount)+" "+x.name),"",
+    "——————————",
+    "*"+plain(discounts/100)+"*","",
+    "_-_-_-_-_-_-_-_-_-_","",
+    "*TOTAL "+euros((charges+add-discounts)/100)+" (provisional)*","",
+    "08/12/26","",
+    "*Nota:* Renta, línea y Visa ya están incluidos, pero pendientes de confirmar.","",
+    "——————————","",
+    "*Pendiente de listas anteriores: "+euros(prev)+"*",
+    "Para enero"
+  ];
   return lines.join("\n");
 }
-$("#calPrev").addEventListener("click", () => moveCalendarMonth(-1));
-$("#calNext").addEventListener("click", () => moveCalendarMonth(1));
-$("#calGrid").addEventListener("click", event => {
-  const day = event.target.closest("button[data-cal-day]");
-  if (!day) return;
-  state.selectedDay = day.dataset.calDay;
-  renderCalendar();
-});
-$("#calCycles").addEventListener("click", event => {
-  const button = event.target.closest("button[data-cycle]");
-  if (!button) return;
-  const cycle = CAL_CYCLES[Number(button.dataset.cycle) - 1];
-  state.calendarMonth = cycle.end.slice(0, 7);
-  state.selectedDay = cycle.end;
-  state.period = String(cycle.number);
-  state.category = "Todas";
-  state.query = "";
-  $("#search").value = "";
-  $("#period").value = state.period;
-  render();
-});
-$("#calDayDetails").addEventListener("click", event => {
-  const open = event.target.closest("button[data-open-cycle]");
-  if (open) {
-    state.period = open.dataset.openCycle;
-    state.category = "Todas";
-    state.query = "";
-    $("#search").value = "";
-    $("#period").value = state.period;
-    render();
-    $("#content").scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
+function auditRows(group){
+  const audit=getList(5)?.adjustmentAudit;
+  if(!audit)return [];
+  return audit.rows.filter(r=>{
+    const shared=r.classification==="Compartido 50/50";
+    if(group===0)return r.payer==="Juan"&&shared;
+    if(group===1)return r.payer==="Juan"&&!shared;
+    if(group===2)return r.payer==="Mimi"&&shared;
+    return r.payer==="Mimi"&&!shared;
+  });
+}
+const AUDIT_NAMES=[
+ "Compras compartidas que pagó Juan","Gastos personales de Mimi que pagó Juan",
+ "Descuento por compras que pagó Mimi","Personales de Mimi, fuera de la cuenta"
+];
+function auditCategoryHtml(rows){
+  const names=[...new Set(rows.map(r=>r.category||"Otros"))];
+  return names.map(name=>{
+    const subset=rows.filter(r=>(r.category||"Otros")===name);
+    return groupRows(subset,name,"Compra original y parte de Mimi, según la clasificación.");
+  }).join("");
+}
+function auditFullHtml(){
+  const audit=getList(5)?.adjustmentAudit;
+  if(!audit)return '<p class="empty">El detalle de conciliación no está disponible.</p>';
+  const sumAudit=audit.rows.reduce((s,r)=>s+toCents(r.impact),0);
+  if(sumAudit!==toCents(getList(5).approvedAdjustment))return '<p class="empty">El desglose necesita verificación antes de mostrarse.</p>';
+  let html='<div class="note">La Lista 5 original ('+euros(getList(5).originalCoveredTotal)+
+    ') ya está cubierta. <strong>Solo queda el ajuste de '+euros(getList(5).approvedAdjustment)+
+    '.</strong> Las compras personales pagadas por Mimi no se le cobran.</div>';
+  for(let i=0;i<4;i++){
+    const rows=auditRows(i).filter(selected), subtotal=rows.reduce((s,r)=>s+toCents(r.impact),0);
+    html+='<div class="audit-subgroup"><h4><span>'+escapeText(AUDIT_NAMES[i])+' · '+rows.length+
+      '</span><strong>'+euros(subtotal/100)+'</strong></h4><p>'+
+      (i===0?"La mitad de estas compras se suma al ajuste.":i===1?"Juan pagó estos gastos personales de Mimi.":i===2?"Se descuenta la mitad de lo que pagó Mimi.":"No alteran el saldo.")+
+      '</p>'+auditCategoryHtml(rows)+'</div>';
   }
-  const send = event.target.closest("button[data-copy-day]");
-  if (send) copy(copyCalendarDay(send.dataset.copyDay), send, true);
-});
-
-$("#openArchive").addEventListener("click", openArchive);
-$("#myIP").addEventListener("click", async () => {
-  try {
-    const response = await fetch("/api/my-ip", { cache: "no-store" });
-    const json = await response.json();
-    $("#msg").classList.remove("error");
-    $("#msg").textContent = "IP pública de esta red: " + (json.ip || "no disponible") + ". El servidor debe tenerla autorizada.";
-  } catch {
-    $("#msg").classList.add("error");
-    $("#msg").textContent = "No se pudo consultar la IP.";
+  html+='<div class="note">Desglose total aprobado: <strong>'+euros(audit.subtotals?.approvedNet)+
+    '</strong>. Los movimientos se muestran solo una vez.</div>';
+  return html;
+}
+function messageAudit(){
+  const audit=getList(5)?.adjustmentAudit;if(!audit)return "Detalle no disponible.";
+  const out=["*AJUSTE DE LISTA 5 · 12/11 → 25/11*",""];
+  for(let i=0;i<4;i++){
+    const rows=auditRows(i);
+    out.push("*"+AUDIT_NAMES[i]+"*");
+    for(const row of rows)out.push((row.impact>0?"+":"")+euros(row.impact)+" "+row.name+" ("+row.date+", compra "+euros(row.full)+")");
+    out.push("");
   }
-});
-$("#lock").addEventListener("click", () => {
-  state.data = null;
-  $("#content").replaceChildren();
-  $("#metrics").replaceChildren();
-  $("#categories").replaceChildren();
-  $("#vault").hidden = true;
-  $("#login").hidden = false;
-  $("#msg").textContent = "Archivo cerrado.";
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-$(".tabs").addEventListener("click", event => {
-  const button = event.target.closest("button[data-tab]");
-  if (!button) return;
-  state.tab = button.dataset.tab;
-  state.category = "Todas";
-  render();
-});
-$("#search").addEventListener("input", event => {
-  state.query = normalize(event.target.value.trim());
-  render();
-});
-$("#period").addEventListener("change", event => {
-  state.period = event.target.value;
-  state.category = "Todas";
-  if (state.period === "all") {
-    state.calendarMonth = "2026-12";
-    state.selectedDay = "2026-12-08";
+  out.push("——————————","*AJUSTE PENDIENTE "+euros(getList(5).approvedAdjustment)+"*",
+    "Original de "+euros(getList(5).originalCoveredTotal)+" ya cubierto. No cobrarlo otra vez.");
+  return out.join("\n");
+}
+function summaryLine(x,sign){
+  return '<div class="line-row '+(sign==="minus"?"minus":"")+'"><span>'+escapeText(x.name)+
+    (x.provisional?'<small>Por confirmar</small>':"")+'</span><strong>'+
+    (sign==="minus"?"−":"")+euros(x.amount)+'</strong></div>';
+}
+function renderSummary(){
+  const cut=state.data.currentCut,summary=state.data.summary||{};
+  const list5=getList(5),list6=getList(6);
+  $("#amountNow").textContent=euros(currentAmount());
+  $("#amountLater").textContent=euros(summary.previousListsPending);
+  $("#currentPieces").innerHTML=
+    '<div class="split-line"><span>Lista 6 · último corte</span><strong>'+euros(list6?.total)+'</strong></div>'+
+    '<div class="split-line"><span>Ajuste de Lista 5 · pendiente</span><strong>'+euros(list5?.approvedAdjustment)+'</strong></div>';
+  $("#adjustmentAmount").textContent=euros(list5?.approvedAdjustment);
+  if(cut&&Array.isArray(cut.charges)&&Array.isArray(cut.discounts)){
+    $("#chargeAmount").textContent=euros(sum(cut.charges)/100);
+    $("#discountAmount").textContent="−"+euros(sum(cut.discounts)/100);
+    $("#chargeRows").innerHTML=cut.charges.map(item=>summaryLine(item)).join("")+
+      '<div class="fold-subtotal"><span>Total de gastos</span><strong>'+euros(sum(cut.charges)/100)+'</strong></div>';
+    $("#discountRows").innerHTML=cut.discounts.map(item=>summaryLine(item,"minus")).join("")+
+      '<div class="fold-subtotal"><span>Total de descuentos</span><strong>−'+euros(sum(cut.discounts)/100)+'</strong></div>';
+  }else{
+    $("#chargeAmount").textContent="—";$("#discountAmount").textContent="—";
+    $("#chargeRows").innerHTML='<p class="empty">El detalle del corte no está disponible.</p>';
+    $("#discountRows").innerHTML='';
+  }
+  const a=list5?.adjustmentAudit?.subtotals;
+  $("#adjustmentPreview").innerHTML=a?(
+    '<div class="audit-math-rows">'+
+    summaryLine({name:"Mitades que pagó Juan",amount:a.juanShared})+
+    summaryLine({name:"Gastos personales de Mimi pagados por Juan",amount:a.juanPaidMimiPersonal})+
+    '<div class="line-row minus"><span>Menos compras compartidas de Mimi</span><strong>'+euros(a.mimiSharedDiscount)+'</strong></div>'+
+    '<div class="line-row"><span><strong>Ajuste aprobado pendiente</strong></span><strong>'+euros(a.approvedNet)+'</strong></div>'+
+    '</div><p class="tiny-text">El importe original de la Lista 5 ya estaba cubierto. No se cobra otra vez.</p>'+
+    '<button type="button" class="small-button" data-open-list="5">Ver las 41 compras del ajuste</button>'
+  ):'<p class="empty">No se encontró el desglose.</p>';
+}
+function selectedRowsFor(list){
+  return originalRows(list).filter(selected);
+}
+function renderOneList(list){
+  const n=listNum(list),audit=list.adjustmentAudit;
+  const shown=selectedRowsFor(list),filtered=state.search||state.payer!=="all"||state.kind!=="all"||state.category!=="all";
+  if(filtered&&!shown.length&&!(n===5&&audit?.rows.some(selected)))return "";
+  const baseState=n===6?"Corte provisional":n===5?"Original cubierto · ajuste pendiente":"Archivo histórico";
+  const amount=n===5&&typeof list.approvedAdjustment==="number"?list.approvedAdjustment:list.total;
+  const amountLabel=n===5?"Solo ajuste pendiente":n===6?"Lista provisional":"Importe registrado";
+  const opened=state.openedList===n;
+  let body="";
+  if(n===5&&audit){
+    body='<p>Importe original '+euros(list.originalCoveredTotal)+
+      ' (ya cubierto) + ajuste '+euros(list.approvedAdjustment)+
+      ' = total corregido '+euros(list.total)+'. <strong>Solo se paga el ajuste.</strong></p>'+
+      '<div class="section-mini"><strong>De dónde viene el ajuste</strong><span>'+euros(list.approvedAdjustment)+'</span></div>'+
+      auditFullHtml()+
+      '<div class="list-btn"><button type="button" class="small-button" data-copy-audit="yes">Copiar desglose de Lista 5</button></div>'+
+      '<details class="group-fold"><summary><strong>Ver compras del importe original cubierto</strong><span>'+shown.length+' · Abrir</span></summary><div class="group-items">'+
+      shown.map(row=>itemHtml(row)).join("")+'</div></details>';
   } else {
-    const cycle = CAL_CYCLES[Number(state.period) - 1];
-    if (cycle) {
-      state.calendarMonth = cycle.end.slice(0, 7);
-      state.selectedDay = cycle.end;
-    }
+    body=n===6?'<div class="note warning">En esta lista hay apartados por confirmar. Las compras de Visa ya incluidas en el pago no se suman por segunda vez.</div>':
+      '<p>Listado histórico. El importe de arriba es el de su cierre original; no significa que deba pagarse de nuevo.</p>';
+    const plus=shown.filter(r=>r.included!==false&&toCents(r.impact)>0);
+    const minus=shown.filter(r=>r.included!==false&&toCents(r.impact)<0);
+    const neutral=shown.filter(r=>r.included===false||toCents(r.impact)===0);
+    body+=groupedCategories(plus,"Gastos y apartados")+
+      groupedCategories(minus,"Descuento por")+
+      groupedCategories(neutral,"Solo consulta · no se suma");
+    if(!shown.length)body+='<p class="empty">No hay movimientos visibles con este filtro.</p>';
   }
-  render();
+  const period=list.period||CYCLES.find(c=>c.id===n)?.start||"";
+  return '<details class="list-card" data-list="'+n+'" '+(opened?'open':'')+'><summary>'+
+    '<span class="lc-main"><strong>Lista '+n+'</strong><small>'+escapeText(period)+' · '+escapeText(baseState)+'</small></span>'+
+    '<span class="lc-money"><strong>'+euros(amount)+'</strong><small>'+escapeText(amountLabel)+'</small></span></summary>'+
+    '<div class="list-detail">'+body+'</div></details>';
+}
+function renderLists(){
+  const lists=[...state.data.lists].sort((a,b)=>listNum(b)-listNum(a));
+  const pieces=lists.map(renderOneList).filter(Boolean);
+  $("#listCount").textContent=pieces.length+" listas visibles · el total de una lista no cambia con el filtro";
+  $("#listCards").innerHTML=pieces.join("")||'<p class="empty">No se encontraron compras para ese filtro.</p>';
+}
+function showScreen(view,listNumber=0){
+  if(!state.data)return;
+  state.screen=view;
+  if(listNumber)state.openedList=listNumber;
+  $("#summaryView").hidden=view!=="summary";
+  $("#listsView").hidden=view!=="lists";
+  $("#calendarView").hidden=view!=="calendar";
+  $("#nav").querySelectorAll("button[data-view]").forEach(button=>{
+    const active=button.dataset.view===view;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+  if(view==="lists")renderLists();
+  if(view==="calendar")renderCalendar();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function calendarRows(day){
+  const rows=[];
+  state.data.lists.forEach(list=>{
+    for(const r of allRowsFor(list))if(dateOf(r.date)===day)rows.push({...r,listNum:listNum(list)});
+  });
+  return rows;
+}
+function renderDay(){
+  const node=$("#dayDetail"),day=state.day;
+  const rows=calendarRows(day),cycle=cycleOf(day);
+  const listNumbers=[...new Set(rows.map(r=>r.listNum))];
+  const place=cycle?"Lista "+cycle.id:listNumbers.length?"Movimiento previo de Lista "+listNumbers.join(", "):"Sin lista registrada";
+  let html='<h3>'+escapeText(dayLabel(day))+'</h3><p>'+escapeText(place)+
+    ' · '+rows.length+' movimientos registrados</p>';
+  const plus=rows.filter(r=>r.included!==false&&toCents(r.impact)>0);
+  const minus=rows.filter(r=>r.included!==false&&toCents(r.impact)<0);
+  const zero=rows.filter(r=>r.included===false||toCents(r.impact)===0);
+  if(rows.some(pending))html+='<div class="note warning">Algunos importes son apartados previstos, no pagos confirmados.</div>';
+  if(plus.length)html+='<div class="day-sub">Gastos de este día</div>'+plus.map(r=>itemHtml(r)).join("");
+  if(minus.length)html+='<div class="day-sub">Descuento por</div>'+minus.map(r=>itemHtml(r)).join("");
+  if(zero.length)html+='<div class="day-sub">Solo consulta · sin efecto en el total</div>'+zero.map(r=>itemHtml(r)).join("");
+  if(!rows.length)html+='<p class="empty">No hay movimientos registrados con esta fecha.</p>';
+  node.innerHTML=html;
+}
+function renderUndated(){
+  const undated=[];
+  const month=state.month;
+  const m=month.split("-").map(Number);
+  const last=iso(m[0],m[1],new Date(m[0],m[1],0).getDate());
+  for(const list of state.data.lists){
+    const c=CYCLES.find(x=>x.id===listNum(list));
+    if(!c||c.start>last||c.end<month+"-01")continue;
+    for(const row of allRowsFor(list))if(!dateOf(row.date))undated.push({...row,listNum:listNum(list)});
+  }
+  if(!undated.length){$("#undated").innerHTML="";return;}
+  $("#undated").innerHTML='<details><summary>'+undated.length+
+    ' movimientos sin día exacto · Abrir</summary><div class="undated-body"><p class="tiny-text">El registro original no contiene una fecha exacta para estos movimientos. No se inventó una.</p>'+
+    undated.map(row=>itemHtml(row)).join("")+'</div></details>';
+}
+function renderCalendar(){
+  const match=state.month.match(/^(\d{4})-(\d{2})$/);
+  const y=+match[1],m=+match[2],n=new Date(y,m,0).getDate();
+  $("#calMonth").textContent=MONTHS[m-1][0].toUpperCase()+MONTHS[m-1].slice(1)+" "+y;
+  $("#calPrev").disabled=state.month<="2026-08";
+  $("#calNext").disabled=state.month>="2026-12";
+  const pads=(new Date(y,m-1,1).getDay()+6)%7;
+  const cells=Array.from({length:pads},()=>'<span class="pad" aria-hidden="true"></span>');
+  for(let d=1;d<=n;d++){
+    const date=iso(y,m,d),r=calendarRows(date),cy=cycleOf(date);
+    const cut=cy&&date===cy.end;
+    const tag=cut?"Corte L"+cy.id:cy?"L"+cy.id:r.length?"Ajuste":"";
+    const pressed=date===state.day;
+    cells.push('<button type="button" data-day="'+date+'" class="'+(pressed?'selected ':'')+
+      (!cy&&!r.length?'no-cycle':'')+'" aria-label="'+escapeText(dayLabel(date)+", "+r.length+
+      " movimientos"+(cut?", fin de corte":""))+'" aria-pressed="'+pressed+'">'+
+      '<span class="day-num">'+d+'</span><span class="day-tag '+(cut?'cut':'')+'">'+escapeText(tag)+
+      (r.length?' · '+r.length:'')+'</span></button>');
+  }
+  $("#dayGrid").innerHTML=cells.join("");
+  renderDay();renderUndated();
+}
+function moveMonth(change){
+  const [y,m]=state.month.split("-").map(Number);
+  const target=new Date(y,m-1+change,1);
+  const isoMonth=iso(target.getFullYear(),target.getMonth()+1,1).slice(0,7);
+  if(isoMonth<"2026-08"||isoMonth>"2026-12")return;
+  state.month=isoMonth;
+  const day=iso(target.getFullYear(),target.getMonth()+1,Math.min(new Date(target.getFullYear(),target.getMonth()+1,0).getDate(),8));
+  state.day=day;
+  renderCalendar();
+}
+function activate(data){
+  if(!data||!Array.isArray(data.lists))throw Error("Archivo inválido");
+  state.data=data;state.screen="summary";state.search="";state.payer="all";state.kind="all";state.category="all";state.openedList=0;
+  state.month="2026-12";state.day="2026-12-08";
+  $("#gate").hidden=true;$("#app").hidden=false;
+  $("#listSearch").value="";$("#whoPaid").value="all";$("#expenseType").value="all";renderPurchaseCategoryOptions();
+  renderSummary();showScreen("summary");
+}
+async function unlock(){
+  const btn=$("#unlock");btn.disabled=true;
+  $("#gateStatus").textContent="Comprobando la red autorizada…";
+  $("#gateStatus").classList.remove("error");
+  try{
+    const req=await fetch("/api/ledger",{method:"GET",cache:"no-store",credentials:"same-origin"});
+    const data=await req.json();
+    if(!req.ok)throw Error(data.error||"No se pudo abrir el archivo.");
+    activate(data);
+  }catch(error){
+    $("#gateStatus").textContent=error.message||"Acceso no disponible.";
+    $("#gateStatus").classList.add("error");
+  }finally{btn.disabled=false;}
+}
+$("#unlock").addEventListener("click",unlock);
+$("#showIP").addEventListener("click",async()=>{
+  try{
+    const request=await fetch("/api/my-ip",{cache:"no-store"});
+    const r=await request.json();
+    $("#gateStatus").textContent="IP pública de esta red: "+(r.ip||"no disponible")+".";
+  }catch{$("#gateStatus").textContent="No se pudo consultar la IP de esta red.";}
 });
-$("#categories").addEventListener("click", event => {
-  const button = event.target.closest("button[data-category]");
-  if (!button) return;
-  state.category = button.dataset.category;
-  render();
+$("#closeApp").addEventListener("click",()=>{
+  state.data=null;$("#app").hidden=true;$("#gate").hidden=false;
+  $("#gateStatus").textContent="Archivo cerrado.";window.scrollTo({top:0,behavior:"smooth"});
 });
-$("#copyShort").addEventListener("click", event => copy(shortMessage(), event.currentTarget, true));
-$("#copyFull").addEventListener("click", event => {
-  const list = state.data.lists.find(item => item.label === "Lista 6");
-  if (list) copy(fullMessage(list), event.currentTarget, true);
+$("#nav").addEventListener("click",event=>{
+  const btn=event.target.closest("button[data-view]");if(btn)showScreen(btn.dataset.view);
 });
-$("#content").addEventListener("click", event => {
-  const button = event.target.closest("button[data-copy-list]");
-  if (!button) return;
-  const list = state.data.lists[Number(button.dataset.copyList)];
-  if (list) copy(fullMessage(list), button, true);
+$("#copySummary").addEventListener("click",e=>copyText(message(),e.currentTarget,"#summaryCopyStatus"));
+$("#openLists").addEventListener("click",()=>showScreen("lists",6));
+$("#summaryView").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-open-list]");
+  if(btn)showScreen("lists",Number(btn.dataset.openList));
 });
-void openArchive();
+$("#listSearch").addEventListener("input",e=>{state.search=norm(e.target.value.trim());renderLists();});
+$("#whoPaid").addEventListener("change",e=>{state.payer=e.target.value;renderLists();});
+$("#expenseType").addEventListener("change",e=>{state.kind=e.target.value;renderLists();});
+$("#purchaseCategory").addEventListener("change",e=>{state.category=e.target.value;renderLists();});
+$("#listCards").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-copy-audit]");
+  if(btn)copyText(messageAudit(),btn);
+});
+$("#listCards").addEventListener("toggle",e=>{
+  if(e.target?.matches?.("details[data-list]")&&e.target.open)state.openedList=Number(e.target.dataset.list);
+},true);
+$("#calPrev").addEventListener("click",()=>moveMonth(-1));
+$("#calNext").addEventListener("click",()=>moveMonth(1));
+$("#dayGrid").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-day]");if(!btn)return;
+  state.day=btn.dataset.day;renderCalendar();
+});
+void unlock();
