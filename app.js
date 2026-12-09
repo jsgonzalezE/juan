@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-const state = { data: null, tab: "lists", period: "all", category: "Todas", query: "" };
+const state = { data: null, tab: "lists", period: "all", category: "Todas", query: "", calendarMonth: "2026-12", selectedDay: "2026-12-08" };
 const categoryOrder = [
   "Vivienda", "Servicios", "Auto y transporte", "Mercado", "Comidas", "Salud y bienestar",
   "Compras", "Klarna", "Visa", "Entretenimiento", "Personales", "Empresa", "Otros"
@@ -126,7 +126,7 @@ function renderList(list, index) {
   const entries = includedRows.map(row => ({ row, list }));
   const adjustmentEntries = reviewRows.map(row => ({ row, list }));
   const status = flagOf(list);
-  const expanded = (state.query || state.category !== "Todas" || (list.label === "Lista 6" && state.period === "all"));
+  const expanded = Boolean(state.query || state.category !== "Todas" || (state.period !== "all" && state.period === String(index + 1)));
   let body = '<div class="list-body">';
   if (list.note) body += '<p class="caption-note">' + escapeHTML(list.note) + '</p>';
   if (entries.length) body += renderGroups(entries);
@@ -148,14 +148,14 @@ function renderList(list, index) {
 function renderListView() {
   const lists = state.data.lists;
   let visible = 0;
-  const content = lists.map((list, index) => {
+  const content = lists.map((list, index) => ({list, index})).reverse().map(({list, index}) => {
     if (state.period !== "all" && String(index + 1) !== state.period) return "";
     const html = renderList(list, index);
     if (html) visible++;
     return html;
   }).join("");
   $("#viewInfo").textContent = visible + (visible === 1 ? " lista" : " listas");
-  return content || '<p class="empty">No hay listas que coincidan con la búsqueda.</p>';
+  return content ? '<h3 class="list-section-heading">Abrir cada lista completa</h3>' + content : '<p class="empty">No hay listas que coincidan con la búsqueda.</p>';
 }
 function renderMemberView(member) {
   const entries = [];
@@ -189,6 +189,8 @@ function render() {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  $("#calendarSection").hidden = state.tab !== "lists";
+  if (state.tab === "lists") renderCalendar();
   renderCategories();
   $("#content").innerHTML = state.tab === "lists"
     ? renderListView()
@@ -203,6 +205,8 @@ function openVault(data) {
   state.period = "all";
   state.category = "Todas";
   state.query = "";
+  state.calendarMonth = "2026-12";
+  state.selectedDay = "2026-12-08";
   $("#login").hidden = true;
   $("#vault").hidden = false;
   $("#search").value = "";
@@ -212,9 +216,14 @@ function openVault(data) {
   const last = data.lists.find(list => list.label === "Lista 6");
   $("#lastTotal").textContent = money(last ? last.total : summary.list6);
   $("#metrics").innerHTML =
-    metric("Pendiente anterior", summary.oldDue, "Saldo tras el Zelle de noviembre") +
-    metric("Total provisional", summary.combined, "Anterior + Lista 6, sin ajuste Lista 5") +
-    metric("Ajuste sin aprobar", summary.list5PossibleAdjustment, "Revisión separada de Lista 5");
+    metric("Deuda anterior", summary.oldDue, "Pendiente después del Zelle") +
+    metric("Ajuste por revisar", summary.list5PossibleAdjustment, "Lista 5 · todavía no cobrado");
+  $("#balanceBox").innerHTML =
+    '<summary>¿Cómo se calcula el total?</summary>' +
+    '<div class="balance-detail-body">Deuda anterior ' + money(summary.oldDue) +
+    ' + Lista 6 provisional ' + money(summary.list6) +
+    ' = <strong>' + money(summary.combined) +
+    '</strong>. Este total <strong>no incluye</strong> el ajuste sin aprobar de la Lista 5.</div>';
   render();
 }
 async function openArchive() {
@@ -316,6 +325,240 @@ function fullMessage(list) {
   lines.push("", "Archivo de consulta; los conceptos provisionales deben confirmarse antes del cobro.");
   return lines.join("\n");
 }
+
+/* Calendario de compras. Los movimientos solo se reciben después de la comprobación de IP. */
+const CAL_CYCLES = [
+  { number: 1, start: "2026-09-17", end: "2026-09-30", short: "17–30 sep" },
+  { number: 2, start: "2026-10-01", end: "2026-10-14", short: "1–14 oct" },
+  { number: 3, start: "2026-10-15", end: "2026-10-28", short: "15–28 oct" },
+  { number: 4, start: "2026-10-29", end: "2026-11-11", short: "29 oct–11 nov" },
+  { number: 5, start: "2026-11-12", end: "2026-11-25", short: "12–25 nov" },
+  { number: 6, start: "2026-11-26", end: "2026-12-08", short: "26 nov–8 dic" }
+];
+const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MONTH_LOOKUP = {
+  ene: 1, enero: 1, jan: 1, feb: 2, febrero: 2, mar: 3, marzo: 3,
+  abr: 4, abril: 4, apr: 4, may: 5, mayo: 5, jun: 6, junio: 6,
+  jul: 7, julio: 7, ago: 8, agosto: 8, aug: 8,
+  sep: 9, sept: 9, septiembre: 9, september: 9,
+  oct: 10, octubre: 10, october: 10,
+  nov: 11, noviembre: 11, november: 11,
+  dic: 12, diciembre: 12, dec: 12, december: 12
+};
+const dateISO = (year, month, day) =>
+  String(year).padStart(4,"0") + "-" + String(month).padStart(2,"0") + "-" + String(day).padStart(2,"0");
+
+function validISO(year, month, day) {
+  const result = new Date(year, month - 1, day);
+  return result.getFullYear() === year &&
+    result.getMonth() === month - 1 && result.getDate() === day
+    ? dateISO(year, month, day) : null;
+}
+function rowDayISO(input) {
+  const raw = String(input || "").trim();
+  if (!raw) return null;
+  let m = raw.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})(?:T.*)?$/);
+  if (m) return validISO(Number(m[1]), Number(m[2]), Number(m[3]));
+  m = raw.match(/^(\d{1,2})[\/.\\-](\d{1,2})(?:[\/.\\-](\d{2,4}))?$/);
+  if (m) {
+    let year = Number(m[3] || "2026");
+    if (year < 100) year += 2000;
+    return validISO(year, Number(m[2]), Number(m[1]));
+  }
+  m = normalize(raw).match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)(?:\s+(?:de\s+)?(\d{2,4}))?$/);
+  if (m) {
+    let year = Number(m[3] || "2026");
+    if (year < 100) year += 2000;
+    const month = MONTH_LOOKUP[m[2]];
+    return month ? validISO(year, month, Number(m[1])) : null;
+  }
+  return null;
+}
+function displayDay(iso) {
+  const match = iso && iso.match(/^(20\d{2})-(\d\d)-(\d\d)$/);
+  if (!match) return "Día sin fecha";
+  return Number(match[3]) + " de " + MONTHS_ES[Number(match[2]) - 1] + " de " + match[1];
+}
+function matchingCycle(iso) { return CAL_CYCLES.find(cycle => iso >= cycle.start && iso <= cycle.end) || null; }
+function entriesForDay(iso) {
+  if (!state.data) return [];
+  const found = [];
+  state.data.lists.forEach((list, index) => {
+    if (state.period !== "all" && state.period !== String(index + 1)) return;
+    for (const row of list.rows || []) {
+      if (rowDayISO(row.date) === iso && matches(row)) found.push({ row, list, index });
+    }
+  });
+  return found;
+}
+function moveCalendarMonth(delta) {
+  const match = state.calendarMonth.match(/^(\d{4})-(\d\d)$/);
+  const adjusted = new Date(Number(match[1]), Number(match[2]) - 1 + delta, 1);
+  const result = dateISO(adjusted.getFullYear(), adjusted.getMonth() + 1, 1).slice(0, 7);
+  if (result < "2026-09" || result > "2026-12") return;
+  state.calendarMonth = result;
+  state.selectedDay = null;
+  renderCalendar();
+}
+function calendarRows(items, title, extraClass = "") {
+  if (!items.length) return "";
+  return '<section class="day-section">' +
+    '<h5>' + escapeHTML(title) + '</h5>' +
+    items.map(item => renderRow(item.row, item.list.label)).join("") +
+    '</section>';
+}
+function renderCalendarDayDetails() {
+  const el = $("#calDayDetails");
+  const iso = state.selectedDay;
+  if (!iso || iso.slice(0, 7) !== state.calendarMonth) {
+    el.innerHTML = '<p class="day-empty">Toca un día del calendario para revisar sus compras.</p>';
+    return;
+  }
+  const cycle = matchingCycle(iso);
+  const entries = entriesForDay(iso);
+  const posted = entries.filter(item => !isReview(item.row));
+  const charges = posted.filter(item => cents(item.row.impact) > 0);
+  const discounts = posted.filter(item => cents(item.row.impact) < 0);
+  const neutral = posted.filter(item => cents(item.row.impact) === 0);
+  const review = entries.filter(item => isReview(item.row));
+  const sum = list => list.reduce((acc, item) => acc + cents(item.row.impact), 0);
+  const chargeAmount = sum(charges) / 100;
+  const discountAmount = -sum(discounts) / 100;
+  const difference = Math.round((chargeAmount - discountAmount) * 100) / 100;
+  const cycleTitle = cycle ? "Lista " + cycle.number + (iso === cycle.end ? " · Día de corte" : "") : "Fuera de las seis listas";
+
+  let html = '<div class="day-detail-header"><div>' +
+    '<h4>' + escapeHTML(displayDay(iso)) + '</h4>' +
+    '<p>' + escapeHTML(cycleTitle) + ' · ' + entries.length + ' movimientos visibles</p></div></div>';
+
+  if (!cycle && !entries.length) {
+    el.innerHTML = html + '<p class="day-empty">Este día no pertenece a ninguna de las seis listas cerradas.</p>';
+    return;
+  }
+  html += '<div class="day-detail-summary">' +
+    '<div class="day-summary-item"><small>A cargo de Mimi</small><strong>' + money(chargeAmount) + '</strong></div>' +
+    '<div class="day-summary-item discount"><small>Descuentos</small><strong>' + money(discountAmount) + '</strong></div>' +
+    '<div class="day-summary-item"><small>Efecto del día</small><strong>' + money(difference) + '</strong></div>' +
+    '</div>';
+
+  html += calendarRows(charges, "Pagó Juan · cargos incluidos");
+  html += calendarRows(discounts, "Pagó Mimi · descuentos incluidos");
+  html += calendarRows(neutral, "Solo para consultar · no suma a la deuda");
+  if (review.length) {
+    html += '<div class="review-note">Hay ' + review.length + ' movimientos clasificados pero SIN APROBAR. No están sumados.</div>' +
+      calendarRows(review, "Ajustes pendientes · fuera del total");
+  }
+  if (!entries.length) {
+    html += '<p class="day-empty">No hay compras con fecha registrada para este día y filtro. Puedes abrir la lista completa.</p>';
+  }
+  if (cycle) {
+    html += '<div class="day-actions"><button class="link-button" type="button" data-open-cycle="' +
+      cycle.number + '">Abrir Lista ' + cycle.number + ' completa</button>' +
+      (entries.length ? '<button class="link-button" type="button" data-copy-day="' + iso + '">Copiar movimientos de este día</button>' : '') +
+      '</div>';
+  }
+  el.innerHTML = html;
+}
+function renderCalendar() {
+  if (!state.data) return;
+  const parts = state.calendarMonth.match(/^(\d{4})-(\d\d)$/);
+  const year = Number(parts[1]), month = Number(parts[2]);
+  const daysCount = new Date(year, month, 0).getDate();
+  const offsetMonday = (new Date(year, month - 1, 1).getDay() + 6) % 7;
+  $("#calMonth").textContent = MONTHS_ES[month - 1].replace(/^./, char => char.toUpperCase()) + " " + year;
+  $("#calPrev").disabled = state.calendarMonth <= "2026-09";
+  $("#calNext").disabled = state.calendarMonth >= "2026-12";
+  const cells = [];
+  for (let i = 0; i < offsetMonday; i++) cells.push('<span class="calendar-pad" aria-hidden="true"></span>');
+  for (let day = 1; day <= daysCount; day++) {
+    const iso = dateISO(year, month, day);
+    const cycle = matchingCycle(iso);
+    const entries = entriesForDay(iso);
+    const hasJuan = entries.some(e => !isReview(e.row) && (e.row.payer === "Juan" || e.row.payer === "Visa UW"));
+    const hasMimi = entries.some(e => !isReview(e.row) && e.row.payer === "Mimi");
+    const hasReview = entries.some(e => isReview(e.row));
+    const selected = iso === state.selectedDay;
+    const outsidePeriod = state.period !== "all" && (!cycle || String(cycle.number) !== state.period);
+    const classes = [
+      "calendar-day", entries.length ? "has-items" : "", selected ? "is-selected" : "",
+      !cycle ? "no-list" : "", outsidePeriod ? "is-outside-list" : "",
+      cycle && iso === cycle.end ? "is-cutoff" : ""
+    ].filter(Boolean).join(" ");
+    const legend = (hasJuan ? '<i class="legend-dot paid-juan"></i>' : '') +
+      (hasMimi ? '<i class="legend-dot paid-mimi"></i>' : '') +
+      (hasReview ? '<i class="legend-dot review"></i>' : '');
+    const caption = cycle ? iso === cycle.end ? "Corte L" + cycle.number : "L" + cycle.number : "—";
+    const label = displayDay(iso) + (cycle ? ", lista " + cycle.number : "") +
+      (entries.length ? ", " + entries.length + " movimientos" : ", sin movimientos") +
+      (cycle && iso === cycle.end ? ", día de corte" : "");
+    cells.push('<button class="' + classes + '" type="button" data-cal-day="' + iso +
+      '" aria-pressed="' + (selected ? "true" : "false") + '" aria-label="' + escapeHTML(label) +
+      '"><span class="day-number">' + day + '</span><span class="day-list">' + caption +
+      '</span><span class="day-meta">' + legend +
+      (entries.length ? '<span class="day-count">' + entries.length + '</span>' : '') +
+      '</span></button>');
+  }
+  $("#calGrid").innerHTML = cells.join("");
+  const selectedCycle = matchingCycle(state.selectedDay || "");
+  $("#calCycles").innerHTML = CAL_CYCLES.map(cycle => {
+    const active = state.period === String(cycle.number) ||
+      (state.period === "all" && selectedCycle && selectedCycle.number === cycle.number);
+    const visible = state.data.lists[cycle.number - 1];
+    return '<button type="button" class="cycle-button ' + (active ? 'active' : '') +
+      '" data-cycle="' + cycle.number + '"><strong>Lista ' + cycle.number +
+      '</strong><small>' + escapeHTML(cycle.short) + (visible && visible.label === "Lista 5" ? " · Revisada" : "") +
+      '</small></button>';
+  }).join("");
+  renderCalendarDayDetails();
+}
+function copyCalendarDay(iso) {
+  const rows = entriesForDay(iso);
+  const lines = ["*Compras " + displayDay(iso) + "*", matchingCycle(iso) ? "Lista " + matchingCycle(iso).number : "", ""];
+  for (const { row } of rows.filter(e => !isReview(e.row))) {
+    lines.push((row.name || "Movimiento") + " · Pagó " + row.payer +
+      " · total " + money(row.full) + " · parte de Mimi " + money(row.impact));
+  }
+  if (rows.some(e => isReview(e.row))) lines.push("", "Hay ajustes sin aprobar, no incluidos en el total.");
+  lines.push("", "Solo para revisar los gastos.");
+  return lines.join("\n");
+}
+$("#calPrev").addEventListener("click", () => moveCalendarMonth(-1));
+$("#calNext").addEventListener("click", () => moveCalendarMonth(1));
+$("#calGrid").addEventListener("click", event => {
+  const day = event.target.closest("button[data-cal-day]");
+  if (!day) return;
+  state.selectedDay = day.dataset.calDay;
+  renderCalendar();
+});
+$("#calCycles").addEventListener("click", event => {
+  const button = event.target.closest("button[data-cycle]");
+  if (!button) return;
+  const cycle = CAL_CYCLES[Number(button.dataset.cycle) - 1];
+  state.calendarMonth = cycle.end.slice(0, 7);
+  state.selectedDay = cycle.end;
+  state.period = String(cycle.number);
+  state.category = "Todas";
+  state.query = "";
+  $("#search").value = "";
+  $("#period").value = state.period;
+  render();
+});
+$("#calDayDetails").addEventListener("click", event => {
+  const open = event.target.closest("button[data-open-cycle]");
+  if (open) {
+    state.period = open.dataset.openCycle;
+    state.category = "Todas";
+    state.query = "";
+    $("#search").value = "";
+    $("#period").value = state.period;
+    render();
+    $("#content").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const send = event.target.closest("button[data-copy-day]");
+  if (send) copy(copyCalendarDay(send.dataset.copyDay), send, true);
+});
+
 $("#openArchive").addEventListener("click", openArchive);
 $("#myIP").addEventListener("click", async () => {
   try {
