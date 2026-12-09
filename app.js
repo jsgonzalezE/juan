@@ -41,6 +41,7 @@ function totalFor(rows, includeReview = false) {
 }
 function flagOf(list) {
   if (list.label === "Lista 6") return ["Provisional", "warn"];
+  if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") return ["Ajuste incorporado · por pagar", "warn"];
   if (list.label === "Lista 5") return ["Original cubierto", "paid"];
   if (list.label === "Lista 4") return ["Con estimaciones", "review"];
   return ["Cierre anterior", "closed"];
@@ -130,6 +131,9 @@ function renderList(list, index) {
   const expanded = Boolean(state.query || state.category !== "Todas" || (state.period !== "all" && state.period === String(index + 1)));
   let body = '<div class="list-body">';
   if (list.note) body += '<p class="caption-note">' + escapeHTML(list.note) + '</p>';
+  if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") {
+    body += '<p class="review-note">Importe corregido: ' + money(list.total) + '. Ya cubierto: ' + money(list.originalCoveredTotal) + '. <strong>Solo queda por pagar el ajuste de ' + money(list.currentOutstanding) + '.</strong> No se cobra otra vez el importe original.</p>';
+  }
   const missingDates = list.rows.filter(row => !rowDayISO(row.date)).length;
   if (missingDates) body += '<p class="review-note">' + missingDates +
     ' movimientos de esta lista no tienen día exacto en el registro original. No se colocaron en fechas inventadas.</p>';
@@ -220,14 +224,19 @@ function openVault(data) {
   const last = data.lists.find(list => list.label === "Lista 6");
   $("#lastTotal").textContent = money(last ? last.total : summary.list6);
   $("#metrics").innerHTML =
-    metric("Deuda anterior", summary.oldDue, "Pendiente después del Zelle") +
-    metric("Ajuste por revisar", summary.list5PossibleAdjustment, "Lista 5 · todavía no cobrado");
+    metric("Pendiente de listas anteriores", typeof summary.previousListsPending === "number" ? summary.previousListsPending : summary.oldDue, "Saldo anterior tras el Zelle") +
+    metric("Ajuste Lista 5", typeof summary.list5ApprovedAdjustment === "number" ? summary.list5ApprovedAdjustment : summary.list5PossibleAdjustment,
+      typeof summary.list5ApprovedAdjustment === "number" ? "Aprobado · pendiente de pago" : "Por revisar · no sumado");
   $("#balanceBox").innerHTML =
     '<summary>¿Cómo se calcula el total?</summary>' +
-    '<div class="balance-detail-body">Deuda anterior ' + money(summary.oldDue) +
+    '<div class="balance-detail-body">Pendiente de listas anteriores ' +
+    money(typeof summary.previousListsPending === "number" ? summary.previousListsPending : summary.oldDue) +
+    (typeof summary.list5ApprovedAdjustment === "number"
+      ? ' + ajuste aprobado Lista 5 ' + money(summary.list5ApprovedAdjustment)
+      : ' (sin incluir ajuste por revisar)') +
     ' + Lista 6 provisional ' + money(summary.list6) +
     ' = <strong>' + money(summary.combined) +
-    '</strong>. Este total <strong>no incluye</strong> el ajuste sin aprobar de la Lista 5.</div>';
+    '</strong>. El importe original cubierto de la Lista 5 no se suma otra vez.</div>';
   render();
 }
 async function openArchive() {
@@ -315,7 +324,7 @@ function shortMessage() {
     "*" + money(list.total) + "* (provisional)",
     "",
     "Renta, líneas y Visa están apartadas y falta confirmarlas.",
-    "Lo anterior va separado. Esta lista no incluye ajustes sin aprobar.",
+    "La Lista 5 y el saldo anterior van por separado. El ajuste aprobado de Lista 5 no está incluido aquí.",
     "Cada compra se puede revisar en https://cuentas-de-casa-psi.vercel.app",
     "(Abrir desde el Wi-Fi de casa.)"
   ].join("\n");
@@ -342,6 +351,9 @@ function fullMessage(list) {
     "*" + money(list.total) + "*" + (/provisional/i.test(list.state) ? " (provisional)" : ""),
     end
   ];
+  if (list.label === "Lista 5" && typeof list.approvedAdjustment === "number") {
+    lines.push("", "IMPORTANTE: importe original " + money(list.originalCoveredTotal) + " YA CUBIERTO. Solo queda pendiente el ajuste de " + money(list.currentOutstanding) + ". No se paga el total corregido otra vez.");
+  }
   const expected = Math.round(Number(list.total || 0) * 100);
   if (positive - negative !== expected) {
     lines.push("", "Nota: el detalle no coincide exactamente con el importe histórico de esta lista. Revisar antes de cobrar.");
