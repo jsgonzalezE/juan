@@ -78,8 +78,9 @@ function renderCategories() {
 function renderRow(row, listLabel = "") {
   const impact = typeof row.impact === "number" ? row.impact : 0;
   const review = isReview(row);
+  const pendingPayment = /apartado|presupuest|falta pago|no pagado|sin pagar/i.test(String(row.status || ""));
   const impactClass = review ? "unapproved" : (impact < 0 ? "discount" : impact === 0 ? "zero" : "");
-  const impactType = review ? "Sin aprobar" : impact < 0 ? "Descuento" : impact === 0 ? "No modifica el saldo" : "Parte de Mimi";
+  const impactType = review ? "Sin aprobar" : pendingPayment ? "Apartado por confirmar" : impact < 0 ? "Descuento" : impact === 0 ? "No modifica el saldo" : "Parte de Mimi";
   const dateAndPayer = [row.date || "Sin fecha", row.payer || "Sin pagador", listLabel].filter(Boolean).join(" · ");
   const type = categoryOf(row);
   return '<details class="entry">' +
@@ -91,7 +92,7 @@ function renderRow(row, listLabel = "") {
       '<div class="entry-meta">' +
         '<div><small>Importe completo</small><strong>' + money(row.full) + '</strong></div>' +
         '<div><small>Parte de Mimi</small><strong>' + money(impact) + '</strong></div>' +
-        '<div><small>Pagó</small><strong>' + escapeHTML(row.payer || "Sin dato") + '</strong></div>' +
+        '<div><small>' + (pendingPayment ? "Responsable" : "Pagó") + '</small><strong>' + escapeHTML(row.payer || "Sin dato") + '</strong></div>' +
         '<div><small>Categoría</small><strong>' + escapeHTML(type) + '</strong></div>' +
         '<div><small>Estado</small><strong>' + escapeHTML(row.status || "Para consulta") + '</strong></div>' +
         '<div><small>En el total de la lista</small><strong>' + (review ? "No, ajuste aparte" : "Sí") + '</strong></div>' +
@@ -129,6 +130,9 @@ function renderList(list, index) {
   const expanded = Boolean(state.query || state.category !== "Todas" || (state.period !== "all" && state.period === String(index + 1)));
   let body = '<div class="list-body">';
   if (list.note) body += '<p class="caption-note">' + escapeHTML(list.note) + '</p>';
+  const missingDates = list.rows.filter(row => !rowDayISO(row.date)).length;
+  if (missingDates) body += '<p class="review-note">' + missingDates +
+    ' movimientos de esta lista no tienen día exacto en el registro original. No se colocaron en fechas inventadas.</p>';
   if (entries.length) body += renderGroups(entries);
   if (reviewRows.length) {
     const reviewAmount = totalFor(reviewRows, true);
@@ -438,11 +442,14 @@ function renderCalendarDayDetails() {
   html += '<div class="day-detail-summary">' +
     '<div class="day-summary-item"><small>A cargo de Mimi</small><strong>' + money(chargeAmount) + '</strong></div>' +
     '<div class="day-summary-item discount"><small>Descuentos</small><strong>' + money(discountAmount) + '</strong></div>' +
-    '<div class="day-summary-item"><small>Efecto del día</small><strong>' + money(difference) + '</strong></div>' +
+    '<div class="day-summary-item"><small>Neto asignado</small><strong>' + money(difference) + '</strong></div>' +
     '</div>';
 
-  html += calendarRows(charges, "Pagó Juan · cargos incluidos");
-  html += calendarRows(discounts, "Pagó Mimi · descuentos incluidos");
+  if (posted.some(item => /apartado|presupuest|falta pago|no pagado/i.test(String(item.row.status || "")))) {
+    html += '<p class="calendar-cal-note">Este día incluye apartados o pagos previstos. La fecha sirve para organizar la lista, no confirma que se hayan pagado.</p>';
+  }
+  html += calendarRows(charges, "Cargos y apartados de Mimi");
+  html += calendarRows(discounts, "Descuentos por compras de Mimi");
   html += calendarRows(neutral, "Solo para consultar · no suma a la deuda");
   if (review.length) {
     html += '<div class="review-note">Hay ' + review.length + ' movimientos clasificados pero SIN APROBAR. No están sumados.</div>' +
@@ -509,8 +516,38 @@ function renderCalendar() {
       '</strong><small>' + escapeHTML(cycle.short) + (visible && visible.label === "Lista 5" ? " · Revisada" : "") +
       '</small></button>';
   }).join("");
+  renderUndatedCalendar();
   renderCalendarDayDetails();
 }
+
+function renderUndatedCalendar() {
+  const month = state.calendarMonth;
+  const monthStart = month + "-01";
+  const p = month.split("-").map(Number);
+  const monthEnd = dateISO(p[0], p[1], new Date(p[0], p[1], 0).getDate());
+  const relevant = CAL_CYCLES.filter(cycle => cycle.start <= monthEnd && cycle.end >= monthStart &&
+    (state.period === "all" || state.period === String(cycle.number)));
+  const groups = [];
+  for (const cycle of relevant) {
+    const list = state.data.lists[cycle.number - 1];
+    if (!list) continue;
+    const rows = list.rows.filter(row => !rowDayISO(row.date) && matches(row));
+    if (rows.length) groups.push({cycle,rows});
+  }
+  const count = groups.reduce((sum,g) => sum + g.rows.length, 0);
+  if (!count) {
+    $("#calUndated").innerHTML = "";
+    return;
+  }
+  $("#calUndated").innerHTML =
+    '<details><summary>Sin fecha exacta · ' + count + ' movimientos <span aria-hidden="true">⌄</span></summary>' +
+    '<div class="undated-body"><p>Estas compras están registradas en su lista, pero el documento original no indica el día. No hemos inventado fechas.</p>' +
+    groups.map(g =>
+      '<h4 class="undated-group-label">Lista ' + g.cycle.number + ' · ' + g.rows.length + ' movimientos</h4>' +
+      g.rows.map(row => renderRow(row, "Lista " + g.cycle.number)).join("")
+    ).join("") + '</div></details>';
+}
+
 function copyCalendarDay(iso) {
   const rows = entriesForDay(iso);
   const lines = ["*Compras " + displayDay(iso) + "*", matchingCycle(iso) ? "Lista " + matchingCycle(iso).number : "", ""];
@@ -595,6 +632,16 @@ $("#search").addEventListener("input", event => {
 $("#period").addEventListener("change", event => {
   state.period = event.target.value;
   state.category = "Todas";
+  if (state.period === "all") {
+    state.calendarMonth = "2026-12";
+    state.selectedDay = "2026-12-08";
+  } else {
+    const cycle = CAL_CYCLES[Number(state.period) - 1];
+    if (cycle) {
+      state.calendarMonth = cycle.end.slice(0, 7);
+      state.selectedDay = cycle.end;
+    }
+  }
   render();
 });
 $("#categories").addEventListener("click", event => {
