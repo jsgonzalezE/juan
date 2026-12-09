@@ -51,17 +51,32 @@ function openVault(d){
  $("#metrics").innerHTML=metric("Pendiente anterior",s.oldDue,"Tras el Zelle ya recibido")+metric("Lista 6",s.list6,"Todavía provisional")+metric("Total sin ajustes sin aprobar",s.combined,"No es un aviso de cobro");
  render();
 }
-$("#accessForm").addEventListener("submit",async e=>{
- e.preventDefault();const el=$("#code");const code=el.value;el.value="";$("#msg").classList.remove("error");$("#msg").textContent="Comprobando acceso seguro…";
- try{
-  const r=await fetch("/api/ledger",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code})});
-  const d=await r.json();
-  if(!r.ok)throw Error(d.error||"Acceso no permitido.");
-  openVault(d);
- }catch(err){$("#msg").classList.add("error");$("#msg").textContent=err.message||"No se pudo abrir.";}
-});
+async function openArchive() {
+  const button = $("#openArchive");
+  if (button) button.disabled = true;
+  $("#msg").classList.remove("error");
+  $("#msg").textContent = "Comprobando que estés en el Wi-Fi de casa…";
+  try {
+    const response = await fetch("/api/ledger", {
+      method: "GET",
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Acceso no permitido.");
+    openVault(result);
+  } catch (error) {
+    $("#msg").classList.add("error");
+    $("#msg").textContent = error.message || "No se pudo abrir la lista.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+$("#openArchive").addEventListener("click", openArchive);
+void openArchive();
 $("#myIP").addEventListener("click",async()=>{try{const r=await fetch("/api/my-ip",{cache:"no-store"});const d=await r.json();$("#msg").textContent="La IP pública de esta red es: "+(d.ip||"no disponible")+". Debe estar autorizada en el servidor."; }catch{$("#msg").textContent="No se pudo consultar la IP.";}});
-$("#lock").addEventListener("click",()=>{state.data=null;$("#content").replaceChildren();$("#metrics").replaceChildren();$("#vault").hidden=true;$("#login").hidden=false;$("#search").value="";$("#msg").textContent="Archivo cerrado. Los datos se borraron de esta vista.";window.scrollTo({top:0,behavior:"smooth"});});
+$("#lock").addEventListener("click",()=>{state.data=null;$("#content").replaceChildren();$("#metrics").replaceChildren();$("#vault").hidden=true;$("#login").hidden=false;$("#search").value="";$("#msg").textContent="Archivo cerrado. Puedes abrirlo otra vez desde la red autorizada.";window.scrollTo({top:0,behavior:"smooth"});});
 $(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){state.tab=b.dataset.tab;render();}});
 $("#search").addEventListener("input",render);
 
