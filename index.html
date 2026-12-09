@@ -75,6 +75,35 @@
           <button data-tab="juan" type="button">3 · Juan</button>
         </nav>
 
+        <section class="calendar-shell" id="calendarSection" aria-label="Calendario de compras" hidden>
+          <div class="calendar-top">
+            <div>
+              <p class="eyebrow">CADA QUINCENA, EN SU DÍA</p>
+              <h3>Calendario de las listas</h3>
+              <p>Elige una fecha para ver qué compró cada uno y cuánto se descuenta.</p>
+            </div>
+            <div class="calendar-pager">
+              <button type="button" id="calPrev" aria-label="Mes anterior">‹</button>
+              <strong id="calMonth" aria-live="polite">Diciembre 2026</strong>
+              <button type="button" id="calNext" aria-label="Mes siguiente">›</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div id="calGrid" class="calendar-grid" role="group" aria-label="Elegir día"></div>
+          <div class="calendar-legend">
+            <span><i class="legend-dot paid-juan"></i> Pagó Juan</span>
+            <span><i class="legend-dot paid-mimi"></i> Pagó Mimi</span>
+            <span><i class="legend-dot review"></i> Ajuste por revisar</span>
+          </div>
+          <div class="calendar-cycles">
+            <div class="cycle-head"><strong>Quincenas</strong><small>Toca una para abrirla</small></div>
+            <div id="calCycles" class="cycle-track"></div>
+          </div>
+          <div id="calDayDetails" class="calendar-day-details" aria-live="polite"></div>
+        </section>
+
         <div class="filters">
           <label class="search-label" for="search">Buscar
             <input id="search" type="search" placeholder="Comercio, fecha o categoría" autocomplete="off">
@@ -86,7 +115,7 @@
         <div class="category-bar" aria-label="Filtrar por categoría" id="categories"></div>
         <div id="content" class="content"></div>
       </section>
-      <p class="bottom-note">Solo consulta. Los importes que dicen «por revisar» o «provisional» no son cobros aprobados. Las compras de Visa aparecen para transparencia, sin duplicar la parte de la tarjeta. Las categorías agrupan comercios, no confirman exactamente qué artículos compraron.</p>
+      <p class="bottom-note">Solo consulta: abre cualquier fecha o lista para ver cada compra. Los importes «por revisar» o «provisional» no son cobros aprobados. Las compras de Visa aparecen para transparencia, sin duplicar la parte de la tarjeta. Las categorías agrupan comercios, no confirman exactamente qué artículos compraron.</p>
     </main>
 
     <footer class="footer">Cuentas de casa · Documento de consulta privada · Diciembre 2026</footer>
