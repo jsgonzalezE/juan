@@ -18,7 +18,7 @@ function listView(query){
  const matching=query?items.filter(r=>[r.name,r.date,r.payer,r.category,r.note,r.status].some(x=>text(x).toLowerCase().includes(query))):items;
  if(query&&!matching.length&&!text(l.label).toLowerCase().includes(query))return "";
  let note=(l.note||"")+(l.adjustmentNote?" | Ajuste separado: "+l.adjustmentNote:"");
- return panel(l.label,l.period+" · "+(l.state||""),l.total,matching,note,!query&&i===lists.length-1||Boolean(query));
+ return panel(l.label,l.period+" · "+(l.state||""),l.total,matching,note,!query&&i===lists.length-1||Boolean(query))+'<div class="copy-row"><button class="subtle" type="button" data-copy-list="'+i+'">Copiar '+escapeHTML(l.label)+' completa para WhatsApp</button></div>';
  }).join('')||'<p class="empty">No encontré compras con ese texto.</p>';
 }
 function memberView(member,query){
@@ -66,3 +66,25 @@ $(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-ta
 $("#search").addEventListener("input",render);
 
 $("#copyWhats").addEventListener("click",async()=>{const s=whatsAppText();try{await navigator.clipboard.writeText(s);$("#copyWhats").textContent="Resumen copiado";}catch{$("#copyWhats").textContent="No se pudo copiar";}});
+
+function listMessage(l){
+  const out=["*"+l.label+"*","Período: "+l.period,"Estado: "+l.state,"Saldo de esta lista: "+fmt(l.total),"","*Movimientos incluidos*"];
+  for(const r of l.rows.filter(x=>x.included!==false)){
+    out.push((r.date||"Sin fecha")+" · Pagó "+r.payer+" · "+r.name+" · "+fmt(r.impact)+" para Mimi"+(typeof r.full==="number"?" (compra "+fmt(r.full)+")":""));
+  }
+  const pending=l.rows.filter(x=>x.included===false);
+  if(pending.length){
+    out.push("","*AJUSTES SIN APROBAR · NO INCLUIDOS EN LA DEUDA*");
+    for(const r of pending)out.push((r.date||"")+". "+r.name+" · "+fmt(r.impact)+" · "+r.status);
+  }
+  out.push("","Documento de revisión, no una solicitud de pago.");
+  return out.join("\n");
+}
+$("#content").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-copy-list]");
+  if(!b)return;
+  const index=Number(b.dataset.copyList);
+  const l=state.data?.lists?.[index];
+  if(!l)return;
+  try{await navigator.clipboard.writeText(listMessage(l));b.textContent="Lista copiada para WhatsApp";}catch{b.textContent="No se pudo copiar";}
+});
