@@ -176,7 +176,7 @@ function renderMemberView(member) {
   if (included.length) html += renderGroups(included, true);
   if (excluded.length) {
     html += '<div class="subgroup-title">Clasificaciones en revisión <span>No sumadas</span></div>';
-    html += '<p class="review-note">Son movimientos revisados de la Lista 5. El posible ajuste de $199.87 sigue separado y sin aprobar.</p>';
+    html += '<p class="review-note">Son movimientos revisados de la Lista 5. El posible ajuste de ' + money(state.data.summary?.list5PossibleAdjustment) + ' sigue separado y sin aprobar.</p>';
     html += renderGroups(excluded, true, true);
   }
   if (!entries.length) return '<p class="empty">No se encontraron movimientos para estos filtros.</p>';
@@ -260,6 +260,11 @@ async function copy(value, button, message) {
 }
 function shortMessage() {
   const summary = state.data.summary || {};
+  const list6 = state.data.lists.find(list => list.label === "Lista 6");
+  const rows = list6?.rows || [];
+  const rent = rows.find(row => normalize(row.name).includes("renta diciembre") && row.payer === "Juan");
+  const phone = rows.find(row => normalize(row.name).includes("lineas") || normalize(row.name).includes("at&t"));
+  const card = rows.find(row => row.payer === "Juan" && normalize(row.name).includes("visa") && cents(row.impact) > 0);
   return [
     "*LISTA 6 · CUENTAS DE JUAN Y MIMI*",
     "Del 26 de noviembre al 8 de diciembre de 2026",
@@ -268,12 +273,12 @@ function shortMessage() {
     "",
     "Este importe ya descuenta las compras compartidas que pagó Mimi.",
     "Incluye apartados por confirmar:",
-    "• Renta diciembre, parte Mimi: $450.00",
-    "• Líneas de diciembre, parte Mimi: $100.00",
-    "• Primer pago presupuestado de Visa, parte Mimi: $200.99",
+    "• Renta diciembre, parte Mimi: " + money(rent?.impact),
+    "• Líneas de diciembre, parte Mimi: " + money(phone?.impact),
+    "• Primer pago presupuestado de Visa, parte Mimi: " + money(card?.impact),
     "",
     "La deuda anterior de " + money(summary.oldDue) + " se lleva aparte.",
-    "El posible ajuste de Lista 5 de $199.87 sigue SIN aprobar y no está incluido.",
+    "El posible ajuste de Lista 5 de " + money(summary.list5PossibleAdjustment) + " sigue SIN aprobar y no está incluido.",
     "",
     "Por favor revisemos los apartados antes de tratar el total como definitivo.",
     "Detalle por categoría en: https://cuentas-de-casa-psi.vercel.app",
