@@ -121,6 +121,47 @@ export default async function handler(req, res) {
       summary.list5PossibleAdjustment = 0;
       summary.list5ApprovedAdjustment = adjustmentCents / 100;
       summary.lastReconciliation = "Ajuste Lista 5 aprobado; Lista 6 sigue provisional";
+
+      // Desglose detallado privado: no aparece en el repositorio público.
+      // Nunca supone otro cargo adicional sobre el ajuste ya incorporado.
+      if (process.env.LIST5_AUDIT_DETAIL) {
+        const audit = JSON.parse(process.env.LIST5_AUDIT_DETAIL);
+        if (audit.version !== 1 || !Array.isArray(audit.rows) || audit.rows.length !== 41) {
+          throw new Error("La conciliación no tiene los 41 movimientos");
+        }
+        const values = audit.rows.map(row => {
+          if (!row || !["Juan", "Mimi"].includes(row.payer) ||
+              typeof row.name !== "string" || typeof row.category !== "string" ||
+              typeof row.full !== "number" || typeof row.impact !== "number" ||
+              typeof row.classification !== "string") {
+            throw new Error("Movimiento de conciliación inválido");
+          }
+          return {...row};
+        });
+        const groupSum = predicate => values.filter(predicate)
+          .reduce((total,row) => total + toCents(row.impact),0);
+        const juanCompartido = groupSum(row => row.payer === "Juan" && row.classification === "Compartido 50/50");
+        const juanPersonalMimi = groupSum(row => row.payer === "Juan" && row.classification !== "Compartido 50/50");
+        const descuentoMimi = groupSum(row => row.payer === "Mimi" && row.classification === "Compartido 50/50");
+        const personalMimi = groupSum(row => row.payer === "Mimi" && row.classification !== "Compartido 50/50");
+        const sum = juanCompartido + juanPersonalMimi + descuentoMimi + personalMimi;
+        if (sum !== adjustmentCents || juanCompartido <= 0 || juanPersonalMimi <= 0 ||
+            descuentoMimi >= 0 || personalMimi !== 0) {
+          throw new Error("El detalle no coincide con el ajuste aprobado");
+        }
+        list5.adjustmentAudit = {
+          source: audit.source,
+          period: audit.period,
+          rows: values,
+          subtotals: {
+            juanShared: juanCompartido / 100,
+            juanPaidMimiPersonal: juanPersonalMimi / 100,
+            mimiSharedDiscount: descuentoMimi / 100,
+            mimiPersonalExcluded: 0,
+            approvedNet: sum / 100
+          }
+        };
+      }
     }
     return res.status(200).json(parsed);
   } catch {
