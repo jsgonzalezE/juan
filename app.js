@@ -137,7 +137,7 @@ function renderList(list, index) {
   if (reviewRows.length) {
     const reviewAmount = totalFor(reviewRows, true);
     body += '<div class="subgroup-title">Ajuste privado de la Lista 5 <span>' + money(reviewAmount / 100) + ' sin aprobar</span></div>';
-    body += '<p class="review-note">Estas compras ya fueron clasificadas, pero su ajuste aún no fue aprobado. No se agregan a los $679.79 cubiertos ni al saldo anterior.</p>';
+    body += '<p class="review-note">Estas compras ya fueron clasificadas, pero su ajuste aún no fue aprobado. No se agregan al importe original cubierto de ' + money(list.total) + ' ni al saldo anterior.</p>';
     body += renderGroups(adjustmentEntries, false, true);
   }
   if (!entries.length && !reviewRows.length) body += '<p class="empty">No hay compras para este filtro.</p>';
