@@ -29,7 +29,7 @@ function memberView(member,query){
  const relevant=(l.rows||[]).filter(r=>r.payer===member&&(!query||[r.name,r.date,r.category,r.note,r.status].some(x=>text(x).toLowerCase().includes(query))));
  if(!relevant.length)continue;
  count+=relevant.length;
- let sum=relevant.reduce((a,r)=>a+(typeof r.impact==="number"?r.impact:0),0);
+ let sum=relevant.filter(r=>r.included!==false).reduce((a,r)=>a+(typeof r.impact==="number"?r.impact:0),0);
  out+=panel(l.label+" · "+member,relevant.length+" movimientos",Number(sum.toFixed(2)),relevant,l.state||"",Boolean(query));
  }
  $("#viewInfo").textContent=count+" movimientos";
@@ -42,6 +42,7 @@ function render(){
  $("#content").innerHTML=state.tab==="lists"?listView(q):memberView(state.tab==="mimi"?"Mimi":"Juan",q);
  if(state.tab==="lists")$("#viewInfo").textContent=d.lists.length+" listas";
 }
+function whatsAppText(){const d=state.data,s=d.summary||{};const lines=["*CUENTAS DE JUAN Y MIMI*","Resumen privado del corte 8 de diciembre de 2026","","Deuda anterior tras Zelle recibido: "+fmt(s.oldDue),"Lista 6 provisional: "+fmt(s.list6),"Total provisional, sin ajuste Lista 5: "+fmt(s.combined),"","*ESTADO DE LISTAS*"];for(const l of d.lists){lines.push(l.label+": "+fmt(l.total)+" — "+l.state);}lines.push("","Lista 5: importe original cubierto. Ajuste privado +$199.87 pendiente de aprobación.","Renta, línea y Visa de Lista 6 siguen provisionales.","","Este mensaje es un resumen, no una solicitud de pago. Los detalles están dentro del archivo privado.");return lines.join("\n");}
 function metric(label,value,note){return '<article class="metric"><small>'+escapeHTML(label)+'</small><strong>'+fmt(value)+'</strong><em>'+escapeHTML(note||"")+'</em></article>';}
 function openVault(d){
  state.data=d;
@@ -60,6 +61,8 @@ $("#accessForm").addEventListener("submit",async e=>{
  }catch(err){$("#msg").classList.add("error");$("#msg").textContent=err.message||"No se pudo abrir.";}
 });
 $("#myIP").addEventListener("click",async()=>{try{const r=await fetch("/api/my-ip",{cache:"no-store"});const d=await r.json();$("#msg").textContent="La IP pública de esta red es: "+(d.ip||"no disponible")+". Debe estar autorizada en el servidor."; }catch{$("#msg").textContent="No se pudo consultar la IP.";}});
-$("#lock").addEventListener("click",()=>{state.data=null;$("#vault").hidden=true;$("#login").hidden=false;$("#search").value="";$("#msg").textContent="Archivo cerrado. Los datos se borraron de esta vista.";window.scrollTo({top:0,behavior:"smooth"});});
+$("#lock").addEventListener("click",()=>{state.data=null;$("#content").replaceChildren();$("#metrics").replaceChildren();$("#vault").hidden=true;$("#login").hidden=false;$("#search").value="";$("#msg").textContent="Archivo cerrado. Los datos se borraron de esta vista.";window.scrollTo({top:0,behavior:"smooth"});});
 $(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){state.tab=b.dataset.tab;render();}});
 $("#search").addEventListener("input",render);
+
+$("#copyWhats").addEventListener("click",async()=>{const s=whatsAppText();try{await navigator.clipboard.writeText(s);$("#copyWhats").textContent="Resumen copiado";}catch{$("#copyWhats").textContent="No se pudo copiar";}});
