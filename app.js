@@ -271,62 +271,88 @@ async function copy(value, button, message) {
     if (message) $("#copyStatus").textContent = "No se pudo copiar en este navegador. Intenta abrir la página en Safari.";
   }
 }
+
+function formatCycleDate(iso) {
+  if (!iso) return "";
+  const parts = iso.split("-");
+  return parts[2] + "/" + parts[1] + "/" + parts[0].slice(2);
+}
+function messageCycle(list) {
+  const cycle = CAL_CYCLES.find(item => "Lista " + item.number === list?.label);
+  return cycle ? [formatCycleDate(cycle.start),formatCycleDate(cycle.end)] :
+    [list?.period || "Fecha sin verificar", ""];
+}
+function describeCharge(row, discount = false) {
+  const impact = Math.abs(Number(row.impact) || 0);
+  const full = typeof row.full === "number" ? Math.abs(row.full) : null;
+  let suffix = "";
+  if (full !== null) {
+    const rounded = value => Math.round(value * 100);
+    if (Math.abs(rounded(impact * 2) - rounded(full)) <= 2)
+      suffix = " (mitad de " + money(full) + ")";
+    else if (Math.abs(rounded(impact) - rounded(full)) <= 2)
+      suffix = " (completo)";
+  }
+  const state = normalize(row.status);
+  if (/apartado|presupuest|falta pago|no pagado/.test(state)) suffix += " [pendiente de confirmar]";
+  const date = row.date && rowDayISO(row.date) ? " · " + row.date : "";
+  return impact.toFixed(2) + " " + (row.name || "Movimiento") + suffix + date;
+}
 function shortMessage() {
-  const summary = state.data.summary || {};
-  const list6 = state.data.lists.find(list => list.label === "Lista 6");
-  const rows = list6?.rows || [];
-  const rent = rows.find(row => normalize(row.name).includes("renta diciembre") && row.payer === "Juan");
-  const phone = rows.find(row => normalize(row.name).includes("lineas") || normalize(row.name).includes("at&t"));
-  const card = rows.find(row => row.payer === "Juan" && normalize(row.name).includes("visa") && cents(row.impact) > 0);
+  const list = state.data?.lists?.find(item => item.label === "Lista 6");
+  if (!list) return "No se pudo encontrar la Lista 6.";
+  const [start,end] = messageCycle(list);
   return [
-    "*LISTA 6 · CUENTAS DE JUAN Y MIMI*",
-    "Del 26 de noviembre al 8 de diciembre de 2026",
+    "Cuentas " + start + " → " + end,
     "",
-    "*Total provisional del corte: " + money(summary.list6) + "*",
+    "Gastos y apartados a tu cargo: " +
+      money(list.rows.filter(r => !isReview(r) && cents(r.impact) > 0)
+        .reduce((a,r)=>a + cents(r.impact),0)/100),
+    "Descuento por lo que pagaste: " +
+      money(list.rows.filter(r => !isReview(r) && cents(r.impact) < 0)
+        .reduce((a,r)=>a + Math.abs(cents(r.impact)),0)/100),
+    "——————————",
+    "*" + money(list.total) + "* (provisional)",
     "",
-    "Este importe ya descuenta las compras compartidas que pagó Mimi.",
-    "Incluye apartados por confirmar:",
-    "• Renta diciembre, parte Mimi: " + money(rent?.impact),
-    "• Líneas de diciembre, parte Mimi: " + money(phone?.impact),
-    "• Primer pago presupuestado de Visa, parte Mimi: " + money(card?.impact),
-    "",
-    "La deuda anterior de " + money(summary.oldDue) + " se lleva aparte.",
-    "El posible ajuste de Lista 5 de " + money(summary.list5PossibleAdjustment) + " sigue SIN aprobar y no está incluido.",
-    "",
-    "Por favor revisemos los apartados antes de tratar el total como definitivo.",
-    "Detalle por categoría en: https://cuentas-de-casa-psi.vercel.app",
-    "(El enlace requiere el Wi-Fi de casa.)"
+    "Renta, líneas y Visa están apartadas y falta confirmarlas.",
+    "Lo anterior va separado. Esta lista no incluye ajustes sin aprobar.",
+    "Cada compra se puede revisar en https://cuentas-de-casa-psi.vercel.app",
+    "(Abrir desde el Wi-Fi de casa.)"
   ].join("\n");
 }
 function fullMessage(list) {
+  const [start,end] = messageCycle(list);
+  const included = (list.rows || []).filter(r => !isReview(r));
+  const charges = included.filter(r => cents(r.impact) > 0).sort((a,b) => cents(b.impact)-cents(a.impact));
+  const discounts = included.filter(r => cents(r.impact) < 0).sort((a,b) => cents(a.impact)-cents(b.impact));
+  const positive = charges.reduce((sum,row) => sum + cents(row.impact), 0);
+  const negative = discounts.reduce((sum,row) => sum + Math.abs(cents(row.impact)), 0);
   const lines = [
-    "*" + list.label.toUpperCase() + " · CUENTAS DE JUAN Y MIMI*",
-    list.period,
-    "Estado: " + list.state,
-    "*Importe de la lista: " + money(list.total) + "*",
+    "Cuentas " + start + " → " + end,
     "",
-    "Detalle por categoría (parte de Mimi; signo negativo = descuento):"
+    ...charges.map(r => describeCharge(r)),
+    "——————————",
+    (positive / 100).toFixed(2),
+    "",
+    "Descuento por",
+    ...discounts.map(r => describeCharge(r, true)),
+    "——————————",
+    (negative / 100).toFixed(2),
+    "_-_-_-_-_-_-_-_-_-_",
+    "*" + money(list.total) + "*" + (/provisional/i.test(list.state) ? " (provisional)" : ""),
+    end
   ];
-  const included = list.rows.filter(row => !isReview(row));
-  for (const category of categoryOrder) {
-    const rows = included.filter(row => categoryOf(row) === category);
-    if (!rows.length) continue;
-    lines.push("", "*" + category + "*");
-    for (const row of rows) {
-      lines.push((row.date || "Sin fecha") + " · " + row.name + " · pagó " + row.payer +
-        " · total " + money(row.full) + " · parte Mimi " + money(row.impact) +
-        (row.status && /apartado|presupuesto|sin confirmar|falta/i.test(row.status) ? " · " + row.status : ""));
-    }
+  const expected = Math.round(Number(list.total || 0) * 100);
+  if (positive - negative !== expected) {
+    lines.push("", "Nota: el detalle no coincide exactamente con el importe histórico de esta lista. Revisar antes de cobrar.");
   }
-  const adjustments = list.rows.filter(isReview);
-  if (adjustments.length) {
-    lines.push("", "*AJUSTES SIN APROBAR · NO SUMADOS*");
-    for (const row of adjustments) {
-      lines.push((row.date || "") + " · " + row.name + " · " + money(row.impact));
-    }
+  if (charges.some(r => /apartado|presupuest|falta pago|no pagado/i.test(r.status || ""))) {
+    lines.push("", "Incluye apartados todavía por confirmar: no implica que ya se hayan pagado.");
   }
-  if (list.note) lines.push("", "Nota: " + list.note);
-  lines.push("", "Archivo de consulta; los conceptos provisionales deben confirmarse antes del cobro.");
+  if ((list.rows || []).some(isReview)) {
+    lines.push("", "Hay ajustes privados sin aprobar que NO están sumados aquí.");
+  }
+  lines.push("", "Detalle en https://cuentas-de-casa-psi.vercel.app (solo Wi-Fi de casa).");
   return lines.join("\n");
 }
 
