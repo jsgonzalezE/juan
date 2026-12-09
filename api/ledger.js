@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 function clientIP(req){
  const v = req.headers["x-forwarded-for"];
  return (Array.isArray(v) ? v[0] : (v || "")).split(",")[0].trim();
@@ -19,8 +20,8 @@ export default async function handler(req,res){
  if(req.method!=="POST")return res.status(405).json({error:"Método no permitido"});
  const home=(process.env.HOME_IP||"").trim();
  const hash=(process.env.ACCESS_HASH||"").trim().toLowerCase();
- const data=process.env.LEDGER_DATA||"";
- if(!home||!hash||!data){
+ const dataAvailable=!!(process.env.LEDGER_DATA_GZ||process.env.LEDGER_DATA);
+ if(!home||!hash||!dataAvailable){
    return res.status(503).json({error:"El archivo privado todavía no está habilitado. Falta configurar la IP de casa o los datos."});
  }
  if(clientIP(req)!==home){
@@ -32,6 +33,7 @@ export default async function handler(req,res){
  const received=createHash("sha256").update(code,"utf8").digest("hex");
  if(!safeEqual(received,hash))return res.status(401).json({error:"Código de acceso no válido."});
  try {
+   const data=process.env.LEDGER_DATA_GZ?gunzipSync(Buffer.from(process.env.LEDGER_DATA_GZ,"base64")).toString("utf8"):(process.env.LEDGER_DATA||"");
    const parsed=JSON.parse(data);
    if(!parsed||!Array.isArray(parsed.lists))throw Error("data");
    return res.status(200).json(parsed);
