@@ -1,7 +1,7 @@
 const $ = selector => document.querySelector(selector);
 const state = { data: null, tab: "lists", period: "all", category: "Todas", query: "" };
 const categoryOrder = [
-  "Vivienda", "Servicios", "Auto y transporte", "Mercado", "Comidas",
+  "Vivienda", "Servicios", "Auto y transporte", "Mercado", "Comidas", "Salud y bienestar",
   "Compras", "Klarna", "Visa", "Entretenimiento", "Personales", "Empresa", "Otros"
 ];
 const money = value => typeof value === "number"
@@ -29,7 +29,8 @@ function categoryOf(row) {
   }
   if (category.includes("klarna") || name.includes("klarna")) return "Klarna";
   if (has(name, ["ticketmaster", "excellent adventures", "jack's pumpkin", "jacks pumpkin", "jackpocket", "topgolf", "concierto", "entrada"])) return "Entretenimiento";
-  if (has(category, ["transporte", "auto", "seguro"]) || has(name, ["kwik trip", "mobil", "shell", "toyota", "parking", "parkmobile", "spothero", "gym crunch", "crunch fitness", "root insurance", "auto ", "gasolina", "vehicle loan"])) return "Auto y transporte";
+  if (has(name, ["gym crunch", "crunch fitness", "gym", "centro de salud"])) return "Salud y bienestar";
+  if (has(category, ["transporte", "auto", "seguro"]) || has(name, ["kwik trip", "mobil", "shell", "toyota", "parking", "parkmobile", "spothero", "root insurance", "auto ", "gasolina", "vehicle loan"])) return "Auto y transporte";
   if (has(category, ["mercado", "groceries"]) || has(name, ["walmart", "woodman", "whole foods", "los perez", "los pérez", "costco", "gopuff", "global market", "supermarket", "supermercado", "al costo", "alkosto"])) return "Mercado";
   if (has(category, ["comidas", "dining"]) || has(name, ["doordash", "la pollera", "taco bell", "chick-fil", "mcdonald", "starbucks", "culver", "pizza", "ramen", "wingstop", "burger king", "pelmeni", "pollo rumbero", "mixteco", "mooyah", "crumbl", "baked wings", "shake shack", "restaurant", "taqueria", "taquería", "candy cloud", "teamoji", "subway", "in ka", "estacion inka", "glass nickel", "nayax vending", "la rosa", "olive garden", "milin", "la salle", "the mason", "la pollera", "zafferano"])) return "Comidas";
   if (has(category, ["compras", "tiendas", "shopping"]) || has(name, ["amazon", "marshalls", "target", "shein", "temu", "best buy", "hobby lobby", "burlington", "h&m", "ulta", "charlotte russe", "bath & body", "famous footwear", "tiktok", "sharkninja", "new look", "eylibeauty", "spritecook"])) return "Compras";
