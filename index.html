@@ -14,13 +14,12 @@
   <div class="eyebrow">DOCUMENTO COMPARTIDO</div>
   <h1>Todo claro, compra por compra.</h1>
   <p class="lede">Seis listas organizadas para revisar juntos los gastos, descuentos y pagos, sin perder el detalle de cada movimiento.</p>
-  <form id="accessForm" class="login-form" autocomplete="off">
-    <label for="code">Código privado de acceso</label>
-    <div class="form-row"><input id="code" type="password" placeholder="Código privado" minlength="1" maxlength="256" required autocomplete="off"/><button class="primary" type="submit">Abrir cuentas</button></div>
-  </form>
-  <p id="msg" class="status">Solo se puede entrar desde el Wi-Fi de casa y con el código privado.</p>
+  <div class="login-form">
+    <div class="form-row"><button class="primary" id="openArchive" type="button">Entrar sin contraseña</button></div>
+  </div>
+  <p id="msg" class="status">Acceso sin contraseña, disponible solo desde la IP pública autorizada de casa.</p>
   <button id="myIP" class="textbutton" type="button">Ver la IP de esta red para configurar acceso</button>
-  <p class="fine">Si estás usando datos móviles o una VPN, puede que no puedas entrar. Ninguna cantidad ni movimiento se publica en esta página.</p>
+  <p class="fine">Si estás usando datos móviles o una VPN, o cambió la IP pública de casa, puede que no puedas entrar. Ninguna cantidad ni movimiento se publica en esta página.</p>
 </section>
 <section id="vault" class="vault" hidden>
   <div class="intro"><div><div class="eyebrow">CONCILIACIÓN FAMILIAR</div><h1>Juan y Mimi</h1><p>Compras con fechas, descuentos y estado de cada lista.</p></div><button id="lock" class="subtle">Cerrar archivo</button></div>
