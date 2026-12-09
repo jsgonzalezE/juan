@@ -1,35 +1,96 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cuentas de casa · Archivo privado</title>
-<meta name="description" content="Acceso privado al archivo de cuentas familiares.">
-<meta name="robots" content="noindex,nofollow,noarchive">
-<link rel="stylesheet" href="/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f9faf9">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="description" content="Archivo privado de las cuentas compartidas de casa.">
+  <title>Cuentas de Juan y Mimi</title>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="shell">
-<header class="header"><div class="brand-symbol">C</div><div class="brand-block"><strong>CUENTAS DE CASA</strong><span>Archivo familiar · Acceso restringido</span></div><span class="chip"><i class="dot"></i> PRIVADO</span></header>
-<section id="login" class="login-pane">
-  <div class="eyebrow">DOCUMENTO COMPARTIDO</div>
-  <h1>Todo claro, compra por compra.</h1>
-  <p class="lede">Seis listas organizadas para revisar juntos los gastos, descuentos y pagos, sin perder el detalle de cada movimiento.</p>
-  <div class="login-form">
-    <div class="form-row"><button class="primary" id="openArchive" type="button">Entrar sin contraseña</button></div>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand" aria-label="Cuentas de casa">
+        <span class="monogram" aria-hidden="true">JM</span>
+        <div><strong>Cuentas de casa</strong><small>Juan y Mimi</small></div>
+      </div>
+      <span class="privacy"><span class="privacy-dot"></span> Red de casa</span>
+    </header>
+
+    <main id="login" class="login">
+      <p class="eyebrow">ARCHIVO FAMILIAR</p>
+      <h1>Las cuentas, claras.</h1>
+      <p class="lead">Cada compra, cada descuento y cada pago. Todo en un solo lugar, organizado por lista y por persona.</p>
+      <button class="button primary" id="openArchive" type="button">Abrir mis cuentas <span aria-hidden="true">↗</span></button>
+      <p id="msg" class="feedback" role="status">Acceso sin contraseña, disponible solo desde el Wi-Fi autorizado de casa.</p>
+      <button class="inline-button" id="myIP" type="button">Consultar la IP de esta conexión</button>
+      <p class="fine">Los importes no se publican. Si estás fuera del Wi-Fi de casa, usas una VPN o cambió la IP pública, el archivo estará bloqueado.</p>
+    </main>
+
+    <main id="vault" hidden>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">RESUMEN FAMILIAR</p>
+          <h1>Todo en orden.</h1>
+          <p class="subhead">Cifras separadas, compras claras y ningún cargo contado dos veces.</p>
+        </div>
+        <button class="button ghost tiny" type="button" id="lock">Cerrar archivo</button>
+      </section>
+
+      <section class="focus" aria-label="Lista recomendada para compartir">
+        <div class="focus-top">
+          <span class="focus-kicker">ÚLTIMO CORTE · LISTA 6</span>
+          <span class="pill warn">Provisional</span>
+        </div>
+        <div class="focus-main">
+          <div>
+            <h2>26 nov – 8 dic 2026</h2>
+            <p>Esta es la lista que corresponde revisar con Mimi.</p>
+          </div>
+          <strong class="focus-amount" id="lastTotal">—</strong>
+        </div>
+        <p class="focus-note">Incluye renta ($450), líneas ($100) y primera parte de Visa ($200.99), todavía pendientes de confirmar. La deuda anterior se muestra aparte.</p>
+        <div class="actions">
+          <button id="copyShort" class="button primary" type="button">Copiar mensaje para Mimi</button>
+          <button id="copyFull" class="button secondary" type="button">Copiar Lista 6 completa</button>
+        </div>
+        <p id="copyStatus" class="feedback compact" role="status"></p>
+      </section>
+
+      <section id="metrics" class="metrics" aria-label="Estado de las cuentas"></section>
+
+      <section class="browser" aria-label="Movimientos detallados">
+        <div class="browser-head">
+          <div>
+            <p class="eyebrow">DETALLE DE LAS CUENTAS</p>
+            <h2>Explorar las compras</h2>
+          </div>
+          <span id="viewInfo" class="counter"></span>
+        </div>
+        <nav class="tabs" aria-label="Explorar por lista o persona">
+          <button data-tab="lists" class="active" type="button">1 · Listas</button>
+          <button data-tab="mimi" type="button">2 · Mimi</button>
+          <button data-tab="juan" type="button">3 · Juan</button>
+        </nav>
+
+        <div class="filters">
+          <label class="search-label" for="search">Buscar
+            <input id="search" type="search" placeholder="Comercio, fecha o categoría" autocomplete="off">
+          </label>
+          <label class="period-label" for="period">Período
+            <select id="period"><option value="all">Todas las listas</option></select>
+          </label>
+        </div>
+        <div class="category-bar" aria-label="Filtrar por categoría" id="categories"></div>
+        <div id="content" class="content"></div>
+      </section>
+      <p class="bottom-note">Solo consulta. Los importes que dicen «por revisar» o «provisional» no son cobros aprobados. Las compras de Visa aparecen para transparencia, sin duplicar la parte de la tarjeta.</p>
+    </main>
+
+    <footer class="footer">Cuentas de casa · Documento de consulta privada · Diciembre 2026</footer>
   </div>
-  <p id="msg" class="status">Acceso sin contraseña, disponible solo desde la IP pública autorizada de casa.</p>
-  <button id="myIP" class="textbutton" type="button">Ver la IP de esta red para configurar acceso</button>
-  <p class="fine">Si estás usando datos móviles o una VPN, o cambió la IP pública de casa, puede que no puedas entrar. Ninguna cantidad ni movimiento se publica en esta página.</p>
-</section>
-<section id="vault" class="vault" hidden>
-  <div class="intro"><div><div class="eyebrow">CONCILIACIÓN FAMILIAR</div><h1>Juan y Mimi</h1><p>Compras con fechas, descuentos y estado de cada lista.</p></div><button id="lock" class="subtle">Cerrar archivo</button></div>
-  <div class="metrics" id="metrics"></div><p><button id="copyWhats" class="subtle" type="button">Copiar resumen para WhatsApp (no se envía)</button></p>
-  <nav class="tabs" aria-label="Vistas"><button data-tab="lists" class="active" type="button">1 · Listas</button><button data-tab="mimi" type="button">2 · Mimi</button><button data-tab="juan" type="button">3 · Juan</button></nav>
-  <div class="filters"><label>Buscar una compra <input id="search" placeholder="Comercio, fecha, categoría…" type="search" /></label><span id="viewInfo"></span></div>
-  <div id="content" class="content"></div>
-  <footer><p>Los movimientos se muestran para transparencia. Los importes provisionales y ajustes no aprobados no son solicitudes nuevas de pago.</p></footer>
-</section>
-<footer class="public-footer">Archivo familiar · Acceso desde la red autorizada · Sin datos financieros públicos</footer>
-</div>
-<script type="module" src="/app.js"></script>
-</body></html>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
