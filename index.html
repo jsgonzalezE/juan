@@ -49,12 +49,12 @@
       <section id="summaryView" class="screen" aria-label="Resumen del corte">
         <div class="summary-cards">
           <section class="now-card" aria-label="Corte actual">
-            <div class="row-between"><p class="card-label">ESTE CORTE · 26 NOV – 08 DIC</p><span class="status-tag">Provisional</span></div>
-            <p class="hero-label">Para revisar con Emi</p>
+            <div class="row-between"><p class="card-label" id="cutLabel">LISTA ACTUAL</p><span class="status-tag">En preparación</span></div>
+            <p class="hero-label" id="heroLabel">Fijos previstos de Mimi</p>
             <strong id="amountNow" class="hero-number">—</strong>
             <div class="split-lines" id="currentPieces"></div>
-            <p class="caution"><span aria-hidden="true">◷</span> Incluye renta, línea y Visa; esos tres conceptos faltan confirmar.</p>
-            <button type="button" id="copySummary" class="button primary full">Copiar cuenta para WhatsApp</button>
+            <p class="caution" id="cutNote">Los gastos previstos y las compras por revisar se mantienen separados.</p>
+            <button type="button" id="copySummary" class="button primary full">Copiar resumen provisional</button>
             <p id="summaryCopyStatus" class="feedback" role="status"></p>
           </section>
 
@@ -62,19 +62,19 @@
         </div>
 
         <div class="section-heading">
-          <div><h2>¿Cómo se forma este corte?</h2><p>Solo los totales. Toca para ver el desglose.</p></div>
+          <div><h2>Lista actual y cierre anterior</h2><p>Toca para ver cada detalle.</p></div>
         </div>
         <div class="summary-accordions">
           <details class="fold">
-            <summary><span><strong>Gastos y apartados</strong><small>Lo que corresponde a Emi</small></span><strong id="chargeAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
+            <summary><span><strong id="chargeTitle">Fijos de diciembre</strong><small id="chargeSubtitle">Parte prevista de Mimi</small></span><strong id="chargeAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
             <div id="chargeRows" class="fold-body"></div>
           </details>
           <details class="fold">
-            <summary><span><strong>Descuento por</strong><small>Compras compartidas que pagó Emi</small></span><strong id="discountAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
+            <summary><span><strong id="discountTitle">Compras del corte</strong><small id="discountSubtitle">Pendientes de revisar</small></span><strong id="discountAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
             <div id="discountRows" class="fold-body"></div>
           </details>
           <details class="fold">
-            <summary><span><strong>Ajuste de la Lista 5</strong><small>De dónde salió y por qué solo queda el ajuste</small></span><strong id="adjustmentAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
+            <summary><span><strong id="adjustmentTitle">Cierre anterior</strong><small id="adjustmentSubtitle">Lista 6 y ajuste de Lista 5</small></span><strong id="adjustmentAmount">—</strong><span class="chev" aria-hidden="true">⌄</span></summary>
             <div id="adjustmentPreview" class="fold-body"></div>
           </details>
         </div>
@@ -92,7 +92,7 @@
 
       <section id="listsView" class="screen" hidden aria-label="Historial por lista">
         <div class="section-heading">
-          <div><p class="eyebrow">HISTORIAL</p><h2>Las seis listas</h2><p>Abre una lista para ver los cargos, descuentos y compras originales.</p></div>
+          <div><p class="eyebrow">HISTORIAL</p><h2>Las listas</h2><p>Abre una lista para ver los cargos, descuentos y compras originales.</p></div>
         </div>
         <div class="list-tools">
           <label>Buscar compra<input id="listSearch" type="search" placeholder="Comercio o fecha" autocomplete="off"></label>
@@ -121,7 +121,7 @@
 
       <section id="calendarView" class="screen" hidden aria-label="Calendario de compras">
         <div class="section-heading">
-          <div><p class="eyebrow">POR FECHA</p><h2>Calendario</h2><p>Toca un día para ver los movimientos de esa fecha. El corte del día 8 de diciembre es el último registrado.</p></div>
+          <div><p class="eyebrow">POR FECHA</p><h2>Calendario</h2><p>Toca un día para ver las compras y pagos previstos. El corte anterior quedó cubierto; el siguiente está en preparación.</p></div>
         </div>
         <div class="calendar-card">
           <div class="month-bar">
@@ -138,7 +138,7 @@
       </section>
 
       <footer class="footer">
-        <p>Archivo de consulta privada · Sin cargos duplicados · Cierre registrado: 08/12/2026</p>
+        <p>Archivo de consulta privada · Compras y repartos sin duplicar</p>
         <p>Los datos se consultan únicamente desde la red autorizada.</p>
       </footer>
     </main>

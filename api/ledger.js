@@ -186,6 +186,62 @@ export default async function handler(req, res) {
       }
       parsed.currentCut = view;
     }
+
+    // Estado del nuevo corte: información privada y separada del archivo histórico.
+    if (process.env.LIST7_STATE) {
+      const next=JSON.parse(process.env.LIST7_STATE);
+      const l5=parsed.lists.find(l=>l.label==="Lista 5");
+      const l6=parsed.lists.find(l=>l.label==="Lista 6");
+      const summary=parsed.summary;
+      const cent=n=>Math.round(n*100);
+      if(next.version!==1 || !l5 || !l6 || !summary ||
+          !Array.isArray(next.fixed) || !Array.isArray(next.rows) || !next.closing ||
+          !Number.isFinite(l5.approvedAdjustment) || !Number.isFinite(summary.previousListsPending) ||
+          !next.period || typeof next.period.label!=="string" || parsed.lists.some(l=>l.label==="Lista 7")) {
+        throw Error("Estado de corte inválido");
+      }
+      const validRow=row=>row && typeof row.name==="string" && typeof row.date==="string" &&
+        typeof row.payer==="string" && Number.isFinite(row.full) && Number.isFinite(row.impact);
+      if(![...next.fixed,...next.rows].every(validRow) ||
+         !next.fixed.every(r=>r.planned===true && r.included===true && r.impact>=0) ||
+         !next.rows.every(r=>r.included===false && r.impact===0)) throw Error("Movimientos inválidos");
+      const previousTotal=cent(l6.total)+cent(l5.approvedAdjustment);
+      const payment=cent(next.closing.payment),credit=cent(next.closing.credit);
+      if(!Number.isFinite(payment)||!Number.isFinite(credit)||payment-previousTotal!==credit||
+         credit<0||!Number.isFinite(next.closing.vacuumPayment)||next.closing.vacuumPayment<0) {
+        throw Error("El cierre no coincide con el abono");
+      }
+      const fixedTotal=next.fixed.reduce((n,r)=>n+cent(r.impact),0)/100;
+      const closure={...next.closing,previousTotal:previousTotal/100,list6Total:l6.total,list5Adjustment:l5.approvedAdjustment};
+      l5.currentOutstanding=0;
+      l5.state="Cerrada · ajuste cubierto";
+      l5.note="El ajuste aprobado quedó cubierto por el abono del corte siguiente. No se cobra otra vez.";
+      l6.currentOutstanding=0;
+      l6.state="Cerrada para Mimi · parte recibida";
+      l6.note="El importe del corte quedó cubierto con la transferencia recibida. Esto no significa que la tarjeta se haya liquidado.";
+      l6.rows=l6.rows.map(row=>{
+        const name=String(row.name||"").toLowerCase();
+        if(/renta.*diciembre|diciembre.*renta/.test(name) && row.impact>0){
+          return {...row,full:next.closing.rentPaid,status:"Pago de renta confirmado; parte de Mimi cubierta",note:"Pago bancario registrado "+next.closing.rentDate+"; ya incluido en el corte."};
+        }
+        if(/at&t|l[ií]neas.*diciembre/.test(name) && row.impact>0){
+          return {...row,full:next.closing.attPaid,status:"Pago de línea registrado; parte de Mimi cubierta",note:"Cargo registrado "+next.closing.attDate+"; se conserva el reparto acordado, sin cobrar dos veces."};
+        }
+        if(/visa/.test(name)&&row.impact>0&&/presupuest|apartado|primer/.test(name+" "+String(row.status||"").toLowerCase())){
+          return {...row,status:"Apartado cubierto por Mimi; pago de tarjeta por conciliar",note:"La parte de Mimi se recibió; no demuestra que la tarjeta esté pagada."};
+        }
+        return row;
+      });
+      summary.closedCut=closure;
+      summary.historicalCombinedBeforePayment=summary.combined;
+      summary.oldDue=summary.previousListsPending;
+      summary.creditForMimi=credit/100;
+      summary.projectedCurrentFixed=fixedTotal;
+      summary.combined=(cent(summary.previousListsPending)+cent(fixedTotal)-credit)/100;
+      summary.combinedIsProjection=true;
+      parsed.currentCycle={period:next.period,closing:closure,fixed:next.fixed,rows:next.rows,fixedTotal,exclusions:next.exclusions};
+      parsed.lists.push({label:"Lista 7",period:next.period.label,state:"Abierta · fijos previstos y compras por revisar",total:fixedTotal,rows:[...next.fixed,...next.rows],note:"Fijos presupuestados; compras nuevas aún sin reparto. No es un cobro definitivo."});
+    }
     return res.status(200).json(parsed);
   } catch {
     return res.status(500).json({ error: "No se pudieron abrir las cuentas privadas." });

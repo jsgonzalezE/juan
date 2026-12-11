@@ -16,7 +16,8 @@ const CYCLES = [
  {id:3,start:"2026-10-15",end:"2026-10-28"},
  {id:4,start:"2026-10-29",end:"2026-11-11"},
  {id:5,start:"2026-11-12",end:"2026-11-25"},
- {id:6,start:"2026-11-26",end:"2026-12-08"}
+ {id:6,start:"2026-11-26",end:"2026-12-08"},
+ {id:7,start:"2026-12-09",end:"2026-12-22"}
 ];
 const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const MP = {ene:1,enero:1,feb:2,febrero:2,mar:3,marzo:3,abr:4,abril:4,may:5,mayo:5,jun:6,junio:6,jul:7,julio:7,ago:8,agosto:8,sep:9,sept:9,septiembre:9,oct:10,octubre:10,nov:11,noviembre:11,dic:12,diciembre:12};
@@ -43,6 +44,7 @@ function dayLabel(day){
 function cycleOf(day){return CYCLES.find(c=>day>=c.start && day<=c.end)||null;}
 function getList(n){return state.data?.lists?.find(list=>listNum(list)===n);}
 function currentAmount(){
+  if(state.data?.currentCycle) return state.data.currentCycle.fixedTotal;
   return (toCents(getList(6)?.total)+toCents(getList(5)?.approvedAdjustment))/100;
 }
 function originalRows(list){
@@ -81,6 +83,8 @@ function expenseCategory(row){
  return "Otros";
 }
 function expenseKind(row){
+ if(row.classification==="Por revisar")return "Por revisar";
+ if(row.classification==="Solo consulta")return "Solo consulta";
  const terms=norm([row.classification,row.category,row.status,row.note].join(" "));
  if(/personal\s+(?:de\s+)?(?:mimi|luisa)|(?:mimi|luisa)\s+personal|solo\s+(?:mimi|luisa)|gasto\s+(?:de\s+)?(?:mimi|luisa)/.test(terms))return "Personal de Mimi";
  if(/personal\s+(?:de\s+)?juan|juan\s+personal|solo\s+juan|gasto\s+(?:de\s+)?juan|compra\s+(?:de\s+)?juan/.test(terms))return "Personal de Juan";
@@ -114,10 +118,10 @@ function itemHtml(row,extra){
   if(row.date)desc.push(row.date);
   if(row.payer)desc.push((pending(row)?"Asignado a ":"Pagó ")+row.payer);
   if(typeof row.full==="number")desc.push("Compra "+euros(row.full));
-  if(row.classification)desc.push(row.classification==="Compartido 50/50"?"Mitad":"Personal");
+  if(row.classification&&row.classification!=="Por revisar"&&row.classification!=="Solo consulta")desc.push(row.classification==="Compartido 50/50"?"Mitad":"Personal");
   if(row.status&&pending(row))desc.push("Pendiente de confirmar");
   const detail=(row.note&&!extra?row.note:"");
-  if(detail&&/no se duplica|no suma|pendiente|pago/.test(norm(detail)))desc.push(detail);
+  if(detail&&(row.included===false||row.planned||/no se duplica|no suma|pendiente|pago/.test(norm(detail))))desc.push(detail);
   const kind=expenseKind(row),category=expenseCategory(row);
   const className=impact<0?"neg":impact===0?"zero":pending(row)?"provisional":"";
   return '<div class="item"><div class="item-main"><strong>'+escapeText(row.name)+
@@ -125,7 +129,7 @@ function itemHtml(row,extra){
   '<span class="item-chip">'+escapeText(category)+'</span>'+
   '<span class="item-chip '+(kind==="Por revisar"?"chip-review":"")+'">'+escapeText(kind)+'</span>'+
   '</div></div><div class="item-val '+className+'">'+
-  (impact>0?"+":"")+euros(impact)+(impact===0?'<small>No suma</small>':"")+'</div></div>';
+  (impact>0?"+":"")+euros(impact)+(impact===0?'<small>'+(kind==="Por revisar"?"Por revisar":"No suma")+'</small>':"")+'</div></div>';
 }
 function groupRows(rows,title,desc){
   if(!rows.length)return "";
@@ -159,6 +163,20 @@ async function copyText(text,button,feedback){
   }
 }
 function message(){
+  const cycle=state.data?.currentCycle;
+  if(!cycle)return historicalMessage();
+  const fixed=cycle.fixed||[],c=cycle.closing;
+  return ["*Lista 7 · "+cycle.period.label+"*","",
+    "*Fijos previstos (parte de Mimi)*",
+    ...fixed.map(r=>plain(r.impact)+" "+r.name),
+    "——————————","*"+euros(cycle.fixedTotal)+" provisionales*","",
+    "Compras del corte guardadas para revisar antes del cierre. No están sumadas todavía.",
+    "Saldo a favor de Mimi: "+euros(c.credit)+".",
+    "El corte anterior quedó cubierto: abono "+euros(c.payment)+".",
+    "Aspiradora: parte de Mimi "+euros(c.vacuumPayment)+" recibida, aparte.","",
+    "*Para enero:* "+euros(state.data.summary.previousListsPending)].join("\n");
+}
+function historicalMessage(){
   const cut=state.data.currentCut, list5=getList(5), list6=getList(6);
   const prev=state.data.summary?.previousListsPending;
   if(!cut||!list5||!list6||typeof prev!=="number")return "Falta el detalle del corte. Revisa la página desde tu Wi-Fi de casa.";
@@ -184,6 +202,7 @@ function message(){
   ];
   return lines.join("\n");
 }
+
 function auditRows(group){
   const audit=getList(5)?.adjustmentAudit;
   if(!audit)return [];
@@ -212,8 +231,9 @@ function auditFullHtml(){
   const sumAudit=audit.rows.reduce((s,r)=>s+toCents(r.impact),0);
   if(sumAudit!==toCents(getList(5).approvedAdjustment))return '<p class="empty">El desglose necesita verificación antes de mostrarse.</p>';
   let html='<div class="note">La Lista 5 original ('+euros(getList(5).originalCoveredTotal)+
-    ') ya está cubierta. <strong>Solo queda el ajuste de '+euros(getList(5).approvedAdjustment)+
-    '.</strong> Las compras personales pagadas por Mimi no se le cobran.</div>';
+    ') ya estaba cubierta. <strong>Ajuste de '+euros(getList(5).approvedAdjustment)+
+    (getList(5).currentOutstanding===0?' cubierto con el último abono.':' pendiente.')+
+    '</strong> Las compras personales pagadas por Mimi no se le cobran.</div>';
   for(let i=0;i<4;i++){
     const rows=auditRows(i).filter(selected), subtotal=rows.reduce((s,r)=>s+toCents(r.impact),0);
     html+='<div class="audit-subgroup"><h4><span>'+escapeText(AUDIT_NAMES[i])+' · '+rows.length+
@@ -234,7 +254,7 @@ function messageAudit(){
     for(const row of rows)out.push((row.impact>0?"+":"")+euros(row.impact)+" "+row.name+" ("+row.date+", compra "+euros(row.full)+")");
     out.push("");
   }
-  out.push("——————————","*AJUSTE PENDIENTE "+euros(getList(5).approvedAdjustment)+"*",
+  out.push("——————————","*AJUSTE "+(getList(5).currentOutstanding===0?"CUBIERTO ":"PENDIENTE ")+euros(getList(5).approvedAdjustment)+"*",
     "Original de "+euros(getList(5).originalCoveredTotal)+" ya cubierto. No cobrarlo otra vez.");
   return out.join("\n");
 }
@@ -244,6 +264,48 @@ function summaryLine(x,sign){
     (sign==="minus"?"−":"")+euros(x.amount)+'</strong></div>';
 }
 function renderSummary(){
+  const cycle=state.data.currentCycle;
+  if(!cycle){
+    $("#cutLabel").textContent="ÚLTIMO CORTE · 26 NOV – 08 DIC";
+    $("#heroLabel").textContent="Importe provisional";
+    $("#cutNote").textContent="Incluye apartados pendientes de confirmar.";
+    $("#chargeTitle").textContent="Gastos y apartados";
+    $("#chargeSubtitle").textContent="Parte de Mimi";
+    $("#discountTitle").textContent="Descuento por";
+    $("#discountSubtitle").textContent="Compras que pagó Mimi";
+    $("#adjustmentTitle").textContent="Ajuste Lista 5";
+    $("#adjustmentSubtitle").textContent="Ver desglose";
+    return renderHistoricalSummary();
+  }
+  const summary=state.data.summary,close=cycle.closing;
+  $("#cutLabel").textContent="LISTA 7 · "+cycle.period.label;
+  $("#heroLabel").textContent="Fijos previstos de Mimi";
+  $("#amountNow").textContent=euros(cycle.fixedTotal);
+  $("#amountLater").textContent=euros(summary.previousListsPending);
+  $("#currentPieces").innerHTML=
+    '<div class="split-line"><span>Compras nuevas por conciliar</span><strong>'+cycle.rows.length+' movimientos</strong></div>'+
+    '<div class="split-line"><span>Saldo a favor de Mimi</span><strong>'+euros(close.credit)+'</strong></div>';
+  $("#cutNote").textContent="Todavía no es un cobro. Ajustaremos las compras antes del siguiente corte.";
+  $("#chargeAmount").textContent=euros(cycle.fixedTotal);
+  $("#chargeRows").innerHTML=cycle.fixed.map(r=>summaryLine({name:r.name,amount:r.impact,provisional:true})).join("")+
+    '<p class="tiny-text">Son apartados previstos, no pagos realizados. Visa es la última parte del plan anterior, no una liquidación de toda la tarjeta.</p>';
+  $("#discountAmount").textContent=String(cycle.rows.length);
+  $("#discountRows").innerHTML=cycle.rows.map(r=>itemHtml(r)).join("")+
+    '<p class="tiny-text">Aún no se suman ni se descuentan estas compras. Reparto y posibles duplicados se verifican antes del cierre.</p>'+
+    '<button type="button" class="small-button" data-open-list="7">Abrir Lista 7</button>';
+  $("#adjustmentAmount").textContent="Cubierto";
+  $("#adjustmentPreview").innerHTML=
+    '<div class="audit-math-rows">'+summaryLine({name:"Lista 6",amount:close.list6Total})+
+    summaryLine({name:"Ajuste Lista 5",amount:close.list5Adjustment})+
+    summaryLine({name:"Total del corte",amount:close.previousTotal})+
+    summaryLine({name:"Zelle recibido · "+close.date,amount:close.payment},"minus")+
+    summaryLine({name:"Crédito a favor de Mimi",amount:close.credit})+'</div>'+
+    '<p class="note">Aspiradora: '+euros(close.vacuumPayment)+' recibidos por separado. No se abona otra vez a la Lista 7; falta vincular el recibo exacto.</p>'+
+    '<p class="tiny-text">El cierre se refiere a lo que debía aportar Mimi. Renta y AT&T tienen pagos registrados; Visa aún requiere conciliarse.</p>'+
+    '<div class="list-btn"><button type="button" class="small-button" data-open-list="6">Ver Lista 6</button>'+
+    '<button type="button" class="small-button" data-open-list="5">Ver ajuste de Lista 5</button></div>';
+}
+function renderHistoricalSummary(){
   const cut=state.data.currentCut,summary=state.data.summary||{};
   const list5=getList(5),list6=getList(6);
   $("#amountNow").textContent=euros(currentAmount());
@@ -275,6 +337,7 @@ function renderSummary(){
     '<button type="button" class="small-button" data-open-list="5">Ver las 41 compras del ajuste</button>'
   ):'<p class="empty">No se encontró el desglose.</p>';
 }
+
 function selectedRowsFor(list){
   return originalRows(list).filter(selected);
 }
@@ -282,29 +345,31 @@ function renderOneList(list){
   const n=listNum(list),audit=list.adjustmentAudit;
   const shown=selectedRowsFor(list),filtered=state.search||state.payer!=="all"||state.kind!=="all"||state.category!=="all";
   if(filtered&&!shown.length&&!(n===5&&audit?.rows.some(selected)))return "";
-  const baseState=n===6?"Corte provisional":n===5?"Original cubierto · ajuste pendiente":"Archivo histórico";
-  const amount=n===5&&typeof list.approvedAdjustment==="number"?list.approvedAdjustment:list.total;
-  const amountLabel=n===5?"Solo ajuste pendiente":n===6?"Lista provisional":"Importe registrado";
+  const closed=list.currentOutstanding===0;
+  const baseState=n===7?"Abierta · preparando corte":n===6?(closed?"Cubierta por Mimi":"Corte provisional"):n===5?(closed?"Original y ajuste cubiertos":"Original cubierto · ajuste pendiente"):"Archivo histórico";
+  const amount=n===5&&typeof list.approvedAdjustment==="number"&&!closed?list.approvedAdjustment:list.total;
+  const amountLabel=n===7?"Fijos previstos":n===5?(closed?"Total corregido · cubierto":"Solo ajuste pendiente"):n===6?(closed?"Importe cubierto":"Lista provisional"):"Importe registrado";
   const opened=state.openedList===n;
   let body="";
   if(n===5&&audit){
     body='<p>Importe original '+euros(list.originalCoveredTotal)+
       ' (ya cubierto) + ajuste '+euros(list.approvedAdjustment)+
-      ' = total corregido '+euros(list.total)+'. <strong>Solo se paga el ajuste.</strong></p>'+
+      ' = total corregido '+euros(list.total)+'. <strong>'+(closed?'Ajuste cubierto, no se vuelve a cobrar.':'Solo se paga el ajuste.')+'</strong></p>'+
       '<div class="section-mini"><strong>De dónde viene el ajuste</strong><span>'+euros(list.approvedAdjustment)+'</span></div>'+
       auditFullHtml()+
       '<div class="list-btn"><button type="button" class="small-button" data-copy-audit="yes">Copiar desglose de Lista 5</button></div>'+
       '<details class="group-fold"><summary><strong>Ver compras del importe original cubierto</strong><span>'+shown.length+' · Abrir</span></summary><div class="group-items">'+
       shown.map(row=>itemHtml(row)).join("")+'</div></details>';
   } else {
-    body=n===6?'<div class="note warning">En esta lista hay apartados por confirmar. Las compras de Visa ya incluidas en el pago no se suman por segunda vez.</div>':
+    body=n===7?'<div class="note warning">Solo los fijos están presupuestados. Las compras nuevas se revisarán antes del cierre.</div>':
+      n===6?(closed?'<div class="note">El aporte de Mimi quedó cubierto. El estado de sus pagos a la tarjeta se concilia por separado.</div>':'<div class="note warning">Hay apartados por confirmar. Las compras de Visa no se suman dos veces.</div>'):
       '<p>Listado histórico. El importe de arriba es el de su cierre original; no significa que deba pagarse de nuevo.</p>';
     const plus=shown.filter(r=>r.included!==false&&toCents(r.impact)>0);
     const minus=shown.filter(r=>r.included!==false&&toCents(r.impact)<0);
     const neutral=shown.filter(r=>r.included===false||toCents(r.impact)===0);
-    body+=groupedCategories(plus,"Gastos y apartados")+
+    body+=groupedCategories(plus,n===7?"Fijos previstos":"Gastos y apartados")+
       groupedCategories(minus,"Descuento por")+
-      groupedCategories(neutral,"Solo consulta · no se suma");
+      groupedCategories(neutral,n===7?"Compras por revisar · no sumadas":"Solo consulta · no se suma");
     if(!shown.length)body+='<p class="empty">No hay movimientos visibles con este filtro.</p>';
   }
   const period=list.period||CYCLES.find(c=>c.id===n)?.start||"";
@@ -353,7 +418,7 @@ function renderDay(){
   const minus=rows.filter(r=>r.included!==false&&toCents(r.impact)<0);
   const zero=rows.filter(r=>r.included===false||toCents(r.impact)===0);
   if(rows.some(pending))html+='<div class="note warning">Algunos importes son apartados previstos, no pagos confirmados.</div>';
-  if(plus.length)html+='<div class="day-sub">Gastos de este día</div>'+plus.map(r=>itemHtml(r)).join("");
+  if(plus.length)html+='<div class="day-sub">'+(plus.some(r=>r.planned)?"Apartados previstos":"Gastos de este día")+'</div>'+plus.map(r=>itemHtml(r)).join("");
   if(minus.length)html+='<div class="day-sub">Descuento por</div>'+minus.map(r=>itemHtml(r)).join("");
   if(zero.length)html+='<div class="day-sub">Solo consulta · sin efecto en el total</div>'+zero.map(r=>itemHtml(r)).join("");
   if(!rows.length)html+='<p class="empty">No hay movimientos registrados con esta fecha.</p>';
@@ -409,7 +474,7 @@ function moveMonth(change){
 function activate(data){
   if(!data||!Array.isArray(data.lists))throw Error("Archivo inválido");
   state.data=data;state.screen="summary";state.search="";state.payer="all";state.kind="all";state.category="all";state.openedList=0;
-  state.month="2026-12";state.day="2026-12-08";
+  state.month="2026-12";state.day=data.currentCycle?.period?.asOf||"2026-12-08";
   $("#gate").hidden=true;$("#app").hidden=false;
   $("#listSearch").value="";$("#whoPaid").value="all";$("#expenseType").value="all";renderPurchaseCategoryOptions();
   renderSummary();showScreen("summary");
@@ -444,7 +509,7 @@ $("#nav").addEventListener("click",event=>{
   const btn=event.target.closest("button[data-view]");if(btn)showScreen(btn.dataset.view);
 });
 $("#copySummary").addEventListener("click",e=>copyText(message(),e.currentTarget,"#summaryCopyStatus"));
-$("#openLists").addEventListener("click",()=>showScreen("lists",6));
+$("#openLists").addEventListener("click",()=>showScreen("lists",state.data?.currentCycle?7:6));
 $("#summaryView").addEventListener("click",e=>{
   const btn=e.target.closest("button[data-open-list]");
   if(btn)showScreen("lists",Number(btn.dataset.openList));
