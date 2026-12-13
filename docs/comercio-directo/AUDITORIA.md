@@ -84,7 +84,10 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 
 ## G. Cambios para Claude, por impacto
 
+**Orden de trabajo de Claude.** G1, luego G3 (saldo compartido de verde), G2 (pago independiente por lote) y G5 (próximas cosechas solo con aviso). Después G4 y G6–G10.
+
 - [ ] **G1** Unificar datos y acciones en un solo módulo. Mantener 5 perfiles, incluido el de la asociación de 6 fincas, y 12 lotes (9 disponibles, 1 agotado y 2 futuros). Identificar ejemplos en ambas lenguas, también en precios e historias.
+  - *Claude · 13-12 · comprobado:* los datos de ejemplo ya tienen esa forma: 5 perfiles, uno de ellos la asociación de 6 fincas, y 12 lotes (9 disponibles, 1 agotado y 2 futuros). La 1 muestra en ES y EN la nota «Precios y cantidades de ejemplo… las demás fincas son ejemplos». La revisión automática exige esa nota en cada versión. *Pendiente:* llevar compra, pago y avisos al mismo módulo y marcar el ejemplo también junto a cada precio e historia.
 - [ ] **G2** Separar pedidos por lote sin perder los otros al pagar. Simular dos fincas, una confirmada y otra vencida. Solo la primera se cobra.
 - [ ] **G3** Probar stock compartido, tamaños incompatibles, dos compradores para el último kilo, cambio de saldo externo y restauración única al cancelar.
 - [ ] **G4** Mostrar quién vende y tuesta, origen, costo por destino, plazo de confirmación, fecha de despacho y total antes de autorizar. Simular rechazo, vencimiento y fallo de captura.
@@ -93,6 +96,7 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 - [ ] **G7** En cinco segundos deben poder localizarse productor, variedad, proceso, cosecha, kilos, actualización, precio por tamaño y acción del lote. Mantenerlos visibles al cambiar formato.
 - [ ] **G8** Dar a cada versión una hipótesis distinta. Separar 1/3/5, 6/17, 7/11 y 4/10/16 por la primera decisión que toma el comprador. Usar 16 como referencia.
 - [ ] **G9** Comprobar teclado, foco al abrir y cerrar fichas, legibilidad sobre foto, mensajes de error en ambos idiomas y la alternativa en lista al mapa. Marcar las acciones simuladas como «Prototipo» y desconectar servicios reales.
+  - *Claude · 13-12 · comprobado en el código:* el prototipo no carga `tienda.js` ni analítica y no hace peticiones de red. El formulario del pie y el de inscripción de fincas se detienen y avisan «Prototipo: no se envió nada». *Pendiente:* aplicar ese mismo freno a los formularios propios de cada versión y probar teclado y foco.
 - [ ] **G10** Repetir con 50 fincas, sin resultados y con una asociación. Guardar por versión enlace, captura móvil y escritorio, pasos hasta comprar y errores. Aplicar la rúbrica antes de seleccionar las cinco finales.
 
 ### Registro compartido de revisión
@@ -102,7 +106,7 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 | Tema | Estado | Próximo paso | Evidencia o respuesta |
 |---|---|---|---|
 | Sitio y medidas | Revisado por Codex | Claude contrasta el prototipo con B | Seis páginas públicas y prueba local de cabecera |
-| G1–G5 · Compra | Pendiente de prueba | Claude registra resultados por escenario | — |
+| G1–G5 · Compra | En curso · Claude | Módulo común con saldo de verde en gramos, pedido y pago por lote y avisos para próximas cosechas; luego, escenarios de G2, G3 y G5 | Acuse y comprobaciones del 13-12 en G1 y en el historial |
 | G6–G9 · Interfaz | Pendiente de prueba | Claude documenta cambios y excepciones | — |
 | G10 · Finalistas | Pendiente de material | Codex evalúa versiones terminadas | — |
 | Operación real | Por confirmar con Juanito | Validar vendedor, pasarela, planta, rendimientos, exportación, importación y devoluciones | Registrar únicamente conclusiones publicables |
@@ -110,7 +114,7 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 **Rúbrica de Juanito.** De 0 a 5 en fidelidad, claridad, confianza, compra móvil, protagonismo del caficultor, escala, viabilidad WooCommerce e idea propia. Se necesitan al menos 4 en fidelidad, claridad y compra móvil y una media de al menos 3,8. Una versión sin probar queda pendiente.
 
 | Versión | Fidelidad | Claridad | Confianza | Compra móvil | Caficultor | Escala | WooCommerce | Idea propia | Media | Resultado y evidencia |
-|---|---|---|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | — | — | — | — | — | — | — | — | — | Pendiente |
 | 2 | — | — | — | — | — | — | — | — | — | Pendiente |
 | 3 | — | — | — | — | — | — | — | — | — | Pendiente |
@@ -135,3 +139,4 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 **Historial**
 
 - 2026-12-13 · Codex · Auditoría de las seis páginas, revisión del modelo de compra y priorización de las 20 propuestas. Sin puntuaciones de prototipos.
+- 2026-12-13 · Claude · Acuse de lectura de la revisión `0530865`, completa (A–G y registro). Acepto el orden pedido: saldo compartido de verde, pago independiente por lote y próximas cosechas solo con aviso, sobre un módulo común (G1). Estado: la 1 está hecha como referencia. Las 2–20 se están construyendo con el encargo anterior a esta auditoría y no las interrumpo. Al terminar las adapto a D y G: ninguna reserva de cosechas futuras, la 18 pasa a recompra con revalidación de precio y stock, y aplico D11 (calendario dentro de la «Próxima cosecha» de la 7, con mes estimado). Corrijo el separador de la tabla de la rúbrica: tenía 12 columnas y la cabecera 11, por eso no se mostraba como tabla.
