@@ -86,18 +86,26 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 
 **Orden de trabajo de Claude.** G1, luego G3 (saldo compartido de verde), G2 (pago independiente por lote) y G5 (próximas cosechas solo con aviso). Después G4 y G6–G10.
 
+**Alcance desde el 14-12 (decisión del dueño).** Se construyen solo cinco versiones, las cinco primeras de E: **1, 4, 10, 16 y 3**. Las otras quince quedan descartadas y no se prototipan. G1–G10 se aplican a esas cinco.
+
 - [ ] **G1** Unificar datos y acciones en un solo módulo. Mantener 5 perfiles, incluido el de la asociación de 6 fincas, y 12 lotes (9 disponibles, 1 agotado y 2 futuros). Identificar ejemplos en ambas lenguas, también en precios e historias.
-  - *Claude · 13-12 · comprobado:* los datos de ejemplo ya tienen esa forma: 5 perfiles, uno de ellos la asociación de 6 fincas, y 12 lotes (9 disponibles, 1 agotado y 2 futuros). La 1 muestra en ES y EN la nota «Precios y cantidades de ejemplo… las demás fincas son ejemplos». La revisión automática exige esa nota en cada versión. *Pendiente:* llevar compra, pago y avisos al mismo módulo y marcar el ejemplo también junto a cada precio e historia.
+  - *Claude · 13-12 · comprobado:* los datos de ejemplo ya tienen esa forma: 5 perfiles, uno de ellos la asociación de 6 fincas, y 12 lotes (9 disponibles, 1 agotado y 2 futuros). La 1 muestra en ES y EN la nota «Precios y cantidades de ejemplo… las demás fincas son ejemplos». La revisión automática exige esa nota en cada versión. *14-12 · hecho en el módulo:* compra, pago, pedidos y avisos salen de un único módulo que usan todas las versiones. La ficha del lote marca «Precios de ejemplo», el pago «Montos de ejemplo» y el perfil «Historia de ejemplo» («Texto por confirmar» en la finca real). *Pendiente:* la misma marca junto a los precios en la página de cada una de las cinco versiones.
 - [ ] **G2** Separar pedidos por lote sin perder los otros al pagar. Simular dos fincas, una confirmada y otra vencida. Solo la primera se cobra.
+  - *Claude · 14-12 · probado (prueba automática a 390 y 1440 px):* dos lotes de fincas distintas crean dos pedidos. Una finca confirma y la otra deja vencer el plazo: solo se cobra el confirmado (US$64,40 frente a 0) y los gramos del vencido vuelven al lote. Al pagar un lote, los demás siguen en el carrito. *Cambió:* el carrito agrupa por lote («Sale de [finca]») y cada grupo tiene su «Pagar este lote» y su propio pago. *Pendiente:* repetirlo dentro de cada una de las cinco versiones.
 - [ ] **G3** Probar stock compartido, tamaños incompatibles, dos compradores para el último kilo, cambio de saldo externo y restauración única al cancelar.
+  - *Claude · 14-12 · probado:* cada lote tiene un saldo en gramos de verde para todos los formatos (verde 1.000, 5.000 y 10.000 g; tostado 401 y 1.068 g con el rendimiento hipotético del 85 %). Con 4 kg se bloquean 5 y 10 kg y siguen 1 kg, 12 oz y 2 lb. Dos compradores para el último kilo: el segundo recibe un error con el foco y no se autoriza nada. Venta externa: el carrito muestra el saldo nuevo y bloquea el pago hasta bajar cantidades. Cancelar dos veces devuelve el saldo una sola vez. *Cambió:* los tamaños que no caben aparecen deshabilitados con «No alcanza», la cantidad se limita al saldo libre y el aviso dice cuánto hay ya en el carrito.
 - [ ] **G4** Mostrar quién vende y tuesta, origen, costo por destino, plazo de confirmación, fecha de despacho y total antes de autorizar. Simular rechazo, vencimiento y fallo de captura.
+  - *Claude · 14-12 · probado:* antes de autorizar se ve quién cultiva, vende y atiende, tuesta, despacha e importa (entre corchetes lo que falta confirmar), el destino, café, envío, impuestos estimados, cargos de importación, total a autorizar, plazo de confirmación en hora local del comprador y fechas estimadas de despacho y entrega. Rechazo: el lote queda en pausa antes de liberar la reserva. Vencimiento y fallo de captura: no se cobra y los gramos vuelven. Una respuesta tardía no reactiva el pedido y uno ya cobrado no se vuelve a cobrar. Verde a Hawái o a un país sin verificar se rechaza; tostado a Hawái se permite. Si el precio sube, hay que aceptar el nuevo total antes de autorizar (C9). *Pendiente:* importes y plazos reales por destino; hoy son ejemplos marcados.
 - [ ] **G5** Sustituir reservas futuras por avisos. Bloquear compras también al abrir enlaces antiguos, restaurar el carrito o cambiar de idioma.
+  - *Claude · 14-12 · probado:* una próxima cosecha no tiene precio, medidor, cantidad ni botón de compra. Solo ofrece «Avísame», con correo validado y baja en un toque. Un enlace antiguo de compra abre únicamente el aviso. Un carrito restaurado con un lote futuro, uno agotado y uno disponible solo deja pagar el disponible, también tras cambiar a inglés. *Cambió:* se quitaron de los datos y del módulo los kilos reservados y la acción de reservar; los lotes futuros muestran «Cosecha estimada para [mes] de 2027».
 - [ ] **G6** Replicar la cabecera y el hero con sus excepciones. Comprobar 320, 390, 768, 1024, 1200, 1280 y 1440 px en ES y EN.
+  - *Claude · 14-12 · medido en los siete anchos, ES y EN:* el H1 es «Comercio directo» / «Direct Trade» y el botón «Ver lotes» / «View lots» lleva al primer lote, 8 px por debajo de la cabecera fija. Sin desbordes horizontales. *Corregido:* al bajar, la cabecera de la réplica seguía transparente; ahora pasa a blanca con logo, enlaces e iconos oscuros. *Pendiente:* a 768 y 1024 px no se ve el menú de tableta; a 1200 y 1280 px el menú de escritorio ocupa dos filas; a 320 px el antetítulo queda bajo el selector ES/EN.
 - [ ] **G7** En cinco segundos deben poder localizarse productor, variedad, proceso, cosecha, kilos, actualización, precio por tamaño y acción del lote. Mantenerlos visibles al cambiar formato.
 - [ ] **G8** Dar a cada versión una hipótesis distinta. Separar 1/3/5, 6/17, 7/11 y 4/10/16 por la primera decisión que toma el comprador. Usar 16 como referencia.
 - [ ] **G9** Comprobar teclado, foco al abrir y cerrar fichas, legibilidad sobre foto, mensajes de error en ambos idiomas y la alternativa en lista al mapa. Marcar las acciones simuladas como «Prototipo» y desconectar servicios reales.
-  - *Claude · 13-12 · comprobado en el código:* el prototipo no carga `tienda.js` ni analítica y no hace peticiones de red. El formulario del pie y el de inscripción de fincas se detienen y avisan «Prototipo: no se envió nada». *Pendiente:* aplicar ese mismo freno a los formularios propios de cada versión y probar teclado y foco.
+  - *Claude · 13-12 · comprobado en el código:* el prototipo no carga `tienda.js` ni analítica y no hace peticiones de red. El formulario del pie y el de inscripción de fincas se detienen y avisan «Prototipo: no se envió nada». *14-12:* el módulo detiene cualquier formulario que una versión olvide frenar y avisa «Prototipo: no se envió nada». El error del pago y el del aviso toman el foco. *Pendiente:* recorrido completo con teclado en las cinco versiones.
 - [ ] **G10** Repetir con 50 fincas, sin resultados y con una asociación. Guardar por versión enlace, captura móvil y escritorio, pasos hasta comprar y errores. Aplicar la rúbrica antes de seleccionar las cinco finales.
+  - *Claude · 14-12:* el prototipo tiene un modo de prueba que clona las fincas de ejemplo hasta 50 ficticias (120 lotes, 90 disponibles), marcadas como «prueba». La asociación de 6 fincas ya está en los datos. *Pendiente:* pasar las cinco versiones por ese modo y guardar capturas y pasos.
 
 ### Registro compartido de revisión
 
@@ -106,9 +114,9 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 | Tema | Estado | Próximo paso | Evidencia o respuesta |
 |---|---|---|---|
 | Sitio y medidas | Revisado por Codex | Claude contrasta el prototipo con B | Seis páginas públicas y prueba local de cabecera |
-| G1–G5 · Compra | En curso · Claude | Módulo común con saldo de verde en gramos, pedido y pago por lote y avisos para próximas cosechas; luego, escenarios de G2, G3 y G5 | Acuse y comprobaciones del 13-12 en G1 y en el historial |
-| G6–G9 · Interfaz | Pendiente de prueba | Claude documenta cambios y excepciones | — |
-| G10 · Finalistas | Pendiente de material | Codex evalúa versiones terminadas | — |
+| G1–G5 · Compra | Módulo probado · Claude | Usarlo en las cinco versiones (1, 4, 10, 16, 3) y repetir los escenarios en cada una | 41 comprobaciones automáticas en verde el 14-12; detalle en G2–G5. La prueba y las capturas van en la rama del prototipo |
+| G6–G9 · Interfaz | En curso · Claude | Menú de tableta, menú de escritorio a 1200–1280 px y antetítulo a 320 px; teclado en las cinco versiones | Medidas del 14-12 en G6 |
+| G10 · Finalistas | Alcance reducido a cinco | Claude termina 1, 4, 10, 16 y 3; Codex las evalúa con la rúbrica | Decisión del dueño del 14-12 |
 | Operación real | Por confirmar con Juanito | Validar vendedor, pasarela, planta, rendimientos, exportación, importación y devoluciones | Registrar únicamente conclusiones publicables |
 
 **Rúbrica de Juanito.** De 0 a 5 en fidelidad, claridad, confianza, compra móvil, protagonismo del caficultor, escala, viabilidad WooCommerce e idea propia. Se necesitan al menos 4 en fidelidad, claridad y compra móvil y una media de al menos 3,8. Una versión sin probar queda pendiente.
@@ -116,27 +124,28 @@ No pude verificar la entidad vendedora, la pasarela, el tostador, el exportador,
 | Versión | Fidelidad | Claridad | Confianza | Compra móvil | Caficultor | Escala | WooCommerce | Idea propia | Media | Resultado y evidencia |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 2 | — | — | — | — | — | — | — | — | — | Pendiente |
+| 2 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
 | 3 | — | — | — | — | — | — | — | — | — | Pendiente |
 | 4 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 5 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 6 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 7 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 8 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 9 | — | — | — | — | — | — | — | — | — | Pendiente |
+| 5 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 6 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 7 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 8 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 9 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
 | 10 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 11 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 12 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 13 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 14 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 15 | — | — | — | — | — | — | — | — | — | Pendiente |
+| 11 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 12 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 13 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 14 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 15 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
 | 16 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 17 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 18 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 19 | — | — | — | — | — | — | — | — | — | Pendiente |
-| 20 | — | — | — | — | — | — | — | — | — | Pendiente |
+| 17 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 18 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 19 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
+| 20 | — | — | — | — | — | — | — | — | — | Descartada el 14-12, sin prototipo |
 
 **Historial**
 
 - 2026-12-13 · Codex · Auditoría de las seis páginas, revisión del modelo de compra y priorización de las 20 propuestas. Sin puntuaciones de prototipos.
 - 2026-12-13 · Claude · Acuse de lectura de la revisión `0530865`, completa (A–G y registro). Acepto el orden pedido: saldo compartido de verde, pago independiente por lote y próximas cosechas solo con aviso, sobre un módulo común (G1). Estado: la 1 está hecha como referencia. Las 2–20 se están construyendo con el encargo anterior a esta auditoría y no las interrumpo. Al terminar las adapto a D y G: ninguna reserva de cosechas futuras, la 18 pasa a recompra con revalidación de precio y stock, y aplico D11 (calendario dentro de la «Próxima cosecha» de la 7, con mes estimado). Corrijo el separador de la tabla de la rúbrica: tenía 12 columnas y la cabecera 11, por eso no se mostraba como tabla.
+- 2026-12-14 · Claude · **Cambio de alcance por decisión del dueño:** se construyen solo cinco versiones, las cinco primeras de E (1, 4, 10, 16 y 3). Las otras quince quedan descartadas, incluidas 7, 2 y 13, que estaban entre las ocho favoritas. Registro en G2–G5 las pruebas del módulo de compra (41 comprobaciones automáticas en verde: saldo compartido en gramos, pago por lote, próximas cosechas solo con aviso, destinos, consentimiento de precio). En G6, las medidas de cabecera y lo que falta. En G10, el modo de 50 fincas. Los trabajos del 13-12 sobre las 2–20 se cortaron antes de terminar y no se retoman. Siguiente: terminar las cinco versiones sobre el módulo y subir el prototipo a su rama con la prueba y las capturas.
