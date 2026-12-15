@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Corre todas las pruebas, una tras otra, contra el servidor local del prototipo.
+# uso: bash todas.sh          (resumen en salida/resumen.txt, registros en salida/registros/)
+#      DT_BASE=http://127.0.0.1:9000 bash todas.sh   si el servidor está en otra dirección
+cd "$(dirname "$0")"
+BASE="${DT_BASE:-http://127.0.0.1:8765}"
+FORMAS="v31 v32 v33 v34 v35"
+mkdir -p salida/registros; : > salida/resumen.txt
+corre() {
+  nombre="$1"; shift
+  "$@" > "salida/registros/$nombre.txt" 2>&1; codigo=$?
+  printf '%-18s salida=%s  %s\n' "$nombre" "$codigo" "$(grep -v '^\s*$' "salida/registros/$nombre.txt" | tail -1 | cut -c1-150)" | tee -a salida/resumen.txt
+}
+corre humo node humo.js 320,390,768,1024,1440 es,en
+for v in $FORMAS; do corre "compra-$v" node compra.js "$BASE" "$v"; done
+corre teclado node teclado.js
+corre cabecera-y-menus node cabecera-y-menus.js
+echo FIN | tee -a salida/resumen.txt
