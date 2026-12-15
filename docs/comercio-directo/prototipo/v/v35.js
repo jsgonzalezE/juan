@@ -22,7 +22,7 @@ DT.register({
 .V .x-card.is-on .x-csub{font-size:13.5px}
 .V .x-card.is-on .x-cq{display:block}
 .V .x-card:not(.is-on) .x-cfrom{display:none}
-.V .x-card:not(.is-on) .dt-nopic__t{font-size:9.5px;letter-spacing:.6px;padding:0 6px}
+.V .x-card:not(.is-on) .dt-nopic__t{font-size:11px;letter-spacing:.4px;padding:0 6px}
 .V .x-card:not(.is-on) .dt-nopic{padding-bottom:46%}
 .V .x-cflag{position:absolute;top:14px;left:14px}
 .V .x-under{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;margin-top:14px;min-height:44px}
@@ -56,7 +56,7 @@ DT.register({
   .V .x-cname,.V .x-card.is-on .x-cname{font-size:32px}
   .V .x-card .x-cq{display:block;font-size:14px}
   .V .x-card:not(.is-on) .x-cfrom{display:inline}
-  .V .x-card:not(.is-on) .dt-nopic__t{font-size:10.5px;letter-spacing:1px;padding:0 8px}
+  .V .x-card:not(.is-on) .dt-nopic__t{font-size:11px;letter-spacing:.8px;padding:0 8px}
   .V .x-card:not(.is-on) .dt-nopic{padding-bottom:30%}
   .V .x-hint{display:block}
   .V .x-prof{grid-template-columns:1fr;gap:26px}
