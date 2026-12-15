@@ -47,6 +47,12 @@ DT.register({
 .V .x-list .dt-noprod{margin-top:18px}
 .V .x-list .dt-prod--row .dt-prod__media{width:104px}
 .V .x-list .dt-prod--row{padding:12px 14px 12px 12px;gap:16px}
+/* more than seven portraits do not fit side by side on a computer: the row scrolls, with the arrows of the kit */
+@media (min-width:1024px){
+  .V .x-cards.is-many{height:auto;margin:22px -6px 0;padding:6px 6px 12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 6px;scrollbar-width:thin}
+  .V .x-cards.is-many .x-card{flex:none;width:164px;height:440px;scroll-snap-align:start}
+  .V .x-cards.is-many .x-card.is-on{width:500px}
+}
 @media (max-width:1023px){
   .V .x-cards{height:auto;gap:12px;margin:22px -16px 0;padding:6px 16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;scrollbar-width:none}
   .V .x-cards::-webkit-scrollbar{display:none}
@@ -105,7 +111,7 @@ DT.register({
     return `
     <section class="dt-sec x-pick" id="x-farms"><div class="dt-wrap--wide">
       ${I.head(this, T('Behind every coffee there is a family. Tap a portrait and see what they have today, with its price and kilos in plain view.', 'Detrás de cada café hay una familia. Toca un retrato y mira lo que tiene hoy, con su precio y sus kilos a la vista.'))}
-      <div class="x-cards" role="tablist" aria-label="${DT.esc(view === 'grower' ? T('Growers', 'Caficultores') : T('Farms', 'Fincas'))}">${I.order().map((x, i) => this.card(DT, x, view, x.id === sel, i < 6)).join('')}</div>
+      <div class="x-cards${I.order().length > 7 ? ' is-many' : ''}" role="tablist" aria-label="${DT.esc(view === 'grower' ? T('Growers', 'Caficultores') : T('Farms', 'Fincas'))}">${I.order().map((x, i) => this.card(DT, x, view, x.id === sel, i < 6)).join('')}</div>
       <div class="x-under">${DT.exTag(T('Example prices', 'Precios de ejemplo'))}<p class="dt-small x-hint">${DT.esc(T('Swipe, then tap a portrait.', 'Desliza y toca un retrato.'))}</p>${I.arrows(['portraits', 'Retratos'])}</div>
     </div></section>
     <section class="dt-sec x-shopsec" id="x-shop" role="tabpanel" aria-label="${DT.esc(I.face(g, view).name)}">${this.prof(DT, g, view)}</section>
