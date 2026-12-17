@@ -1,10 +1,10 @@
 // node cabecera-y-menus.js : header, site menus, search and footer of the prototype shell at the audit widths (G6), ES and EN.
-// The shell is the same for every version, so most checks run on v31; the hero checks run on the five forms.
+// The shell is the same for every version, so most checks run on v33; the hero checks run on both forms.
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const UA_PAD = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const VERS = ['v31', 'v32', 'v33', 'v34', 'v35'];
+const VERS = ['v33', 'v34'];
 const NAME = { es: 'Comercio directo', en: 'Direct Trade' };
 const NAV = { es: ['Café verde', 'Café tostado', 'Comercio directo', 'Escuela de Café', 'Accesorios', 'Noticias y eventos'], en: ['Green Coffee', 'Roasted Coffee', 'Direct Trade', 'The Academy', 'Accessories', 'News & Events'] };
 const LOTS = { es: 'Ver los lotes', en: 'See the lots' };
@@ -18,7 +18,7 @@ const open = async (b, w, lang, o = {}) => {
   const p = await ctx.newPage(); const errs = [];
   p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(`${m.type()}: ${m.text()}`); });
   p.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
-  await p.goto(`${BASE}#${o.ver || 'v31'}-${lang}`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}#${o.ver || 'v33'}-${lang}`, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts && document.fonts.ready);
   await p.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await p.waitForTimeout(250);
@@ -133,7 +133,7 @@ const state = (p) => p.evaluate(() => {
     // language inside the panel
     const other = lang === 'es' ? 'en' : 'es';
     await go('button.jcmt-toggle'); await go(`.jcmt-lang a[data-dt-lang="${other}"]`); await p.waitForTimeout(400); s = await tab(p);
-    check(`${T}: language switch keeps the panel open, in the other language`, s.open && s.dtLang === other && s.hash === `#v31-${other}` && JSON.stringify(s.rows) === JSON.stringify(NAV[other]) && s.shown.join() === NAME[other] && s.langs.find((x) => x.cur === 'true').t === other.toUpperCase(), s);
+    check(`${T}: language switch keeps the panel open, in the other language`, s.open && s.dtLang === other && s.hash === `#v33-${other}` && JSON.stringify(s.rows) === JSON.stringify(NAV[other]) && s.shown.join() === NAME[other] && s.langs.find((x) => x.cur === 'true').t === other.toUpperCase(), s);
     check(`${T}: focus stays in the panel after the switch`, s.activeIn, s.active);
     await go(`.jcmt-lang a[data-dt-lang="${lang}"]`); await p.waitForTimeout(400); s = await tab(p);
     check(`${T}: and back`, s.open && s.dtLang === lang && JSON.stringify(s.rows) === JSON.stringify(NAV[lang]), s);
@@ -219,7 +219,7 @@ const state = (p) => p.evaluate(() => {
     // language inside the menu
     const other = lang === 'es' ? 'en' : 'es';
     await tap(`${HT} .elementor-menu-toggle`); await tap(`.jmb-panel .jmb-idio a[data-dt-lang="${other}"]`); await p.waitForTimeout(400); s = await ph(p);
-    check(`${T}: language from the menu switches the page`, s.dtLang === other && s.hash === `#v31-${other}` && !s.menu && s.secs[2] === NAME[other], s);
+    check(`${T}: language from the menu switches the page`, s.dtLang === other && s.hash === `#v33-${other}` && !s.menu && s.secs[2] === NAME[other], s);
     await p.evaluate((l) => window.DT.setLang(l), lang); await p.waitForTimeout(400);
     // search
     await tap(`${HT} .jc-header-icons a[href="#"]`); await p.waitForTimeout(350); s = await ph(p);
@@ -260,7 +260,7 @@ const state = (p) => p.evaluate(() => {
     check(`${T}: language list opens inside the screen`, dd.box && dd.box.r <= dd.vw && dd.items.length === 2, dd);
     await p.click(`${HT} .jc-lang-dropdown a[data-dt-lang="${other}"]`); await p.waitForTimeout(450);
     let s = await state(p);
-    check(`${T}: switching language renames the links, still one row`, s.dtLang === other && JSON.stringify(s.navText) === JSON.stringify(NAV[other]) && s.navRows === 1 && !s.clash.length && s.docW <= s.vw && s.hash === `#v31-${other}`, s);
+    check(`${T}: switching language renames the links, still one row`, s.dtLang === other && JSON.stringify(s.navText) === JSON.stringify(NAV[other]) && s.navRows === 1 && !s.clash.length && s.docW <= s.vw && s.hash === `#v33-${other}`, s);
     check(`${T}: footer follows the language`, s.foot.includes(NAME[other]), s.foot.slice(0, 30));
     await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(1500);
     const sc = await p.evaluate(() => { const H = window.__H(); return { bg: getComputedStyle(H).backgroundColor, cls: H.className.includes('elementor-sticky--effects'), links: [...H.querySelectorAll('.elementor-nav-menu--main .elementor-item')].map((a) => getComputedStyle(a).color), lab: getComputedStyle(H.querySelector('.jc-lang-btn span')).color }; });

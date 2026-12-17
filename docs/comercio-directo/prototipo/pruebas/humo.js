@@ -1,9 +1,9 @@
-// node humo.js [widths=390,1440] [langs=es,en] : the path a buyer takes in each of the five forms.
+// node humo.js [widths=390,1440] [langs=es,en] : the path a buyer takes in each form (3 and 4).
 // Farms panel, Fincas/Caficultores switch, picking a farm, its lots as product cards, the product page, add to cart and back to the same place.
 // MOTION=1 runs it with normal motion instead of reduced motion.
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
-const FORMS = { v31: '.x-row .dt-tile', v32: '.x-row .dt-tile', v33: '.x-grid .dt-tile', v34: '.x-row .dt-tile', v35: '.x-cards .x-card' };
+const FORMS = { v33: '.x-grid .dt-tile', v34: '.x-row .dt-tile' };
 const WIDTHS = (process.argv[2] || '390,1440').split(',').map(Number);
 const LANGS = (process.argv[3] || 'es,en').split(',');
 (async () => {

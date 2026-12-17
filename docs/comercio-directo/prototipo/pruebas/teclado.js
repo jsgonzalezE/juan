@@ -1,9 +1,9 @@
-// node teclado.js [forms=v31,v32,v33,v34,v35] : the buyer's path with the keyboard only (audit G9).
+// node teclado.js [forms=v33,v34] : the buyer's path with the keyboard only (audit G9).
 // View switch, portraits, product card, product page options, the cart dialog (focus goes in, Tab stays in, Escape returns it),
 // the alert form of a coming harvest and the list of forms.
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
-const ALL = { v31: '.x-row .dt-tile', v32: '.x-row .dt-tile', v33: '.x-grid .dt-tile', v34: '.x-row .dt-tile', v35: '.x-cards .x-card' };
+const ALL = { v33: '.x-grid .dt-tile', v34: '.x-row .dt-tile' };
 const IDS = (process.argv[2] || Object.keys(ALL).join(',')).split(',');
 (async () => {
   const b = await chromium.launch(); let fails = 0, checks = 0; const out = [];

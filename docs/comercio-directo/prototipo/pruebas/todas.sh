@@ -4,7 +4,7 @@
 #      DT_BASE=http://127.0.0.1:9000 bash todas.sh   si el servidor está en otra dirección
 cd "$(dirname "$0")"
 BASE="${DT_BASE:-http://127.0.0.1:8765}"
-FORMAS="v31 v32 v33 v34 v35"
+FORMAS="v33 v34"
 mkdir -p salida/registros; : > salida/resumen.txt
 corre() {
   nombre="$1"; shift
@@ -14,5 +14,6 @@ corre() {
 corre humo node humo.js 320,390,768,1024,1440 es,en
 for v in $FORMAS; do corre "compra-$v" node compra.js "$BASE" "$v"; done
 corre teclado node teclado.js
+corre navegacion node navegacion.js 390,1440 5,50
 corre cabecera-y-menus node cabecera-y-menus.js
 echo FIN | tee -a salida/resumen.txt

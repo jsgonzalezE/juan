@@ -346,9 +346,8 @@ html.dt-shot body.dt-has-bar{padding-bottom:0}
 .dt-nopic--sm svg{width:62%}
 
 /* ---------- small shared pieces of the farm block ---------- */
-.dt-phead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
-.dt-phead__t{max-width:660px}
-.dt-phead__t .dt-title{margin:8px 0 10px}
+.dt-phead{max-width:680px}
+.dt-phead .dt-title{margin:8px 0 10px}
 .dt-gfacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;border-top:1px solid var(--line)}
 .dt-gfacts>div{padding:10px 0 9px;border-bottom:1px solid var(--line)}
 .dt-gfacts dt{font:500 11px/1.3 Oswald,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3)}
@@ -374,7 +373,60 @@ html.dt-shot body.dt-has-bar{padding-bottom:0}
 .dt-next__name{font:600 15px/1.3 Poppins,sans-serif;color:var(--ink)}
 .dt-next>.dt-ico{margin-left:8px;flex:none}
 @media (prefers-reduced-motion:no-preference){.dt-next>.dt-ico{transition:transform .2s}.dt-next:hover>.dt-ico{transform:translateX(3px)}}
-@media (max-width:767px){.dt-phead{grid-template-columns:1fr;gap:14px}.dt-nextrow{margin-top:26px}.dt-noprod{padding:20px 18px}}
+@media (max-width:767px){.dt-nextrow{margin-top:26px}.dt-noprod{padding:20px 18px}}
+
+/* ---------- finding a farm or a coffee: search, filters, results, "see more" (audit G10) ---------- */
+.dt-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.dt-find{margin-top:22px}
+.dt-tools{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.dt-find__q{position:relative;flex:1 1 300px;max-width:460px}
+.dt-find__q>.dt-ico{position:absolute;left:16px;top:50%;margin-top:-9px;color:var(--ink-3);pointer-events:none}
+.dtv .dt-find__in{display:block;width:100%;height:46px;padding:0 44px;font:400 14px/1.2 Poppins,sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line-2);border-radius:999px;outline:none;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;transition:border-color .2s}
+.dtv .dt-find__in::placeholder{color:var(--ink-3);opacity:1}
+.dtv .dt-find__in:focus{border-color:var(--ink)}
+.dtv .dt-find__in:focus-visible{outline:2px solid rgba(22,21,19,.55);outline-offset:2px}
+.dtv .dt-find__in::-webkit-search-cancel-button,.dtv .dt-find__in::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.dt-find__x{position:absolute;right:4px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.dt-find__x:hover{color:var(--ink);background:var(--paper)}
+.dt-find__x .dt-ico{width:16px;height:16px}
+.dt-find__btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px 0 14px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font:500 13px/1 Poppins,sans-serif;color:var(--ink);white-space:nowrap;transition:border-color .2s}
+.dt-find__btn:hover,.dt-find__btn[aria-expanded=true]{border-color:var(--ink)}
+.dt-find__bt{display:inline-flex;align-items:center;gap:8px}
+.dt-find__n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ink);color:#fff;font:600 11px/1 Poppins,sans-serif}
+.dt-find__n[hidden]{display:none}
+.dt-tools .dt-view{margin-left:auto}
+.dt-find__panel{display:flex;flex-wrap:wrap;gap:18px 44px;margin-top:12px;padding:18px 20px 20px;border-radius:16px;background:var(--paper)}
+.dt-find__panel[hidden]{display:none}
+.dt-find__g{border:0;margin:0;padding:0;min-width:0}
+.dt-find__g legend{padding:0;margin-bottom:10px;font:500 11px/1.3 Oswald,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-3)}
+.dt-find__opts{display:flex;flex-wrap:wrap;gap:8px}
+.dt-chipf{position:relative;display:inline-flex;align-items:center;height:38px;padding:0 15px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font:500 13px/1 Poppins,sans-serif;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.dt-chipf:hover{border-color:var(--ink)}
+.dt-chipf[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.dt-chipf::after,.dt-chipx::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.dt-find__sum{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.dt-find__sum.is-on{margin-top:14px}
+.dt-find__count{font:500 13px/1.4 Poppins,sans-serif;color:var(--ink)}
+.dt-find__count:empty{display:none}
+.dt-find__chips{display:contents}
+.dt-chipx{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 12px;border-radius:999px;background:var(--paper);font:500 12.5px/1 Poppins,sans-serif;color:var(--ink)}
+.dt-chipx .dt-ico{width:14px;height:14px}
+.dt-chipx:hover{background:var(--sand)}
+.dt-find__clear{font-size:12.5px;margin-left:4px}
+.dt-more{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:30px;text-align:center}
+.dt-cut{margin-top:8px}
+.dt-none{display:grid;justify-items:start;gap:10px;margin-top:24px;padding:28px 30px}
+@media (max-width:767px){
+  .dt-find{margin-top:16px}
+  .dt-find__q{flex:1 1 100%;max-width:none}
+  .dtv .dt-find__in{font-size:16px}
+  .dt-tools .dt-view{flex:1 1 0;margin-left:0}
+  .dt-tools .dt-view__l{display:none}
+  .dt-tools .dt-view>button{flex:1;padding:0 10px}
+  .dt-find__panel{flex-direction:column;gap:16px;padding:16px}
+  .dt-none{padding:22px 18px}
+}
+@media (max-width:379px){.dt-find__bl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 
 /* ---------- lots as shop products (the look of the shop's own product cards) ---------- */
 .dt-prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}
