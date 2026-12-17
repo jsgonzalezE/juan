@@ -1,0 +1,22 @@
+/* Cambios que el prototipo propone sobre el encabezado del sitio (auditoría, punto G6).
+   Todo lo que hay aquí es CSS para llevar al sitio real; el resto de css/site.css es copia del sitio.
+
+   1. Menú de tableta de 768 a 1279 px (antes de 768 a 1024).
+      Con el sexto enlace («Comercio directo») el menú horizontal ya no cabe en una fila por debajo
+      de 1280 px. El cambio es una línea de menu-tablet.css y está hecho en el bloque de ese plugin
+      dentro de css/site.css (lleva la marca PROTOTIPO).
+
+   2. Menú de escritorio en una sola fila desde 1280 px.
+      Entre 1280 y 1439 px los enlaces y el widget ceden margen poco a poco: a 1280 px el relleno
+      lateral de cada enlace es de 9 px y a 1440 px vuelve a los 14 px de hoy. */
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  .elementor-384 .elementor-element.elementor-element-8b3a646.elementor-element-8b3a646 .elementor-nav-menu--main .elementor-item {
+    padding-left: clamp(9px, calc(9px + (100vw - 1280px) * 0.03125), 14px) !important;
+    padding-right: clamp(9px, calc(9px + (100vw - 1280px) * 0.03125), 14px) !important;
+  }
+  .elementor-384 .elementor-element.elementor-element-8b3a646.elementor-element-8b3a646 {
+    margin-left: clamp(8px, calc(8px + (100vw - 1280px) * 0.11875), 27px);
+    margin-right: clamp(8px, calc(8px + (100vw - 1280px) * 0.11875), 27px);
+  }
+  .elementor-384 .elementor-element.elementor-element-8b3a646 .elementor-nav-menu--main .elementor-nav-menu { flex-wrap: nowrap; }
+}
