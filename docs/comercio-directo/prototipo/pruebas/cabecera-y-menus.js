@@ -1,10 +1,10 @@
 // node cabecera-y-menus.js : header, site menus, search and footer of the prototype shell at the audit widths (G6), ES and EN.
-// The shell is the same for every version, so most checks run on v33; the hero checks run on both forms.
+// The shell is the same for every version, so most checks run on v34 (form 4); the hero checks run on every form in js/manifest.js.
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const UA_PAD = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const VERS = ['v33', 'v34'];
+const VERS = require('./forma4').forms();
 const NAME = { es: 'Comercio directo', en: 'Direct Trade' };
 const NAV = { es: ['Café verde', 'Café tostado', 'Comercio directo', 'Escuela de Café', 'Accesorios', 'Noticias y eventos'], en: ['Green Coffee', 'Roasted Coffee', 'Direct Trade', 'The Academy', 'Accessories', 'News & Events'] };
 const LOTS = { es: 'Ver los lotes', en: 'See the lots' };
@@ -18,7 +18,7 @@ const open = async (b, w, lang, o = {}) => {
   const p = await ctx.newPage(); const errs = [];
   p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(`${m.type()}: ${m.text()}`); });
   p.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
-  await p.goto(`${BASE}#${o.ver || 'v33'}-${lang}`, { waitUntil: 'networkidle' });
+  await p.goto(`${BASE}#${o.ver || 'v34'}-${lang}`, { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts && document.fonts.ready);
   await p.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await p.waitForTimeout(250);
@@ -117,12 +117,12 @@ const state = (p) => p.evaluate(() => {
     // «See the lots» closes and goes to the first lot
     await go('button.jcmt-toggle'); await go('.jcmt-pan.on .jcmt-subs a:first-of-type'); await p.waitForTimeout(500); s = await tab(p);
     const top = await p.evaluate(() => ({ top: window.__firstCardTop(), focus: document.activeElement && document.activeElement.hasAttribute('data-lotcard') }));
-    check(`${T}: «${LOTS[lang]}» closes the menu and shows the first lot under the header`, !s.open && !s.locked && top.top !== null && top.top >= 80 && top.top <= 140 && top.focus, [s.open, top]);
+    check(`${T}: «${LOTS[lang]}» closes the menu and shows the first lot under the header`, !s.open && !s.locked && top.top !== null && top.top >= 80 && top.top <= 160 && top.focus, [s.open, top]);
     await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(250);
     // the photo card does the same
     await go('button.jcmt-toggle'); await go('.jcmt-pan.on .jcmt-card'); await p.waitForTimeout(500); s = await tab(p);
     const top2 = await p.evaluate(() => window.__firstCardTop());
-    check(`${T}: the photo card closes the menu and shows the first lot`, !s.open && top2 >= 80 && top2 <= 140, [s.open, top2]);
+    check(`${T}: the photo card closes the menu and shows the first lot`, !s.open && top2 >= 80 && top2 <= 160, [s.open, top2]);
     await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(250);
     // the grower link closes the menu and opens the form; the button steps aside
     await go('button.jcmt-toggle'); await go('.jcmt-pan.on .jcmt-subs a[data-dt-join]'); s = await tab(p);
@@ -133,7 +133,7 @@ const state = (p) => p.evaluate(() => {
     // language inside the panel
     const other = lang === 'es' ? 'en' : 'es';
     await go('button.jcmt-toggle'); await go(`.jcmt-lang a[data-dt-lang="${other}"]`); await p.waitForTimeout(400); s = await tab(p);
-    check(`${T}: language switch keeps the panel open, in the other language`, s.open && s.dtLang === other && s.hash === `#v33-${other}` && JSON.stringify(s.rows) === JSON.stringify(NAV[other]) && s.shown.join() === NAME[other] && s.langs.find((x) => x.cur === 'true').t === other.toUpperCase(), s);
+    check(`${T}: language switch keeps the panel open, in the other language`, s.open && s.dtLang === other && s.hash === `#v34-${other}` && JSON.stringify(s.rows) === JSON.stringify(NAV[other]) && s.shown.join() === NAME[other] && s.langs.find((x) => x.cur === 'true').t === other.toUpperCase(), s);
     check(`${T}: focus stays in the panel after the switch`, s.activeIn, s.active);
     await go(`.jcmt-lang a[data-dt-lang="${lang}"]`); await p.waitForTimeout(400); s = await tab(p);
     check(`${T}: and back`, s.open && s.dtLang === lang && JSON.stringify(s.rows) === JSON.stringify(NAV[lang]), s);
@@ -205,7 +205,7 @@ const state = (p) => p.evaluate(() => {
     check(`${T}: the section opens with its card and the grower link`, s.on.join() === NAME[lang] && inside && inside.card && inside.cardText.includes(LOTS[lang]) && inside.img > 300 && inside.links.length === 1 && inside.links[0].t === GROW[lang] && inside.links[0].join && inside.links[0].box && inside.links[0].box.h >= 40 /* same row as the site's other sub-links (41 px) */, inside);
     await p.evaluate(() => document.querySelector('.jmb-panel .jmb-sec.jmb-on .jmb-card').scrollIntoView({ block: 'center' })); await tap('.jmb-panel .jmb-sec.jmb-on .jmb-card'); await p.waitForTimeout(600); s = await ph(p);
     const top = await p.evaluate(() => window.__firstCardTop());
-    check(`${T}: the card closes the menu and shows the first lot under the header`, !s.menu && top !== null && top >= 88 && top <= 150, [s.menu, top]);
+    check(`${T}: the card closes the menu and shows the first lot under the header`, !s.menu && top !== null && top >= 88 && top <= 160, [s.menu, top]);
     await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
     // grower link
     await tap(`${HT} .elementor-menu-toggle`); await p.evaluate((name) => { const b = [...document.querySelectorAll('.jmb-panel .jmb-sec > button')].find((x) => x.textContent.trim() === name); b.scrollIntoView({ block: 'center' }); b.setAttribute('data-t', '1'); }, NAME[lang]);
@@ -219,7 +219,7 @@ const state = (p) => p.evaluate(() => {
     // language inside the menu
     const other = lang === 'es' ? 'en' : 'es';
     await tap(`${HT} .elementor-menu-toggle`); await tap(`.jmb-panel .jmb-idio a[data-dt-lang="${other}"]`); await p.waitForTimeout(400); s = await ph(p);
-    check(`${T}: language from the menu switches the page`, s.dtLang === other && s.hash === `#v33-${other}` && !s.menu && s.secs[2] === NAME[other], s);
+    check(`${T}: language from the menu switches the page`, s.dtLang === other && s.hash === `#v34-${other}` && !s.menu && s.secs[2] === NAME[other], s);
     await p.evaluate((l) => window.DT.setLang(l), lang); await p.waitForTimeout(400);
     // search
     await tap(`${HT} .jc-header-icons a[href="#"]`); await p.waitForTimeout(350); s = await ph(p);
@@ -232,7 +232,7 @@ const state = (p) => p.evaluate(() => {
     await p.evaluate((name) => { const a = [...document.querySelectorAll('.jmb-buscar .jmb-resu a')].find((x) => x.textContent.trim().startsWith(name)); a.setAttribute('data-t', '1'); }, NAME[lang]);
     await tap('.jmb-buscar .jmb-resu a[data-t]'); await p.waitForTimeout(600); s = await ph(p);
     const top3 = await p.evaluate(() => window.__firstCardTop());
-    check(`${T}: the search result closes the search and shows the first lot`, !s.search && top3 >= 88 && top3 <= 150, [s.search, top3]);
+    check(`${T}: the search result closes the search and shows the first lot`, !s.search && top3 >= 88 && top3 <= 160, [s.search, top3]);
     await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
     await tap(`${HT} .jc-header-icons a[href="#"]`); await p.fill('.jmb-buscar input', lang === 'es' ? 'vender' : 'sell'); await p.waitForTimeout(250); await tap('.jmb-buscar .jmb-resu a[data-dt-join]'); s = await ph(p);
     check(`${T}: the grower result closes the search and opens the form`, !s.search && s.layer, [s.search, s.layer]);
@@ -260,7 +260,7 @@ const state = (p) => p.evaluate(() => {
     check(`${T}: language list opens inside the screen`, dd.box && dd.box.r <= dd.vw && dd.items.length === 2, dd);
     await p.click(`${HT} .jc-lang-dropdown a[data-dt-lang="${other}"]`); await p.waitForTimeout(450);
     let s = await state(p);
-    check(`${T}: switching language renames the links, still one row`, s.dtLang === other && JSON.stringify(s.navText) === JSON.stringify(NAV[other]) && s.navRows === 1 && !s.clash.length && s.docW <= s.vw && s.hash === `#v33-${other}`, s);
+    check(`${T}: switching language renames the links, still one row`, s.dtLang === other && JSON.stringify(s.navText) === JSON.stringify(NAV[other]) && s.navRows === 1 && !s.clash.length && s.docW <= s.vw && s.hash === `#v34-${other}`, s);
     check(`${T}: footer follows the language`, s.foot.includes(NAME[other]), s.foot.slice(0, 30));
     await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(1500);
     const sc = await p.evaluate(() => { const H = window.__H(); return { bg: getComputedStyle(H).backgroundColor, cls: H.className.includes('elementor-sticky--effects'), links: [...H.querySelectorAll('.elementor-nav-menu--main .elementor-item')].map((a) => getComputedStyle(a).color), lab: getComputedStyle(H.querySelector('.jc-lang-btn span')).color }; });
@@ -270,7 +270,7 @@ const state = (p) => p.evaluate(() => {
     await ctx.close();
   }
 
-  /* ---------- 5. hero on the five versions, narrow phones ---------- */
+  /* ---------- 5. hero on every form, narrow phones to computers ---------- */
   for (const ver of VERS) for (const lang of ['es', 'en']) for (const w of [320, 360, 390, 768, 1440]) {
     const { ctx, p } = await open(b, w, lang, { ver }); await p.evaluate(HELP); const T = `hero ${ver} ${lang} ${w}`;
     const r = await p.evaluate(() => {
@@ -290,8 +290,10 @@ const state = (p) => p.evaluate(() => {
     if (w <= 360) check(`${T}: pretitle below the header band`, r.pt.t >= r.header.b, [r.pt, r.header]);
     check(`${T}: «View lots» button is 38 px or taller and inside the screen`, r.btn && r.btn.h >= 38 && r.btn.r <= r.vw, r.btn);
     await p.click('.dt-hero a[href="#dt-lots"]'); await p.waitForTimeout(1200); /* the page scrolls smoothly: wait for it to stop */
-    const top = await p.evaluate(() => ({ top: window.__firstCardTop(), focus: document.activeElement && document.activeElement.hasAttribute('data-lotcard') }));
-    check(`${T}: «View lots» shows the first lot under the header`, top.top !== null && top.top >= (w < 768 ? 88 : 80) && top.top <= 150 && top.focus, top);
+    /* form 4 brings the first lot right under the header and its strip of farms; some versions for computers bring its farm to the top instead,
+       with the lot below it: either way the first lot must be in view, not under the header or a sticky bar, and focused */
+    const top = await p.evaluate(() => { const c = document.querySelector('#dt-main [data-lotcard]'); const r = c.getBoundingClientRect(); const x = r.left + Math.min(r.width / 2, 40); const y = r.top + 12; const hit = document.elementFromPoint(x, y); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, seen: !!hit && (c === hit || c.contains(hit)), focus: document.activeElement && document.activeElement.hasAttribute('data-lotcard') }; });
+    check(`${T}: «View lots» shows the first lot under the header`, top.top >= (w < 768 ? 88 : 80) && (ver === 'v34' || w < 768 ? top.top <= 160 : top.top <= top.vh * 0.7) && top.seen && top.focus, top);
     await ctx.close();
   }
 

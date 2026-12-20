@@ -1,0 +1,44 @@
+// Helpers shared by the tests. Every form on the page is form 4 or one of its versions for computers.
+// On phones they all look the same; on computers each one moves the farm navigation somewhere else
+// (portrait row, side list, map, tabs, dots…). So the tests do not look for one fixed selector: they use
+// the buttons [data-i-farm] that sit outside the farm blocks, and the blocks article[data-x-block]#x-f-<id>.
+// DT_FORMS=v34,v41 limits the run to some forms; by default every form in js/manifest.js is tested.
+const fs = require('fs'); const path = require('path');
+
+exports.forms = () => {
+  if (process.env.DT_FORMS) return process.env.DT_FORMS.split(',').filter(Boolean);
+  const m = fs.readFileSync(path.join(__dirname, '..', 'js', 'manifest.js'), 'utf8');
+  return [...m.matchAll(/"id":\s*"(v\d+)"/g)].map((x) => x[1]);
+};
+
+/* the farms the navigation reaches, in page order (hidden ones too, such as a strip that is not shown yet) */
+exports.navIds = (p) => p.evaluate(() => [...new Set([...document.querySelectorAll('#dt-main [data-i-farm]')]
+  .filter((el) => !el.closest('[data-x-block]')).map((el) => el.getAttribute('data-i-farm')))]);
+
+/* the farm blocks on the page, in order */
+exports.blocks = (p) => p.$$eval('#dt-main [data-x-block]', (x) => x.map((e) => e.getAttribute('data-x-block')));
+
+/* marks with data-t-nav one visible navigation button for a farm (one in the window if there is one) */
+exports.markNav = (p, id) => p.evaluate((id) => {
+  document.querySelectorAll('[data-t-nav]').forEach((e) => e.removeAttribute('data-t-nav'));
+  const vis = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0; };
+  const inView = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+  const c = [...document.querySelectorAll(`#dt-main [data-i-farm="${CSS.escape(id)}"]`)].filter((el) => !el.closest('[data-x-block]') && vis(el));
+  const el = c.find(inView) || c[0];
+  if (!el) return false; el.setAttribute('data-t-nav', '1'); return true;
+}, id);
+
+/* farms whose navigation button is visible in the window right now */
+exports.navInView = (p) => p.evaluate(() => {
+  const vis = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0' && r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
+  return [...new Set([...document.querySelectorAll('#dt-main [data-i-farm]')].filter((el) => !el.closest('[data-x-block]') && vis(el)).map((el) => el.getAttribute('data-i-farm')))];
+});
+
+/* whether an element is shown (not display:none, not zero size) */
+exports.shown = (p, sel) => p.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 1 && r.height > 1; }, sel);
+
+/* whether an element is shown and inside the window */
+exports.inView = (p, sel) => p.evaluate((s) => [...document.querySelectorAll(s)].some((el) => { const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0' && r.width > 1 && r.height > 1 && r.top >= 0 && r.bottom <= innerHeight; }), sel);
+
+/* top of a farm block in the window */
+exports.top = (p, id) => p.evaluate((id) => { const el = document.getElementById('x-f-' + id); return el ? Math.round(el.getBoundingClientRect().top) : null; }, id);

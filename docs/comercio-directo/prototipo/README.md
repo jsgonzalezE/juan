@@ -2,10 +2,9 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-Quedan **dos formas de presentar la misma idea**, las dos que se eligieron de las cinco anteriores (la 3 y la 4). La idea parte de la versión «Retratos de finca»:
+Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. En el celular las once se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. La idea parte de la versión «Retratos de finca»:
 
-- Un panel de retratos con un interruptor **Fincas / Caficultores**.
-- Al tocar un retrato se abre el bloque grande de esa finca con los lotes que tiene hoy.
+- Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
 - Cada lote abre su **página de producto** con el formato `pdp` del sitio: descripción, notas de taza, información y compra.
 - Arriba hay un **buscador** («geisha», «lavado», «Acevedo», el nombre de una finca o de un caficultor) y **filtros** por municipio, proceso y variedad. Cuando hay muchas fincas se muestran por tandas, con un botón «Ver N fincas más».
@@ -23,16 +22,25 @@ Luego abre `http://127.0.0.1:8765/`. No necesita instalar nada.
 
 Abajo hay una barra para pasar de forma y cambiar ES/EN. El botón ☰ abre la lista de formas (con una estrella para marcar favoritas) y la pestaña **Pruebas**, con los casos de compra de la auditoría a un toque: quedan 4 kg, dos compradores y un último kilo, la finca vendió por fuera, cancelar dos veces, enlace antiguo a una próxima cosecha… El escenario 8 carga **50 fincas de prueba** para ver cómo se navega cuando hay muchas.
 
-## Las dos formas
+## La forma 4 y sus diez versiones para computadora
 
-| N.º | Dirección | Nombre | Cómo se ve |
+| N.º | Dirección | Nombre | Cómo se ve en la computadora |
 |---|---|---|---|
-| 3 | `#v33-es` | Se abre en su sitio | Los retratos forman una cuadrícula; la finca que tocas se despliega ahí mismo, debajo de su fila. Arriba del bloque dice «Finca 2 de 5» y tiene flechas para pasar a la finca anterior o a la siguiente; al final, un botón grande «Siguiente finca». |
-| 4 | `#v34-es` | Todas a la vista | Todas las fincas, una debajo de otra, cada una con sus cafés. Los retratos de arriba son el índice. Al bajar aparece una tira fija con las fincas (marca la que estás leyendo) y una lupa que lleva al buscador. |
+| 4 | `#v34-es` | Todas a la vista | Los retratos de arriba son el índice y debajo van todas las fincas, una tras otra, con sus cafés. Al bajar aparece una tira fija con las fincas (marca la que estás leyendo) y una lupa que lleva al buscador. |
+| 4.1 | `#v41-es` | Índice al costado | Una columna fija a la izquierda con el buscador, los filtros y todas las fincas, con la que lees marcada; a la derecha, las fincas con sus cafés en tarjetas compactas. |
+| 4.2 | `#v42-es` | Filtros de tienda | Los filtros a la izquierda, como en la tienda: buscador, municipio, proceso y variedad, cada uno con su número de lotes. A la derecha, las fincas más compactas. |
+| 4.3 | `#v43-es` | Portada panorámica | Cada finca abre con una foto panorámica con su nombre, altura y frase; debajo, sus lotes en fichas compactas junto a su historia. Una barra fina marca la finca que lees. |
+| 4.4 | `#v44-es` | Lista para comparar | Cada finca es una cabecera corta y una tabla de sus lotes: precio, kilos y estado en columnas alineadas de finca a finca. Se puede volver a las tarjetas. |
+| 4.5 | `#v45-es` | Fincas en tarjetas | Cada finca es una tarjeta con su foto, dos líneas de su historia y todos sus lotes en lista, con precio y kilos. Dos o tres fincas lado a lado. |
+| 4.6 | `#v46-es` | Estantes por finca | Cada finca es un estante: su foto y sus datos a la izquierda, sus lotes en fila y al final su historia, con flechas propias si no caben. Dos o tres fincas por pantalla. |
+| 4.7 | `#v47-es` | Mapa del Huila | Un esquema del sur del Huila (no a escala) fijo a la izquierda: cada finca es un punto y cada municipio filtra. Debajo del mapa, la lista de nombres; a la derecha, las fincas en bloques cortos. |
+| 4.8 | `#v48-es` | Zigzag editorial | Foto alta de un lado y la historia con los cafés del otro, alternando. Al bajar aparece una barra con los nombres de las fincas para saltar. |
+| 4.9 | `#v49-es` | Una finca por pantalla | Cada finca ocupa una pantalla: foto grande, historia y lotes en tarjetas compactas. Unos puntos a la derecha llevan de una finca a otra. |
+| 4.10 | `#v50-es` | Tienda por fincas | Los lotes primero, como en una tienda, en filas por finca. Cada finca lleva una barra fija con su foto, Seguir e Historia, y se puede ordenar por precio o por kilos. |
 
-Para inglés, cambia `-es` por `-en`. La página de un lote es `#v33-es/lote/<id>`; con formato y tamaño, `#v33-es/lote/<id>/green/k5`. Al volver de un lote, la página queda donde estaba y con la misma búsqueda.
+Para inglés, cambia `-es` por `-en`. La página de un lote es `#v34-es/lote/<id>`; con formato y tamaño, `#v34-es/lote/<id>/green/k5`. Al volver de un lote, la página queda donde estaba y con la misma búsqueda.
 
-## Reglas de compra que cumplen las dos
+## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
 2. **Un pedido por lote.** Cada lote se autoriza y se paga aparte.
@@ -49,11 +57,11 @@ Para inglés, cambia `-es` por `-en`. La página de un lote es `#v33-es/lote/<id
 | `css/site-changes.css` | Los dos cambios que el sitio necesitaría en su encabezado para recibir el sexto enlace. |
 | `css/dt.css` | Componentes nuevos de la categoría: retratos, tarjetas de producto y página de producto. |
 | `js/dt.js` | Lo común: idioma, tarjetas y página de producto, carrito, pago por lote, avisos, formulario para caficultores y barra de formas. |
-| `js/idea.js` | Las piezas que comparten las dos formas: retratos, interruptor Fincas / Caficultores, bloque de la finca, buscador, filtros y «Ver más». |
+| `js/idea.js` | Las piezas que comparten todas las versiones: retratos, interruptor Fincas / Caficultores, bloque de la finca, buscador, filtros y «Ver más». |
 | `js/data.js` | Fincas y lotes de ejemplo, en español e inglés. |
 | `js/jmb.js`, `js/jmt.js` | Copias del menú de teléfono y del menú de tableta del sitio, con la categoría nueva. El comentario inicial de cada archivo lista los cambios. |
-| `js/manifest.js` | Lista de formas. |
-| `v/vNN.js` | Una forma por archivo. |
+| `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4 y `v41` a `v50` son sus versiones 4.1 a 4.10. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 
@@ -70,13 +78,15 @@ Necesitan Node y Playwright (`npm install` dentro de `pruebas/`), con el servido
 
 ```bash
 cd pruebas
-node humo.js                 # el recorrido del comprador en las dos formas
-node compra.js http://127.0.0.1:8765 v33   # reglas de compra en una forma
-node teclado.js              # el mismo recorrido solo con teclado
-node navegacion.js           # buscador, filtros, «Ver más», finca anterior / siguiente y la tira de fincas, con 5 y con 50 fincas
+node humo.js                 # el recorrido del comprador en cada versión
+node compra.js http://127.0.0.1:8765 v34   # reglas de compra en una versión
+node teclado.js              # el mismo recorrido solo con teclado, a 1440 px
+node navegacion.js           # buscador, filtros, «Ver más» y la navegación entre fincas de cada versión, con 5 y con 50 fincas
 node cabecera-y-menus.js     # cabecera, menús, buscador y pie
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
+
+Las pruebas toman la lista de versiones de `js/manifest.js`; con `DT_FORMS=v34,v41` se limitan a algunas. Como cada versión pone la navegación entre fincas en otro lugar (fila de retratos, columna, mapa, pestañas, puntos), las pruebas buscan los botones de finca (`[data-i-farm]`) fuera de los bloques de finca en vez de un selector fijo (`pruebas/forma4.js`).
 
 ## Lo que cambia frente al sitio de hoy
 

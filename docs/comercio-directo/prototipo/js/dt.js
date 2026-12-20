@@ -1201,7 +1201,11 @@ document.addEventListener('click', (e) => {
     if (h === '#dt-lots') {
       const root = $('#dt-main'); const hit = root && (root.querySelector('[data-lotcard]') || root.querySelector('[data-dt-lot]'));
       const card = hit ? (hit.closest('[data-lotcard]') || hit.closest('article,li') || hit) : root;
-      DT.scrollTo(card); if (card) { if (!card.hasAttribute('tabindex')) card.setAttribute('tabindex', '-1'); try { card.focus({ preventScroll: true }); } catch (er) {} }
+      /* form 4 shows a strip of farms under the header once you pass the portraits: leave room for it, so it does not cover the top of the lot */
+      const strip = root && root.querySelector('[data-x-mini]'); const sh = strip && getComputedStyle(strip).display !== 'none' ? strip.offsetHeight : 0;
+      if (card && sh) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - headerOffset() - sh), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      else DT.scrollTo(card);
+      if (card) { if (!card.hasAttribute('tabindex')) card.setAttribute('tabindex', '-1'); try { card.focus({ preventScroll: true }); } catch (er) {} }
       return;
     }
     if (h.length > 1) { const el = document.getElementById(h.slice(1)); if (el) DT.scrollTo(el); }

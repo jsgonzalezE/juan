@@ -1,11 +1,11 @@
 // Purchase-module tests for the Codex audit (G2, G3, G5 + language and old links).
 // The lot opens as a product page (.dt-pp) in the forms and as a sheet (.dt-layer) in older versions: LOT is whichever is on screen.
-// usage: node compra.js [baseUrl] [version]   e.g. node compra.js http://127.0.0.1:8765 v33
+// usage: node compra.js [baseUrl] [version]   e.g. node compra.js http://127.0.0.1:8765 v34
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const BASE = (process.argv[2] || process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '');
-const VER = process.argv[3] || 'v33';
+const VER = process.argv[3] || 'v34';
 const OUT = path.join(__dirname, 'salida', 'compra', VER); // one folder per version
 fs.mkdirSync(OUT, { recursive: true });
 

@@ -1,24 +1,24 @@
-// node teclado.js [forms=v33,v34] : the buyer's path with the keyboard only (audit G9).
-// View switch, portraits, product card, product page options, the cart dialog (focus goes in, Tab stays in, Escape returns it),
+// node teclado.js [forms=all in js/manifest.js] : the buyer's path with the keyboard only (audit G9), at 1440 px.
+// View switch, farm navigation, product card, product page options, the cart dialog (focus goes in, Tab stays in, Escape returns it),
 // the alert form of a coming harvest and the list of forms.
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
-const ALL = { v33: '.x-grid .dt-tile', v34: '.x-row .dt-tile' };
-const IDS = (process.argv[2] || Object.keys(ALL).join(',')).split(',');
+const F4 = require('./forma4');
+const IDS = process.argv[2] ? process.argv[2].split(',') : F4.forms();
 (async () => {
   const b = await chromium.launch(); let fails = 0, checks = 0; const out = [];
   const ok = (cond, msg) => { checks++; if (!cond) { fails++; out.push('FAIL ' + msg); } };
   for (const id of IDS) {
-    const S = ALL[id]; const tag = id;
+    const tag = id;
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
     const p = await ctx.newPage(); p.setDefaultTimeout(15000);
     const errs = []; p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
     const focusOn = (sel) => p.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; el.focus(); return document.activeElement === el; }, sel);
     const active = () => p.evaluate(() => { const a = document.activeElement; if (!a) return ''; const at = ['data-i-view', 'data-i-farm', 'data-fmt', 'data-size', 'data-q', 'data-vb'].filter((n) => a.hasAttribute(n)).map((n) => `[${n}="${a.getAttribute(n)}"]`).join(''); return `${a.tagName.toLowerCase()}${a.id ? '#' + a.id : ''}${at}${a.hasAttribute('data-add') ? '[data-add]' : ''}`; });
     try {
-      await p.goto(`${BASE}#${id}-es`, { waitUntil: 'load' }); await p.waitForSelector('#dt-main ' + S); await p.waitForTimeout(250);
+      await p.goto(`${BASE}#${id}-es`, { waitUntil: 'load' }); await p.waitForSelector('#dt-main [data-x-block]'); await p.waitForTimeout(250);
       ok(await p.evaluate(() => !document.querySelector('#dt-main [tabindex]:not([tabindex="0"]):not([tabindex="-1"])')), `${tag} a positive tabindex changes the reading order`);
-      ok(await p.evaluate((s) => [...document.querySelectorAll('#dt-main ' + s + ', #dt-main a.dt-prod, #dt-main [data-i-view]')].every((el) => el.matches('button, a[href]')), S), `${tag} portraits, switch and product cards are not all buttons or links`);
+      ok(await p.evaluate(() => [...document.querySelectorAll('#dt-main [data-i-farm], #dt-main a[data-lotcard], #dt-main [data-i-view]')].every((el) => el.matches('button, a[href]'))), `${tag} farm buttons, switch and product cards are not all buttons or links`);
 
       /* view switch */
       const cur = await p.evaluate(() => document.querySelector('[data-i-view][aria-pressed="true"]').getAttribute('data-i-view'));
@@ -30,40 +30,17 @@ const IDS = (process.argv[2] || Object.keys(ALL).join(',')).split(',');
       await focusOn(`[data-i-view="${cur}"]`); await p.keyboard.press('Space'); await p.waitForTimeout(150);
       ok(await p.evaluate((t) => document.querySelector(`[data-i-view="${t}"]`).getAttribute('aria-pressed') === 'true', cur), `${tag} Space on the switch did not change the view back`);
 
-      /* portraits */
-      const tabs = await p.evaluate((s) => document.querySelector('#dt-main ' + s).getAttribute('role') === 'tab', S);
-      const ids = await p.evaluate((s) => [...document.querySelectorAll('#dt-main ' + s)].map((el) => el.getAttribute('data-i-farm')), S);
-      if (tabs) {
-        ok(await p.evaluate((s) => [...document.querySelectorAll('#dt-main ' + s)].filter((el) => el.tabIndex === 0).length === 1, S), `${tag} the row of portraits should have one Tab stop`);
-        await focusOn(`#dt-main ${S}[aria-selected="true"]`);
-        /* arrows move the focus along the row; Enter chooses (choosing redraws the farm below, so it is not done on every arrow) */
-        await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
-        const r = await p.evaluate((s) => { const t = [...document.querySelectorAll('#dt-main ' + s)]; return { focused: t.indexOf(document.activeElement), stops: t.filter((el) => el.tabIndex === 0).length }; }, S);
-        ok(r.focused === 1 && r.stops === 1, `${tag} ArrowRight did not move the focus to the second portrait ${JSON.stringify(r)}`);
-        await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150);
-        ok(await p.evaluate((s) => [...document.querySelectorAll('#dt-main ' + s)].indexOf(document.activeElement) === 0, S), `${tag} ArrowLeft did not return the focus to the first portrait`);
-        await p.keyboard.press('End'); await p.waitForTimeout(150);
-        ok(await p.evaluate((s) => { const t = [...document.querySelectorAll('#dt-main ' + s)]; return t.indexOf(document.activeElement) === t.length - 1; }, S), `${tag} End did not move the focus to the last portrait`);
-        await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForTimeout(450);
-        const c = await p.evaluate((s) => { const sel = document.querySelector('#dt-main ' + s + '[aria-selected="true"]'); return { farm: sel && sel.getAttribute('data-i-farm'), focused: document.activeElement === sel }; }, S);
-        ok(c.farm === ids[1] && c.focused, `${tag} Enter did not choose the second portrait and keep the focus on it ${JSON.stringify(c)}`);
-      } else {
-        await p.evaluate((s) => document.querySelectorAll('#dt-main ' + s)[1].focus(), S);
-        await p.keyboard.press('Enter'); await p.waitForTimeout(450);
-        const r = await p.evaluate((x) => { const t = document.querySelectorAll('#dt-main ' + x.s)[1]; const blk = document.querySelector('#x-f-' + x.gid); const open = document.querySelector('#dt-main .x-open'); const a = document.activeElement; return { expanded: t.getAttribute('aria-expanded'), blockTop: blk ? Math.round(blk.getBoundingClientRect().top) : null, inBlock: !!(blk && (a === blk || blk.contains(a))), open: !!open, active: a.tagName.toLowerCase() + (a.className ? '.' + String(a.className).split(' ')[0] : '') }; }, { s: S, gid: ids[1] });
-        if (id === 'v34') ok(r.blockTop !== null && r.blockTop >= 0 && r.blockTop < 500 && r.inBlock, `${tag} Enter on a portrait did not take the page and the focus to its farm ${JSON.stringify(r)}`);
-        else {
-          ok(r.expanded === 'true' && r.open, `${tag} Enter on a portrait did not open its farm ${JSON.stringify(r)}`);
-          await p.evaluate(() => { const o = document.querySelector('#dt-main .x-open'); const f = o.querySelector('a[href], button'); f.focus(); });
-          await p.keyboard.press('Escape'); await p.waitForTimeout(350);
-          const c = await p.evaluate((x) => { const t = document.querySelectorAll('#dt-main ' + x.s)[1]; return { expanded: t.getAttribute('aria-expanded'), focused: document.activeElement === t }; }, { s: S });
-          ok(c.expanded === 'false' && c.focused, `${tag} Escape did not close the farm and return the focus to its portrait ${JSON.stringify(c)}`);
-          await p.keyboard.press('Enter'); await p.waitForTimeout(450);
-        }
-      }
+      /* farm navigation: a button for the second farm, Enter takes the page and the focus to its block */
+      const ids = await F4.blocks(p);
+      ok(await F4.markNav(p, ids[1]), `${tag} no visible button in the farm navigation for ${ids[1]}`);
+      await p.evaluate(() => { const t = document.querySelector('[data-t-nav]'); if (t) { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); t.focus(); } });
+      ok(await p.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-t-nav')), `${tag} the farm button cannot take the focus`);
+      await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+      const r = await p.evaluate((gid) => { const blk = document.querySelector('#x-f-' + gid); const a = document.activeElement; return { blockTop: blk ? Math.round(blk.getBoundingClientRect().top) : null, inBlock: !!(blk && (a === blk || blk.contains(a))), active: a.tagName.toLowerCase() + (a.className ? '.' + String(a.className).split(' ')[0] : '') }; }, ids[1]);
+      ok(r.blockTop !== null && r.blockTop >= 0 && r.blockTop < 500 && r.inBlock, `${tag} Enter on a farm button did not take the page and the focus to its farm ${JSON.stringify(r)}`);
 
       /* product card -> product page */
-      const lotId = await p.evaluate((x) => { const sel = x.id === 'v34' ? `#x-f-${x.gid} a.dt-prod` : '#dt-main #x-shop a.dt-prod, #dt-main .x-open a.dt-prod, #dt-main .x-prof a.dt-prod, #dt-main a.dt-prod'; const a = [...document.querySelectorAll(sel)].find((el) => !el.classList.contains('is-off')); a.focus(); return document.activeElement === a ? a.getAttribute('data-lotcard') : null; }, { id, gid: ids[1] });
+      const lotId = await p.evaluate((x) => { const sel = `#x-f-${x.gid} a[data-lotcard]`; const a = [...document.querySelectorAll(sel)].find((el) => !el.classList.contains('is-off')); a.focus(); return document.activeElement === a ? a.getAttribute('data-lotcard') : null; }, { id, gid: ids[1] });
       ok(!!lotId, `${tag} a product card cannot take the focus`);
       await p.keyboard.press('Enter'); await p.waitForSelector('#pp-name'); await p.waitForTimeout(250);
       ok(p.url().includes(`/lote/${lotId}`) && (await active()) === 'h1#pp-name', `${tag} Enter on a product card: ${p.url().split('#')[1]} focus on ${await active()}`);
