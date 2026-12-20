@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. En el celular las once se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. La idea parte de la versión «Retratos de finca»:
+Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular las diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -38,6 +38,21 @@ Abajo hay una barra para pasar de forma y cambiar ES/EN. El botón ☰ abre la l
 | 4.9 | `#v49-es` | Una finca por pantalla | Cada finca ocupa una pantalla: foto grande, historia y lotes en tarjetas compactas. Unos puntos a la derecha llevan de una finca a otra. |
 | 4.10 | `#v50-es` | Tienda por fincas | Los lotes primero, como en una tienda, en filas por finca. Cada finca lleva una barra fija con su foto, Seguir e Historia, y se puede ordenar por precio o por kilos. |
 
+## Ocho ideas sobre la 4.10
+
+Cada idea es la 4.10 con un solo cambio, para verlo por separado. Se pueden juntar varias en una sola versión.
+
+| N.º | Dirección | Nombre | Qué cambia frente a la 4.10 |
+|---|---|---|---|
+| 4.10A | `#v51-es` | Compra rápida | Cada lote trae debajo de su tarjeta una fila para comprar: eliges tostado o verde y el tamaño, y lo agregas al carrito sin abrir la ficha. |
+| 4.10B | `#v52-es` | Kilos a la vista | Cada lote muestra con una barrita cuántos kilos le quedan de su total y su última venta, en rojo cuando quedan pocos. La próxima cosecha pasa al final de cada finca, en gris. |
+| 4.10C | `#v53-es` | Ficha de catación | Cada lote muestra su ficha de catación: puntaje de ejemplo, variedad, proceso y altura en etiquetas, y las notas en taza, con una foto más baja. |
+| 4.10D | `#v54-es` | Una sola barra | La tira de fincas y la barra de cada finca se vuelven una sola barra fija y delgada: la finca que lees, Historia, Seguir y el paso a otra finca. Así se ven más lotes. |
+| 4.10E | `#v55-es` | Filtros a la vista | Los filtros quedan abiertos bajo el buscador, cada uno con los lotes que puedes comprar hoy, más «Solo disponibles» y tus filtros activos con «Borrar filtros». |
+| 4.10F | `#v56-es` | Todos los lotes | Junto a «Ordenar por», eliges «Por finca» (como en 4.10) o «Todos los lotes»: una sola vitrina con cada lote y su finca, ordenada entera por precio o por kilos. |
+| 4.10G | `#v57-es` | Comparar lotes | Cada lote trae una casilla «Comparar». Eliges hasta 3, aparece una barra abajo y los ves lado a lado: precio, kilos, puntaje, variedad, proceso, altura y notas. |
+| 4.10H | `#v58-es` | Confianza a la vista | Encima de los lotes, una franja dice las tres reglas de compra y lleva a «Cómo funciona»; la barra fija de cada finca muestra en cuánto suele confirmar, sus ventas y desde cuándo vende. |
+
 Para inglés, cambia `-es` por `-en`. La página de un lote es `#v34-es/lote/<id>`; con formato y tamaño, `#v34-es/lote/<id>/green/k5`. Al volver de un lote, la página queda donde estaba y con la misma búsqueda.
 
 ## Reglas de compra que cumplen todas
@@ -61,7 +76,7 @@ Para inglés, cambia `-es` por `-en`. La página de un lote es `#v34-es/lote/<id
 | `js/data.js` | Fincas y lotes de ejemplo, en español e inglés. |
 | `js/jmb.js`, `js/jmt.js` | Copias del menú de teléfono y del menú de tableta del sitio, con la categoría nueva. El comentario inicial de cada archivo lista los cambios. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4 y `v41` a `v50` son sus versiones 4.1 a 4.10. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10 y `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 
