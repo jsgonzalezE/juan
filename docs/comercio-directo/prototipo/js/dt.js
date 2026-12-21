@@ -1105,7 +1105,9 @@ bar.build = () => {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !bar.sheet.hidden) bar.close();
-    if (layer || !bar.sheet.hidden) return;
+    if (layer || !bar.sheet.hidden || e.defaultPrevented) return;
+    /* arrows on a control inside the page (a strip of farms, tabs, answer chips) belong to that control, not to the version bar */
+    if (e.target && e.target.closest && e.target.closest('#dt-main')) return;
     const tag = (e.target && e.target.tagName) || '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
     const i = M.findIndex((m) => m.id === currentId);

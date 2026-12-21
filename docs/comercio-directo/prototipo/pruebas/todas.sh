@@ -14,6 +14,8 @@ corre() {
 }
 corre humo node humo.js 320,390,768,1024,1440,1920 es,en
 for v in $FORMAS; do corre "compra-$v" node compra.js "$BASE" "$v"; done
+# celular de las formas con herramientas en paneles (4.11-4.15)
+for v in $FORMAS; do case "$v" in v6[1-5]) corre "movil-$v" node movil.js "$v" 360,390;; esac; done
 corre teclado node teclado.js
 corre navegacion node navegacion.js 390,1280,1440 5,50
 corre cabecera-y-menus node cabecera-y-menus.js

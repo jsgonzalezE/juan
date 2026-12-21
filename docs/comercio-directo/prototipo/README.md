@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular las diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. La idea parte de la versión «Retratos de finca»:
+Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -55,6 +55,22 @@ Cada idea es la 4.10 con un solo cambio, para verlo por separado. Se pueden junt
 
 Para inglés, cambia `-es` por `-en`. La página de un lote es `#v34-es/lote/<id>`; con formato y tamaño, `#v34-es/lote/<id>/green/k5`. Al volver de un lote, la página queda donde estaba y con la misma búsqueda.
 
+## Cinco opciones de herramientas en paneles (4.11 a 4.15)
+
+Las cinco parten de la 4.10 y siguen el orden pedido: primero **la barra con las funciones** (cada una con su ícono y su nombre), después **la tira de fincas** (para saltar a una, ver todas y volver arriba) y, en cada finca, **primero el caficultor y después sus lotes**. Cada función se abre en un panel **dentro de la misma página**, sin salir de ella, como el comparador de la 4.10G. Cambian en la computadora y en el celular.
+
+Las funciones, en este orden: Buscar y filtrar, Compara tus cafés, Encuentra tu café, Escanea tu bolsa, Tu diario de taza, Calcula tu receta, Cómo comprar y Todas las fincas. Escanear y el diario son de prueba: no abren la cámara ni guardan en una cuenta.
+
+| N.º | Dirección | Nombre | Cómo se ven las funciones |
+|---|---|---|---|
+| 4.11 | `#v61-es` | Barra arriba | Bajo el título, una barra blanca con el buscador y las funciones; debajo, la tira de fincas. Al bajar, las dos quedan fijas y cada función abre un panel que baja de la barra. En el celular, íconos redondos que se deslizan. |
+| 4.12 | `#v62-es` | Barra abajo, como app | La barra empieza bajo el título y, al bajar, pasa abajo como en una app; los paneles suben desde abajo. En el celular, cinco pestañas abajo (Buscar, Fincas, Comparar, Encuentra y «Más»). |
+| 4.13 | `#v63-es` | Herramientas al costado | En la computadora, una columna fija a la izquierda; cada herramienta se abre en un panel al lado y las fincas siguen a la vista. En el celular, una fila con el buscador y «Herramientas», y paneles con «← Volver». |
+| 4.14 | `#v64-es` | Paneles en la página | Una barra fija de dos filas (funciones y tira de fincas). Cada panel se abre dentro de la página, debajo de la barra, y corre las fincas hacia abajo sin oscurecer nada. En el celular, «Funciones» abre una cuadrícula de íconos. |
+| 4.15 | `#v65-es` | Pestañas | Pestañas con ícono bajo el título. «Fincas» es la página de siempre; cada otra pestaña pone su función en el lugar de las fincas. En el celular, pestañas que se deslizan y quedan fijas arriba. |
+
+Las cinco usan las mismas piezas de `js/herr.js` (íconos, nombres, contenido de cada panel, casilla «Comparar» y memoria de lo elegido), así que solo cambia dónde está la barra y cómo se abre cada panel.
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -75,8 +91,9 @@ Para inglés, cambia `-es` por `-en`. La página de un lote es `#v34-es/lote/<id
 | `js/idea.js` | Las piezas que comparten todas las versiones: retratos, interruptor Fincas / Caficultores, bloque de la finca, buscador, filtros y «Ver más». |
 | `js/data.js` | Fincas y lotes de ejemplo, en español e inglés. |
 | `js/jmb.js`, `js/jmt.js` | Copias del menú de teléfono y del menú de tableta del sitio, con la categoría nueva. El comentario inicial de cada archivo lista los cambios. |
+| `js/herr.js` | Las herramientas de las opciones 4.11 a 4.15: íconos, nombres y el contenido de cada panel. Cada opción decide dónde va la barra y cómo se abre el panel. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10 y `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10 `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10 y `v61` a `v65` son las opciones de herramientas 4.11 a 4.15. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 
@@ -98,10 +115,13 @@ node compra.js http://127.0.0.1:8765 v34   # reglas de compra en una versión
 node teclado.js              # el mismo recorrido solo con teclado, a 1440 px
 node navegacion.js           # buscador, filtros, «Ver más» y la navegación entre fincas de cada versión, con 5 y con 50 fincas
 node cabecera-y-menus.js     # cabecera, menús, buscador y pie
+node movil.js v61            # en el celular (360 y 390 px): cada función de 4.11 a 4.15 abre y cierra su panel, la tira de fincas y el comparador
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 
 Las pruebas toman la lista de versiones de `js/manifest.js`; con `DT_FORMS=v34,v41` se limitan a algunas. Como cada versión pone la navegación entre fincas en otro lugar (fila de retratos, columna, mapa, pestañas, puntos), las pruebas buscan los botones de finca (`[data-i-farm]`) fuera de los bloques de finca en vez de un selector fijo (`pruebas/forma4.js`).
+
+En 4.11, 4.13, 4.14 y 4.15, `cabecera-y-menus.js` marca un fallo esperado en el celular: después de «Ver lotes» el primer lote queda a unos 205 px del borde y la prueba pide 160 o menos. El lote se ve entero y recibe el foco; queda más abajo porque la barra de funciones y la tira de fincas quedan fijas bajo la cabecera.
 
 ## Lo que cambia frente al sitio de hoy
 
