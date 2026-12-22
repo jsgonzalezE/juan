@@ -94,8 +94,9 @@
   const hayL = (l) => words(`l:${l.id}`, () => [l.name, l.variety, ...both(l.process), ...both(l.notes), ...both(l.harvest)]);
   const list = (x) => (Array.isArray(x) ? x.map(String) : []);
   F.q = () => String(DT.kept('q', '') || '');
-  F.f = () => { const f = DT.kept('flt', null) || {}; return { town: list(f.town), proc: list(f.proc), vari: list(f.vari) }; };
-  F.n = () => { const f = F.f(); return f.town.length + f.proc.length + f.vari.length; };
+  F.f = () => { const f = DT.kept('flt', null) || {}; return { town: list(f.town), proc: list(f.proc), vari: list(f.vari), taste: list(f.taste), price: list(f.price), now: list(f.now) }; };
+  F.KEYS = ['now', 'town', 'taste', 'proc', 'price', 'vari'];
+  F.n = () => { const f = F.f(); return F.KEYS.reduce((a, k) => a + f[k].length, 0); };
   F.active = () => !!F.q().trim() || F.n() > 0;
   F.more = () => Math.max(0, Math.floor(Number(DT.kept('more', 0)) || 0));
   /* a new search starts from its first page and hides again the lots a filter leaves out */
@@ -105,24 +106,44 @@
   F.opts = () => ({
     town: Object.keys(DT.towns).filter((id) => DT.growers.some((g) => g.town === id)).map((id) => [id, DT.town(id).name]),
     proc: [...new Map(DT.lots.map((l) => [DT.norm(l.process.en), DT.t(l.process)])).entries()].sort((a, b) => ((PROC.indexOf(a[0]) + 1) || 9) - ((PROC.indexOf(b[0]) + 1) || 9)),
-    vari: [...new Set(DT.lots.map((l) => l.variety))].sort((a, b) => a.localeCompare(b)).map((x) => [x, x])
+    vari: [...new Set(DT.lots.map((l) => l.variety))].sort((a, b) => a.localeCompare(b)).map((x) => [x, x]),
+    /* the next three are offered only by the forms that draw them (v71) */
+    taste: [['choco', T('Chocolate', 'Chocolate')], ['caramel', T('Caramel and panela', 'Caramelo y panela')], ['fruit', T('Ripe fruit', 'Fruta madura')], ['citrus', T('Citrus', 'Cítrico')], ['flower', T('Floral', 'Floral')]],
+    price: [['a', T(`Up to ${DT.money(20)}`, `Hasta ${DT.money(20)}`)], ['b', T(`${DT.money(21)} to ${DT.money(25)}`, `${DT.money(21)} a ${DT.money(25)}`)], ['c', T(`Over ${DT.money(25)}`, `Más de ${DT.money(25)}`)]],
+    now: [['1', T('Available today', 'Disponible hoy')]]
   });
+  /* tasting notes by family, read in English so both languages filter the same lots */
+  const FAMILY = {
+    choco: ['chocolate', 'cacao', 'cocoa'],
+    caramel: ['panela', 'caramel', 'sugar', 'honey'],
+    fruit: ['apple', 'peach', 'plum', 'mango', 'berry', 'cherry', 'wine', 'grape', 'pineapple'],
+    citrus: ['citrus', 'orange', 'tangerine', 'lime', 'lemon', 'bergamot', 'grapefruit'],
+    flower: ['rose', 'jasmine', 'hibiscus', 'flower']
+  };
+  F.tastes = (l) => { const n = l.notes.en.join(' ').toLowerCase(); return Object.keys(FAMILY).filter((k) => FAMILY[k].some((w) => n.includes(w))); };
+  F.band = (l) => { if (!DT.isOpen(l)) return ''; const p = DT.fromPrice(l); return p <= 20 ? 'a' : p <= 25 ? 'b' : 'c'; };
+  const okLot = (l, f) => (!f.proc.length || f.proc.includes(DT.norm(l.process.en))) && (!f.vari.length || f.vari.includes(l.variety))
+    && (!f.taste.length || F.tastes(l).some((x) => f.taste.includes(x))) && (!f.price.length || f.price.includes(F.band(l))) && (!f.now.length || DT.isOpen(l));
+  const lotKeys = ['proc', 'vari', 'taste', 'price', 'now'];
   /* the farms that answer the search, each with the lots that answer it.
      r.lots = what to show, r.all = every lot of the farm, r.hit = how many answer, r.cut = some are left out */
-  F.res = () => {
-    const toks = DT.norm(F.q()).split(/\s+/).filter(Boolean); const f = F.f(); const full = new Set(list(DT.kept('full', [])));
-    const narrow = toks.length > 0 || f.proc.length > 0 || f.vari.length > 0;
+  F.res = (over) => {
+    const toks = DT.norm(F.q()).split(/\s+/).filter(Boolean); const f = over || F.f(); const full = new Set(list(DT.kept('full', [])));
+    const byLot = lotKeys.some((k) => f[k].length > 0); const narrow = toks.length > 0 || byLot;
     const out = [];
     I.order().forEach((g) => {
       if (f.town.length && !f.town.includes(g.town)) return;
       const hg = hayG(g); const all = I.lots(g); const inFarm = toks.every((t) => hg.includes(t));
-      const hit = all.filter((l) => (!f.proc.length || f.proc.includes(DT.norm(l.process.en))) && (!f.vari.length || f.vari.includes(l.variety)) && (inFarm || toks.every((t) => hg.includes(t) || hayL(l).includes(t))));
-      if (narrow && !hit.length && !(inFarm && !all.length && !f.proc.length && !f.vari.length)) return;
+      const hit = all.filter((l) => okLot(l, f) && (inFarm || toks.every((t) => hg.includes(t) || hayL(l).includes(t))));
+      if (narrow && !hit.length && !(inFarm && !all.length && !byLot)) return;
       const cut = hit.length < all.length; const whole = cut && full.has(g.id);
       out.push({ g, all, hit: hit.length, lots: whole ? all : hit, cut: cut && !whole });
     });
     return out;
   };
+  F.lotsIn = (res) => res.reduce((a, r) => a + r.hit, 0);
+  /* how many lots an option would show, with the rest of the search as it is */
+  F.count = (k, val) => F.lotsIn(F.res(Object.assign(F.f(), { [k]: [val] })));
   /* "see more": `size` farms at a time */
   F.page = (res, size) => { const n = size * (1 + F.more()); return { items: res.slice(0, n), rest: Math.max(0, res.length - n), size, total: res.length }; };
   F.size = (v) => (typeof v.pageSize === 'function' ? v.pageSize() : v.pageSize || 10);
@@ -137,7 +158,7 @@
     const f = F.f(); const o = F.opts(); const q = F.q().trim(); const out = [];
     const chip = (k, val, text) => `<button type="button" class="dt-chipx" data-f-rm="${k}" data-f-v="${esc(val)}" aria-label="${esc(T(`Remove ${text}`, `Quitar ${text}`))}"><span>${esc(text)}</span>${DT.icon('x')}</button>`;
     if (q) out.push(chip('q', '', `“${q}”`));
-    ['town', 'proc', 'vari'].forEach((k) => f[k].forEach((val) => out.push(chip(k, val, (o[k].find((x) => x[0] === val) || [0, val])[1]))));
+    F.KEYS.forEach((k) => f[k].forEach((val) => out.push(chip(k, val, (o[k].find((x) => x[0] === val) || [0, val])[1]))));
     return out.join('') + (out.length > 1 ? `<button type="button" class="dt-link dt-find__clear" data-f-clear="bar">${esc(T('Clear all', 'Borrar todo'))}</button>` : '');
   };
   F.bar = (v) => {
@@ -165,7 +186,9 @@
     const sum = box.querySelector('[data-f-sum]'); if (sum) sum.classList.toggle('is-on', F.active());
     const c = box.querySelector('[data-f-count]'); const txt = count(v); if (c && c.textContent !== txt) c.textContent = txt;
     const ch = box.querySelector('[data-f-chips]'); if (ch) ch.innerHTML = chips();
+    if (v.syncBar) v.syncBar(root, DT);
   };
+  F.countText = count; F.chipsHtml = chips;
   /* v.fill(root, DT) draws the results again; v.item(root, i) is the i-th result, to hand it the focus */
   F.wire = (root, v) => {
     if (!v.fill) return;
@@ -192,7 +215,7 @@
       const tg = root.querySelector('[data-f-toggle]');
       if (el.hasAttribute('data-f-toggle')) {
         const open = el.getAttribute('aria-expanded') !== 'true'; DT.keep('fopen', open ? 1 : 0); el.setAttribute('aria-expanded', String(open));
-        const p = root.querySelector('#dt-find-p'); if (p) p.hidden = !open; return;
+        const p = root.querySelector('#dt-find-p'); if (p) p.hidden = !open; if (v.onFilters) v.onFilters(root, DT, open); return;
       }
       if (el.hasAttribute('data-f-k') || el.hasAttribute('data-f-rm')) {
         const k = el.getAttribute('data-f-k') || el.getAttribute('data-f-rm'); const val = el.getAttribute('data-f-v');
@@ -203,7 +226,7 @@
       if (el.hasAttribute('data-f-qx')) { const inp = input(); if (inp) inp.value = ''; DT.keep('q', ''); F.reset(); apply(); I.focus(inp); return; }
       if (el.hasAttribute('data-f-clear')) {
         const from = el.getAttribute('data-f-clear'); const inp = input(); if (inp) inp.value = '';
-        F.clear(); apply(); I.focus(from === 'res' && v.item ? v.item(root, 0, 'clear') : tg); return;
+        F.clear(); apply(); I.focus(from === 'in' ? el : from === 'res' && v.item ? v.item(root, 0, 'clear') : tg); return;
       }
       if (el.hasAttribute('data-f-more')) { const n = F.page(F.res(), F.size(v)).items.length; DT.keep('more', F.more() + 1); apply(); if (v.item) I.focus(v.item(root, n, 'more')); return; }
       if (el.hasAttribute('data-f-full')) {

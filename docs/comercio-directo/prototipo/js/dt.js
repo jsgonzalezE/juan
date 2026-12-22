@@ -434,6 +434,10 @@ DT.openLot = (id, o = {}) => {
 /* ---------------- lot page: a lot opens like any coffee of the shop, in the site's product format ----------------
    (.pdp in the shop stylesheet: back link, photo, name, price and sizes; description, notes and information complete it) */
 let page = null, pageOff = null, backY = null;
+/* a farm's own page (#v71-es/finca/<id>[/<entry>]), only in the versions that draw one with v.farmPage */
+let fpage = null, farmY = null;
+const farmHash = (p) => (p ? `/finca/${p.farm}${p.post ? `/${p.post}` : ''}` : '');
+DT.farmHref = (id, post) => `#${currentId}-${DT.lang}${farmHash({ farm: id, post })}`;
 const pageHash = (p) => (p ? `/lote/${p.lot}/${p.format}/${p.size}` : '');
 const favLots = new Set(store.lget('favlots', []));
 const PROC = {
@@ -500,7 +504,7 @@ const renderLot = (v, h) => {
       <div class="pp-farm__t"><p class="pdp__recent-title">${E(T('Who grows it', 'Quién lo cultiva'))}</p><p class="pp-farm__name">${E(g.name)}</p>
         <p class="pp-small">${E(DT.t(g.who))}<span class="dt-dot">·</span>${E(town.name)}, Huila<span class="dt-dot">·</span>${E(DT.galt(g))}</p>
         <p class="pp-text">${E(DT.t(g.story))}</p>
-        <p class="pp-farm__act"><a class="pp-link" href="${home}">${E(T('See the farm and its lots', 'Ver la finca y sus lotes'))}</a>${DT.followBtn(g.id)}</p></div>
+        <p class="pp-farm__act"><a class="pp-link" href="${v.farmPage ? DT.farmHref(g.id) : home}">${E(v.farmPage ? T('Meet the farm', 'Conocer la finca') : T('See the farm and its lots', 'Ver la finca y sus lotes'))}</a>${DT.followBtn(g.id)}</p></div>
     </section>
     <section class="pdp__recent"><h2 class="pdp__recent-title">${E(others.length ? T(`More lots from ${g.name}`, `Más lotes de ${g.name}`) : T('Other lots available today', 'Otros lotes disponibles hoy'))}</h2><ul class="pdp__recent-list">${more.map(mini).join('')}</ul></section>
   </div></div>`;
@@ -1024,11 +1028,25 @@ const render = (v) => {
   if (firstCard && !document.getElementById('dt-lots')) firstCard.id = 'dt-lots';
   document.dispatchEvent(new CustomEvent('dt:render', { detail: { id: v.id, lang: DT.lang } }));
 };
-DT.refresh = () => { if (!current) return; if (page && L[page.lot]) renderLot(current, page); else render(current); };
+/* v.farmPage(DT, grower, post) draws the page (its hero and its content); v.mountFarm wires it */
+const renderFarm = (v, h) => {
+  if (pageOff) { pageOff(); pageOff = null; }
+  if (current && current.unmount) try { current.unmount(); } catch (e) { console.error(e); }
+  current = v; currentId = v.id;
+  if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'dt-vcss'; document.head.appendChild(styleEl); }
+  styleEl.textContent = scopeCss(v.css, v.id);
+  const g = G[h.farm]; fpage = { farm: g.id, post: h.post || '' }; DT.keep('sel', g.id);
+  const out = v.farmPage(DT, g, fpage.post);
+  slot().innerHTML = `${out.hero}<div class="dtv" data-v="${DT.esc(v.id)}" id="dt-main">${out.body}</div>`;
+  const root = slot().querySelector('#dt-main');
+  if (v.mountFarm) try { v.mountFarm(root, DT, g, fpage.post); } catch (e) { console.error(e); }
+  document.dispatchEvent(new CustomEvent('dt:render', { detail: { id: v.id, lang: DT.lang, farm: g.id } }));
+};
+DT.refresh = () => { if (!current) return; if (page && L[page.lot]) renderLot(current, page); else if (fpage && G[fpage.farm]) renderFarm(current, fpage); else render(current); };
 const parseHash = () => {
-  const m = /^#(v\d{2})(?:-(es|en))?(?:\/lote\/([\w~-]+)(?:\/(green|roasted)(?:\/(\w+))?)?)?$/.exec(location.hash || '');
+  const m = /^#(v\d{2})(?:-(es|en))?(?:\/lote\/([\w~-]+)(?:\/(green|roasted)(?:\/(\w+))?)?|\/finca\/([\w~-]+)(?:\/([\w-]+))?)?$/.exec(location.hash || '');
   const first = (M[0] && M[0].id) || 'v01';
-  return { id: m ? m[1] : first, lang: m && m[2] ? m[2] : 'es', lot: m && m[3] ? m[3] : null, format: m && m[4] ? m[4] : undefined, size: m && m[5] ? m[5] : undefined };
+  return { id: m ? m[1] : first, lang: m && m[2] ? m[2] : 'es', lot: m && m[3] ? m[3] : null, format: m && m[4] ? m[4] : undefined, size: m && m[5] ? m[5] : undefined, farm: m && m[6] ? m[6] : null, post: m && m[7] ? m[7] : '' };
 };
 DT.go = (id, lang) => { location.hash = `#${id}-${lang || DT.lang}`; };
 DT.setLang = (lang) => {
@@ -1036,7 +1054,7 @@ DT.setLang = (lang) => {
   const keep = DT.sheet && layer && layer._sheet ? Object.assign({}, DT.sheet) : null;
   const pay = layer && layer._checkout; const inCart = layer && layer._cart;
   DT.lang = lang; applyShellLang();
-  if (currentId) { try { history.replaceState(null, '', `#${currentId}-${lang}${page ? pageHash(page) : sheetHash(keep)}`); } catch (e) {} }
+  if (currentId) { try { history.replaceState(null, '', `#${currentId}-${lang}${page ? pageHash(page) : fpage ? farmHash(fpage) : sheetHash(keep)}`); } catch (e) {} }
   DT.refresh(); bar.draw();
   if (keep) DT.openLot(keep.lot, keep); else if (pay) DT.openCheckout(pay); else if (inCart) cart.open();
 };
@@ -1051,14 +1069,24 @@ const route = async (scrollTop) => {
     if (v.lotPage && h.lot && L[h.lot]) {
       /* a lot opens as its own page; remember where the buyer was so "back" returns there */
       if (layer) DT.closeLayer();
-      if (!page && currentId === v.id) backY = window.scrollY;
+      if (!page && !fpage && currentId === v.id) backY = window.scrollY;
+      if (fpage) { farmY = { id: fpage.farm, y: window.scrollY }; fpage = null; }
       const first = !page || page.lot !== h.lot;
       renderLot(v, h);
       if (first) DT.jump(0);
       if (first && scrollTop) { const t = document.getElementById('pp-name'); if (t) try { t.focus({ preventScroll: true }); } catch (e) {} }
+    } else if (v.farmPage && h.farm && G[h.farm]) {
+      /* the farm's own page. Back from one of its coffees it returns to where the reader was */
+      if (layer) DT.closeLayer();
+      if (!page && !fpage && currentId === v.id) backY = window.scrollY;
+      const back = page && farmY && farmY.id === h.farm ? farmY.y : null; farmY = null; page = null;
+      const samePage = fpage && fpage.farm === h.farm;
+      renderFarm(v, h);
+      if (back != null) DT.jump(back);
+      else { if (!samePage) DT.jump(0); if (v.landFarm) v.landFarm(slot().querySelector('#dt-main'), DT, h.post, !!scrollTop); }
     } else {
-      const back = page && currentId === v.id ? backY : null;
-      page = null; backY = null; if (pageOff) { pageOff(); pageOff = null; }
+      const back = (page || fpage) && currentId === v.id ? backY : null;
+      page = null; fpage = null; farmY = null; backY = null; if (pageOff) { pageOff(); pageOff = null; }
       render(v);
       if (h.lot && L[h.lot]) DT.openLot(h.lot, { format: h.format, size: h.size, fromLink: true });
       if (back != null) DT.jump(back); else if (scrollTop) DT.jump(0);
@@ -1197,7 +1225,7 @@ document.addEventListener('click', (e) => {
   const a = t.closest('a[href^="#"]');
   if (a) {
     const h = a.getAttribute('href');
-    if (/^#v\d{2}(-(es|en))?(\/lote\/.*)?$/.test(h)) return;
+    if (/^#v\d{2}(-(es|en))?(\/(lote|finca)\/.*)?$/.test(h)) return;
     e.preventDefault();
     if (a.closest('.jmb-capa,.jcmt-capa')) closeMenus(); /* a link that stays on this page closes the site menu */
     if (h === '#dt-lots') {

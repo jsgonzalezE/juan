@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
+La página abre en **la 04 afinada (`#v71-es`)**: la forma 4 con los últimos ajustes pedidos. También quedan **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -87,6 +87,15 @@ Lo que se afinó en las cinco: fotos de finca verticales y más grandes, con la 
 
 Comparten `js/grande.js` (medidas, tira, lista, panel y foco); cada archivo de versión solo decide dónde va cada pieza.
 
+## La 04 afinada (`#v71-es`)
+
+La forma 4, con lo que se pidió después de volver a escogerla. Cambia en el celular y en la computadora.
+
+- **Selector Fincas / Caficultores**: una pastilla que se desliza, con un ícono de finca y uno de caficultor que se animan al escogerlos. Las fotos giran y el selector no se mueve de su sitio. Con «reducir movimiento» activado no hay animación.
+- **Filtros**: en el celular suben desde abajo en un panel; en la computadora se abren bajo la barra. Se agregan «Solo café disponible hoy», sabor y precio a los de proceso, municipio y variedad. Cada opción dice cuántos lotes deja y la que no deja ninguno se apaga.
+- **Tres herramientas propias de esta página**: comparar fincas, comparar lotes y próximas cosechas. Se escoge un dato (precio, kilos, puntaje, altura o tiempo de confirmación) y la lista se ordena con lo que más destaca primero; con dos elegidos (tres en la computadora) se ven lado a lado. Las cantidades van en barras desde cero; el puntaje y la altura, como un punto en una escala con sus extremos escritos.
+- **Página de cada finca** (`#v71-es/finca/miraflores`): quién la trabaja, sus datos, su café de hoy y su **bitácora**, entradas cortas con una foto (`#v71-es/finca/miraflores/tres-pasadas`). Reemplaza al desplegable «Conoce Finca…»: ahora es una tarjeta con lo último que contó la finca. Las entradas son de ejemplo y la página lo dice; las de Miraflores dicen «Texto por confirmar».
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -109,8 +118,9 @@ Comparten `js/grande.js` (medidas, tira, lista, panel y foco); cada archivo de v
 | `js/jmb.js`, `js/jmt.js` | Copias del menú de teléfono y del menú de tableta del sitio, con la categoría nueva. El comentario inicial de cada archivo lista los cambios. |
 | `js/herr.js` | Las herramientas de las opciones 4.11 a 4.15: íconos, nombres y el contenido de cada panel. Cada opción decide dónde va la barra y cómo se abre el panel. |
 | `js/grande.js` | La base de las opciones 4.16 a 4.20: fotos grandes, buscador, tira delgada, lista de herramientas y panel. Usa el contenido de `js/herr.js`. |
+| `js/finca.js` | Las piezas de la 04 afinada: íconos y selector animado, filtros, comparador, próximas cosechas, bitácora y página de cada finca. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15 y `v66` a `v70` son las opciones 4.16 a 4.20. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15 `v66` a `v70` son las opciones 4.16 a 4.20 y `v71` es la 04 afinada. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 
@@ -119,7 +129,8 @@ Comparten `js/grande.js` (medidas, tira, lista, panel y foco); cada archivo de v
 - **Fincas**: Finca Miraflores es real. Las otras cuatro son de ejemplo.
 - **Retratos**: solo hay retratos de dos fincas. Las demás muestran «Retrato por subir» sobre la foto de su finca.
 - **Bolsas**: el sitio solo tiene dos fotos de producto publicadas; se repiten en todos los lotes con la nota «Foto de ejemplo».
-- **Precios, kilos y descripciones**: de muestra, marcados en la página.
+- **Precios, kilos, fechas de cosecha y descripciones**: de muestra, marcados en la página.
+- **Bitácora de las fincas**: textos y fotos de muestra, marcados en la página.
 
 ## Pruebas
 
@@ -135,6 +146,7 @@ node cabecera-y-menus.js     # cabecera, menús, buscador y pie
 DT_PARTE=menus DT_LANGS=es node cabecera-y-menus.js   # la misma por partes (menus o versiones; es o en), para correrlas a la vez
 node movil.js v61            # en el celular (360 y 390 px): cada función de 4.11 a 4.15 abre y cierra su panel, la tira de fincas y el comparador
 node grande.js v66,v67       # 4.16 a 4.20 de 320 a 1440 px: cada función, la lista, las sugerencias, la tira, el comparador y 50 fincas
+node afinada.js              # la 04 afinada, de 320 a 1440 px en los dos idiomas: selector, filtros y sus cantidades, herramientas y páginas de finca
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 
