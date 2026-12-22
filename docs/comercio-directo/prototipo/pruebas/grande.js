@@ -32,7 +32,7 @@ async function run(b, ID, w) {
     await p.goto(`${BASE}#${ID}-es`, { waitUntil: 'load' }); await p.waitForSelector('[data-f-q]'); await p.waitForTimeout(500); return { ctx, p, errs };
   };
   const step = async (what, fn) => { try { await fn(); } catch (e) { ok(false, what, e.message.split('\n')[0]); } };
-  const locked = (p) => p.evaluate(() => document.documentElement.style.overflow === 'hidden');
+  const locked = (p) => p.evaluate(() => getComputedStyle(document.documentElement).overflowY === 'hidden');
   const st = (p, k) => p.evaluate((k) => {
     const el = document.querySelector(`[data-h-panel="${k}"]`); if (!el || el.hidden || !el.getClientRects().length) return { shown: false }; const r = el.getBoundingClientRect(); const v = document.querySelector('.vb').getBoundingClientRect().top;
     const outside = [...el.querySelectorAll('*')].filter((x) => { const q = x.getBoundingClientRect(); if (!x.getClientRects().length || q.width < 2 || (q.right <= r.right + 1 && q.left >= r.left - 1)) return false; for (let a = x.parentElement; a && a !== el; a = a.parentElement) { if (a.matches('.h-scroll')) break; if (getComputedStyle(a).overflowX !== 'visible') return false; } return true; }).map((x) => String(x.className || x.tagName)).slice(0, 3);

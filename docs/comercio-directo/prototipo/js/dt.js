@@ -1158,13 +1158,16 @@ DT.scenarios = [
   { t: 'Restablecer la prueba', d: 'Vacía carrito, pedidos, avisos y cambios de saldo de esta pestaña.', run: () => { DT.sim.reset(); DT.closeLayer(); stockDirty = false; DT.refresh(); DT.toast('Prueba restablecida.'); } }
 ];
 bar.pickText = () => { const ids = M.filter((m) => favs.has(m.id)); return ids.length ? `Comercio directo: me quedo con ${ids.map((m) => `la forma ${m.n} (${nameOf(m)})`).join(', ')}.` : 'Comercio directo: todavía no marqué favoritas.'; };
+const num = (n) => (/^\d$/.test(String(n || '')) ? `0${n}` : String(n || ''));
 bar.draw = () => {
   if (!bar.el) return;
   const m = M.find((x) => x.id === currentId) || { id: currentId, n: Number(String(currentId || '').slice(1)) };
-  bar.el.querySelector('.vb__name').innerHTML = `<em>${DT.esc(String(m.n || '').padStart(2, '0'))}</em>${DT.esc(nameOf(m))}`;
+  /* the bar keeps the newest five at hand (and the one on screen); the list has them all */
+  const near = M.filter((x, i) => i < 5 || x.id === currentId);
+  bar.el.querySelector('.vb__name').innerHTML = `<em>${DT.esc(num(m.n))}</em>${DT.esc(nameOf(m))}`;
   bar.el.querySelector('.vb__idea').textContent = ideaOf(m);
   bar.el.querySelector('.vb__lang').textContent = DT.lang === 'es' ? 'ES' : 'EN';
-  bar.el.querySelector('.vb__keys').innerHTML = M.map((x) => `<button type="button" data-vb="go" data-id="${x.id}" aria-current="${x.id === currentId}" class="${favs.has(x.id) ? 'is-fav' : ''}" title="${DT.esc(nameOf(x))}">${x.n}</button>`).join('');
+  bar.el.querySelector('.vb__keys').innerHTML = near.map((x) => `<button type="button" data-vb="go" data-id="${x.id}" aria-current="${x.id === currentId}" class="${favs.has(x.id) ? 'is-fav' : ''}" title="${DT.esc(nameOf(x))}">${x.n}</button>`).join('');
 };
 bar.drawSheet = () => {
   const box = bar.sheet.querySelector('.vb-sheet__box');
@@ -1172,7 +1175,7 @@ bar.drawSheet = () => {
   const tabs = `<div class="vb-tabs" role="group"><button type="button" data-vb="tab" data-tab="list" aria-pressed="${bar.tab === 'list'}">Formas</button>${G2.goalHtml ? `<button type="button" data-vb="tab" data-tab="goal" aria-pressed="${bar.tab === 'goal'}">Objetivo</button>` : ''}${G2.prompt ? `<button type="button" data-vb="tab" data-tab="prompt" aria-pressed="${bar.tab === 'prompt'}">Para auditar</button>` : ''}<button type="button" data-vb="tab" data-tab="tests" aria-pressed="${bar.tab === 'tests'}">Pruebas</button><button type="button" data-vb="close" style="margin-left:auto" aria-label="Cerrar">✕</button></div>`;
   let body = '';
   if (bar.tab === 'list') {
-    body = `<ul class="vb-list">${M.map((x) => `<li><button type="button" class="vb-go" data-vb="go" data-id="${x.id}" aria-current="${x.id === currentId}"><b>${String(x.n).padStart(2, '0')}</b><span>${DT.esc(nameOf(x))}<small>${DT.esc(ideaOf(x))}</small></span></button><button type="button" class="vb-fav" data-vb="fav" data-id="${x.id}" aria-pressed="${favs.has(x.id)}" aria-label="Marcar como favorita">${favs.has(x.id) ? '★' : '☆'}</button></li>`).join('')}</ul>
+    body = `<ul class="vb-list">${M.map((x) => `<li><button type="button" class="vb-go" data-vb="go" data-id="${x.id}" aria-current="${x.id === currentId}"><b>${DT.esc(num(x.n))}</b><span>${DT.esc(nameOf(x))}<small>${DT.esc(ideaOf(x))}</small></span></button><button type="button" class="vb-fav" data-vb="fav" data-id="${x.id}" aria-pressed="${favs.has(x.id)}" aria-label="Marcar como favorita">${favs.has(x.id) ? '★' : '☆'}</button></li>`).join('')}</ul>
       <div class="vb-pick"><output>${DT.esc(bar.pickText())}</output><button type="button" class="vb-copy" data-vb="copy" data-src="pick" data-label="Copiar mi elección">Copiar mi elección</button></div>`;
   } else if (bar.tab === 'goal') {
     body = `<div class="vb-doc">${G2.goalHtml || '<p>El objetivo se carga con la versión final.</p>'}${G2.goalText ? '<p style="margin-top:10px"><button type="button" class="vb-copy" data-vb="copy" data-src="goal" data-label="Copiar el /goal">Copiar el /goal</button></p>' : ''}</div>`;

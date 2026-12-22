@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-La página abre en **la 04 afinada (`#v71-es`)**: la forma 4 con los últimos ajustes pedidos. También quedan **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
+La página abre en **la A de tres propuestas livianas (`#v72-es`, `#v73-es` y `#v74-es`)**: la forma 4 con menos cosas a la vista y otro selector y filtros, para escoger una. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -96,6 +96,23 @@ La forma 4, con lo que se pidió después de volver a escogerla. Cambia en el ce
 - **Tres herramientas propias de esta página**: comparar fincas, comparar lotes y próximas cosechas. Se escoge un dato (precio, kilos, puntaje, altura o tiempo de confirmación) y la lista se ordena con lo que más destaca primero; con dos elegidos (tres en la computadora) se ven lado a lado. Las cantidades van en barras desde cero; el puntaje y la altura, como un punto en una escala con sus extremos escritos.
 - **Página de cada finca** (`#v71-es/finca/miraflores`): quién la trabaja, sus datos, su café de hoy y su **bitácora**, entradas cortas con una foto (`#v71-es/finca/miraflores/tres-pasadas`). Reemplaza al desplegable «Conoce Finca…»: ahora es una tarjeta con lo último que contó la finca. Las entradas son de ejemplo y la página lo dice; las de Miraflores dicen «Texto por confirmar».
 
+## Tres propuestas más livianas (A, B y C)
+
+Parten de la forma 4 y quitan lo que la 04 afinada había sumado a la página: título y texto de entrada, buscador y filtros abiertos, tarjetas de fincas, botones de comparar y ficha de datos de cada finca. Cambian en el celular y en la computadora.
+
+| | Dirección | Nombre | El selector Fincas / Caficultores | Primera bolsa de café, a 390 px de ancho |
+|---|---|---|---|---|
+| A | `#v72-es` | El título es el selector | Las dos palabras son el título; una raya pasa de una a otra. Las fincas van en círculos. | 796 px desde arriba |
+| B | `#v73-es` | La foto se voltea | Va encima de cada foto, que se voltea como una carta. Cada finca es una tarjeta. | 782 px |
+| C | `#v74-es` | Finca en grande | Pequeño: se abre el lado escogido y el otro queda en ícono. La foto va de lado a lado, con el nombre y el café encima. | 766 px |
+
+En la 04 afinada esa primera bolsa está a 1352 px.
+
+- **Un solo botón** abre un panel con todo: buscador, sabor con íconos, precio, «Más filtros» (proceso, municipio y variedad) y las tres herramientas de comparar. En el celular sube desde abajo; en la computadora sale por el lado.
+- **Tarjetas más cortas**: nombre, a qué sabe, precio y kilos. Lo que aún no se puede comprar va en una línea.
+- Con un filtro puesto, las fincas que pueden vender ese café van primero, y arriba dice cuántas quedan y qué se escogió.
+- Las páginas de finca, el comparador y la compra son los mismos de la 04 afinada.
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -119,8 +136,9 @@ La forma 4, con lo que se pidió después de volver a escogerla. Cambia en el ce
 | `js/herr.js` | Las herramientas de las opciones 4.11 a 4.15: íconos, nombres y el contenido de cada panel. Cada opción decide dónde va la barra y cómo se abre el panel. |
 | `js/grande.js` | La base de las opciones 4.16 a 4.20: fotos grandes, buscador, tira delgada, lista de herramientas y panel. Usa el contenido de `js/herr.js`. |
 | `js/finca.js` | Las piezas de la 04 afinada: íconos y selector animado, filtros, comparador, próximas cosechas, bitácora y página de cada finca. |
+| `js/ligera.js` | La base de las propuestas A, B y C: panel de búsqueda, tarjetas cortas, resultados y tira de fincas. Usa las piezas de `js/finca.js`. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15 `v66` a `v70` son las opciones 4.16 a 4.20 y `v71` es la 04 afinada. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada y `v72` a `v74` son las propuestas A, B y C. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 
@@ -147,12 +165,15 @@ DT_PARTE=menus DT_LANGS=es node cabecera-y-menus.js   # la misma por partes (men
 node movil.js v61            # en el celular (360 y 390 px): cada función de 4.11 a 4.15 abre y cierra su panel, la tira de fincas y el comparador
 node grande.js v66,v67       # 4.16 a 4.20 de 320 a 1440 px: cada función, la lista, las sugerencias, la tira, el comparador y 50 fincas
 node afinada.js              # la 04 afinada, de 320 a 1440 px en los dos idiomas: selector, filtros y sus cantidades, herramientas y páginas de finca
+node ligera.js 390 v72,v73   # las propuestas A, B y C: selector, panel, resultados, tarjetas y tira; sin datos, de 320 a 1440 px
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 
 Las pruebas toman la lista de versiones de `js/manifest.js`; con `DT_FORMS=v34,v41` se limitan a algunas. Como cada versión pone la navegación entre fincas en otro lugar (fila de retratos, columna, mapa, pestañas, puntos), las pruebas buscan los botones de finca (`[data-i-farm]`) fuera de los bloques de finca en vez de un selector fijo (`pruebas/forma4.js`).
 
 En 4.11, 4.13, 4.14 y 4.15, `cabecera-y-menus.js` marca un fallo esperado en el celular: después de «Ver lotes» el primer lote queda a unos 205 px del borde y la prueba pide 160 o menos. El lote se ve entero y recibe el foco; queda más abajo porque la barra de funciones y la tira de fincas quedan fijas bajo la cabecera.
+
+La página de atrás se queda quieta mientras hay un panel abierto. Los estilos del sitio (`html, body { overflow: clip visible !important }`) anulaban ese bloqueo en todas las versiones; ahora `js/herr.js` lo pone con prioridad y `pruebas/grande.js` mira el valor que de verdad aplica el navegador.
 
 ## Lo que cambia frente al sitio de hoy
 

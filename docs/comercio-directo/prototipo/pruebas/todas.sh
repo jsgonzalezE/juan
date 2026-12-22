@@ -20,6 +20,8 @@ for v in $FORMAS; do case "$v" in v6[1-5]) corre "movil-$v" node movil.js "$v" 3
 for v in $FORMAS; do case "$v" in v6[6-9]|v70) corre "grande-$v" node grande.js "$v";; esac; done
 # la 04 afinada
 case " $FORMAS " in *" v71 "*) corre afinada-chica node afinada.js 320,360,390; corre afinada-grande node afinada.js 768,1024,1440;; esac
+# las propuestas livianas A, B y C
+for v in $FORMAS; do case "$v" in v7[2-4]) corre "ligera-$v" node ligera.js 320,360,390,768,1024,1440 "$v";; esac; done
 corre teclado node teclado.js
 corre navegacion node navegacion.js 390,1280,1440 5,50
 corre cabecera-y-menus node cabecera-y-menus.js

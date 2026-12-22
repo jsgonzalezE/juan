@@ -242,7 +242,7 @@ a[data-dt-cart]{position:relative}
 /* toast */
 .dt-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483600;transform:translate(-50%,12px);max-width:min(92vw,420px);padding:12px 18px;border-radius:12px;background:#161513;color:#fff;font:400 13.5px/1.45 Poppins,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center}
 .dt-toast.is-in{opacity:1;transform:translate(-50%,0)}
-html.dt-lock,html.dt-lock body{overflow:hidden}
+html.dt-lock{overflow:hidden!important;scrollbar-gutter:stable}
 /* The site's tablet menu button floats above everything (its own z-index); it steps aside while one of this page's layers is open. */
 html.dt-lock .jcmt-toggle.jcmt-toggle{visibility:hidden}
 

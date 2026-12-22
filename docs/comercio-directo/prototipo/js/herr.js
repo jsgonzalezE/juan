@@ -403,10 +403,11 @@
     const d = r.height + 2 * pad <= s.height ? r.bottom - s.bottom + pad : r.top - s.top - pad;
     if (d > 1) sc.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
-  /* the page's scrollbar keeps its room while locked (no sideways jump on computers) */
+  /* the page's scrollbar keeps its room while locked (no sideways jump on computers).
+     The site's own CSS sets overflow on html with !important, so the lock has to carry it too or the page keeps moving behind */
   let locks = 0, prevOverflow = '', prevGutter = '', prevOver = '';
-  const unlock = () => { const de = document.documentElement; de.style.overflow = prevOverflow; de.style.scrollbarGutter = prevGutter; de.style.overscrollBehavior = prevOver; };
-  H.lock = (on) => { const de = document.documentElement; if (on) { if (!locks++) { prevOverflow = de.style.overflow; prevGutter = de.style.scrollbarGutter; prevOver = de.style.overscrollBehavior; if (window.innerWidth > de.clientWidth) de.style.scrollbarGutter = 'stable'; de.style.overflow = 'hidden'; de.style.overscrollBehavior = 'none'; } } else if (locks) { if (!--locks) unlock(); } };
+  const unlock = () => { const de = document.documentElement; de.style.removeProperty('overflow'); if (prevOverflow) de.style.overflow = prevOverflow; de.style.scrollbarGutter = prevGutter; de.style.overscrollBehavior = prevOver; };
+  H.lock = (on) => { const de = document.documentElement; if (on) { if (!locks++) { prevOverflow = de.style.overflow; prevGutter = de.style.scrollbarGutter; prevOver = de.style.overscrollBehavior; if (window.innerWidth > de.clientWidth) de.style.scrollbarGutter = 'stable'; de.style.setProperty('overflow', 'hidden', 'important'); de.style.overscrollBehavior = 'none'; } } else if (locks) { if (!--locks) unlock(); } };
   H.lock.reset = () => { if (locks) { locks = 0; unlock(); } };
   const tabbable = (box) => [...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]') && !(el.type === 'radio' && !el.checked && box.querySelector(`input[type=radio][name="${el.name}"]:checked`)));
   H.trap = (box, e) => {

@@ -30,25 +30,25 @@ const FORMS = F4.forms();
     try {
       await p.goto(BASE, { waitUntil: 'load' });
       await p.evaluate((s) => { sessionStorage.clear(); if (s > 5) sessionStorage.setItem('dt:scale', String(s)); }, n);
-      await p.goto(`${BASE}#${id}-es`, { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await p.waitForSelector('[data-f-q]');
+      await p.goto(`${BASE}#${id}-es`, { waitUntil: 'load' }); await p.reload({ waitUntil: 'load' }); await F4.ready(p); const panel = await F4.inPanel(p);
       const n0 = await nav();
       ok(n0 === n, `${tag} the farm navigation reaches ${n0} farms at start (want ${n})`);
 
       at('search'); /* typing narrows the results and the focus stays in the box */
-      await p.click('[data-f-q]'); await p.keyboard.type('geisha', { delay: 25 }); await p.waitForTimeout(350);
+      await F4.openSearch(p); await p.click('[data-f-q]'); await p.keyboard.type('geisha', { delay: 25 }); await p.waitForTimeout(350);
       ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-f-q]')), `${tag} typing lost the focus: ${await active()}`);
       const cards = await p.$$eval('#dt-main [data-lotcard]', (c) => c.map((x) => x.getAttribute('data-lotcard')));
       ok(cards.length > 0 && cards.every((c) => /gesha/.test(c)), `${tag} «geisha» shows other coffees: ${cards.slice(0, 4)}`);
       ok(/1 lote|\d+ lotes/.test(await p.textContent('[data-f-count]')), `${tag} result count: ${await p.textContent('[data-f-count]')}`);
       const full = await p.$('[data-f-full]'); ok(!!full, `${tag} no «see them all» for a farm cut by the search`);
-      if (full) { const c0 = cards.length; await full.click(); await p.waitForTimeout(200); ok((await p.$$eval('#dt-main [data-lotcard]', (c) => c.length)) > c0, `${tag} «see them all» did not add the farm's other lots`); }
-      await p.focus('[data-f-q]'); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+      if (full) { const c0 = cards.length; await F4.closeSearch(p); await full.click(); await p.waitForTimeout(200); ok((await p.$$eval('#dt-main [data-lotcard]', (c) => c.length)) > c0, `${tag} «see them all» did not add the farm's other lots`); }
+      await F4.openSearch(p); await p.focus('[data-f-q]'); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
       ok((await nav()) === n0 && (await p.inputValue('[data-f-q]')) === '', `${tag} Escape did not clear the search`);
 
       at('nothing found');
       await p.fill('[data-f-q]', 'zzzz'); await p.waitForTimeout(350);
       ok(!!(await p.$('#dt-main .dt-none')) && (await F4.blocks(p)).length === 0 && (await nav()) === 0, `${tag} no «nothing found» card, or farms still offered (${await nav()})`);
-      await p.click('[data-f-clear="res"]'); await p.waitForTimeout(200);
+      await F4.closeSearch(p); await p.click('[data-f-clear="res"]'); await p.waitForTimeout(200);
       ok((await nav()) === n0, `${tag} «see every farm» did not bring them back`);
 
       at('filters'); /* filters, with the keyboard: Enter opens them (or they are always open), Space presses a choice */
@@ -58,6 +58,7 @@ const FORMS = F4.forms();
         ok(await p.evaluate(() => !document.querySelector('#dt-find-p').hidden && document.querySelector('[data-f-toggle]').getAttribute('aria-expanded') === 'true'), `${tag} Enter did not open the filters`);
       } else ok(await F4.shown(p, '#dt-find-p'), `${tag} no filters button and the filters are not shown`);
       ok((await over()) <= 0, `${tag} overflow with the filters open: ${await over()}px`);
+      await F4.moreFilters(p);
       await p.focus('[data-f-k="town"][data-f-v="acevedo"]'); await p.keyboard.press('Space'); await p.waitForTimeout(150);
       await p.focus('[data-f-k="proc"][data-f-v="washed"]'); await p.keyboard.press('Space'); await p.waitForTimeout(150);
       ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-f-v="washed"]')), `${tag} pressing a filter lost the focus: ${await active()}`);
@@ -72,6 +73,7 @@ const FORMS = F4.forms();
       await p.evaluate(() => DT.setLang('es')); await p.waitForTimeout(250);
       at('remove chip'); /* remove one filter: the focus goes back to the filters (their button, or the filter column when it is always open).
          A version whose filter column shows every choice as a checkbox hides the chips: there the same choice is pressed again. */
+      await F4.closeSearch(p);
       const chips = await F4.shown(p, '.dt-chipx[data-f-rm="town"]');
       if (chips) await p.click('.dt-chipx[data-f-rm="town"]');
       else { await p.focus('[data-f-k="town"][data-f-v="acevedo"]'); await p.keyboard.press('Space'); }
@@ -110,7 +112,7 @@ const FORMS = F4.forms();
         ok(find, `${tag} halfway down the search is out of reach (no search box or [data-x-find] in view)`);
         if (find) {
           await p.evaluate(() => { const f = [...document.querySelectorAll('[data-x-find]')].find((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.top >= 0 && r.bottom <= innerHeight; }); f.click(); }); await p.waitForTimeout(450);
-          ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-f-q]')), `${tag} the search button did not reach the search`);
+          ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-f-q]')) || (panel && await F4.inView(p, '[data-f-q]') && await p.evaluate(() => !!document.activeElement.closest('[role="dialog"]'))), `${tag} the search button did not reach the search`); await F4.closeSearch(p);
         }
       }
       if (n > 10) {
@@ -123,11 +125,11 @@ const FORMS = F4.forms();
       }
 
       at('coffee and back'); /* a coffee and back: the search is still there */
-      await p.fill('[data-f-q]', 'geisha'); await p.waitForTimeout(350);
+      await F4.openSearch(p); await p.fill('[data-f-q]', 'geisha'); await p.waitForTimeout(350); await F4.closeSearch(p);
       const lot = await p.evaluate(() => { const a = [...document.querySelectorAll('#dt-main a[data-lotcard]')].find((x) => !x.classList.contains('is-off')); a.scrollIntoView({ block: 'center' }); window.__y = window.scrollY; a.click(); return a.getAttribute('data-lotcard'); });
       await p.waitForSelector('#pp-name');
       ok(p.url().includes('/lote/' + lot), `${tag} the coffee did not open its page`);
-      await p.evaluate(() => document.querySelector('.pdp__back').click()); await p.waitForSelector('[data-f-q]'); await p.waitForTimeout(300);
+      await p.evaluate(() => document.querySelector('.pdp__back').click()); await F4.ready(p); await p.waitForTimeout(300);
       const back = await p.evaluate(() => ({ q: document.querySelector('[data-f-q]').value, y: window.scrollY, want: window.__y }));
       ok(back.q === 'geisha' && Math.abs(back.y - back.want) < 80, `${tag} back from the coffee: ${JSON.stringify(back)}`);
       ok((await over()) <= 0, `${tag} horizontal overflow: ${await over()}px`);

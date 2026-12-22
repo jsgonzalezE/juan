@@ -42,3 +42,12 @@ exports.inView = (p, sel) => p.evaluate((s) => [...document.querySelectorAll(s)]
 
 /* top of a farm block in the window */
 exports.top = (p, id) => p.evaluate((id) => { const el = document.getElementById('x-f-' + id); return el ? Math.round(el.getBoundingClientRect().top) : null; }, id);
+
+/* The light forms (v72-v74) keep the search inside a panel that a button opens. These three let the same test run on every form:
+   ready waits for the page, openSearch opens that panel with its button if the search is not on the page, closeSearch closes it. */
+exports.ready = async (p) => { await p.waitForSelector('[data-f-q]', { state: 'attached' }); if (!(await p.$('[role="dialog"] [data-f-q]'))) await p.waitForSelector('[data-f-q]'); };
+exports.inPanel = (p) => p.evaluate(() => !!document.querySelector('[role="dialog"] [data-f-q]'));
+exports.openSearch = async (p) => { if (await exports.shown(p, '[data-f-q]')) return; await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(120); await p.click('[data-f-toggle]'); await p.waitForSelector('[data-f-q]'); await p.waitForTimeout(120); };
+/* some filters of the light forms sit under «Más filtros» */
+exports.moreFilters = async (p) => { const s = await p.$('#dt-find-p details:not([open])>summary'); if (s) { await s.focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(80); } };
+exports.closeSearch = async (p) => { if (!(await exports.inPanel(p)) || !(await exports.shown(p, '[data-f-q]'))) return; await p.click('button[data-k-fclose]:not([data-k-fdone])'); await p.waitForTimeout(150); };
