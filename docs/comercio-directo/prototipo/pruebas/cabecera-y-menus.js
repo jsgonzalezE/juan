@@ -1,10 +1,15 @@
 // node cabecera-y-menus.js : header, site menus, search and footer of the prototype shell at the audit widths (G6), ES and EN.
 // The shell is the same for every version, so most checks run on v34 (form 4); the hero checks run on every form in js/manifest.js.
+// To run it in parts at the same time: DT_LANGS=es or en, and DT_PARTE=menus (shell) or versiones (hero, on DT_FORMS). By default it runs everything.
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const UA_PAD = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const VERS = require('./forma4').forms();
+const LANGS = (process.env.DT_LANGS || 'es,en').split(',');
+const PARTE = process.env.DT_PARTE || 'todo';
+if (!['todo', 'menus', 'versiones'].includes(PARTE) || LANGS.some((l) => !['es', 'en'].includes(l))) { console.error('DT_PARTE: todo, menus or versiones · DT_LANGS: es,en'); process.exit(2); }
+const VERS = PARTE === 'menus' ? [] : require('./forma4').forms();
+const MENU_LANGS = PARTE === 'versiones' ? [] : LANGS;
 const NAME = { es: 'Comercio directo', en: 'Direct Trade' };
 const NAV = { es: ['Café verde', 'Café tostado', 'Comercio directo', 'Escuela de Café', 'Accesorios', 'Noticias y eventos'], en: ['Green Coffee', 'Roasted Coffee', 'Direct Trade', 'The Academy', 'Accessories', 'News & Events'] };
 const LOTS = { es: 'Ver los lotes', en: 'See the lots' };
@@ -47,7 +52,7 @@ const state = (p) => p.evaluate(() => {
   const b = await chromium.launch();
 
   /* ---------- 1. layout at every audit width ---------- */
-  for (const lang of ['es', 'en']) for (const w of [320, 390, 767, 768, 1024, 1200, 1279, 1280, 1440]) {
+  for (const lang of MENU_LANGS) for (const w of [320, 390, 767, 768, 1024, 1200, 1279, 1280, 1440]) {
     const { ctx, p, errs } = await open(b, w, lang); await p.evaluate(HELP);
     const s = await state(p); const T = `${lang} ${w}`; const P = s.pieces;
     check(`${T}: header height`, s.header && s.header.h === (w < 768 ? 88 : 80) && s.header.t === 0, s.header);
@@ -87,7 +92,7 @@ const state = (p) => p.evaluate(() => {
       railScroll: riel ? [riel.scrollHeight, riel.clientHeight, getComputedStyle(riel).overflowY] : null, extra: [...capa.querySelectorAll('.jcmt-cuenta a')].filter((a) => vis(a)).map((a) => a.textContent.trim()), langs: [...capa.querySelectorAll('.jcmt-lang a')].map((a) => ({ t: a.textContent.trim(), cur: a.getAttribute('aria-current'), box: vis(a) })),
       active: document.activeElement ? (document.activeElement.className || document.activeElement.tagName) : '', activeIn: capa.contains(document.activeElement), vh: window.innerHeight, vw: document.documentElement.clientWidth, docW: document.documentElement.scrollWidth, scrollY: Math.round(window.scrollY), layer: !!document.querySelector('.dt-layer'), dtLang: window.DT.lang, hash: location.hash };
   });
-  for (const lang of ['es', 'en']) for (const [w, h, touch] of [[768, 1024, false], [768, 1024, true], [1024, 768, false], [1024, 768, true], [1200, 900, false], [1279, 800, false]]) {
+  for (const lang of MENU_LANGS) for (const [w, h, touch] of [[768, 1024, false], [768, 1024, true], [1024, 768, false], [1024, 768, true], [1200, 900, false], [1279, 800, false]]) {
     const { ctx, p, errs } = await open(b, w, lang, { h, touch }); await p.evaluate(HELP);
     const T = `tablet ${lang} ${w}×${h}${touch ? ' touch' : ''}`; const go = async (sel) => { if (touch) await p.tap(sel); else await p.click(sel); await p.waitForTimeout(450); };
     let s = await tab(p);
@@ -153,7 +158,7 @@ const state = (p) => p.evaluate(() => {
     await ctx.close();
   }
   // keyboard and resize (mouse context)
-  for (const lang of ['es', 'en']) {
+  for (const lang of MENU_LANGS) {
     const { ctx, p, errs } = await open(b, 1024, lang, { h: 768 }); await p.evaluate(HELP); const T = `tablet keys ${lang}`;
     await p.keyboard.press('Tab'); let s = await tab(p);
     check(`${T}: the first Tab lands on the menu button`, /jcmt-toggle/.test(s.active), s.active);
@@ -193,7 +198,7 @@ const state = (p) => p.evaluate(() => {
       results: bus ? [...bus.querySelectorAll('.jmb-resu a')].filter((a) => vis(a)).map((a) => a.textContent.trim()) : [], layer: !!document.querySelector('.dt-layer'), dtLang: window.DT.lang, hash: location.hash, docW: html.scrollWidth, vw: html.clientWidth, scrollY: Math.round(window.scrollY) };
   });
   const HT = '.elementor-element-678c9fa0:not(.elementor-sticky__spacer)';
-  for (const lang of ['es', 'en']) for (const w of [320, 390]) {
+  for (const lang of MENU_LANGS) for (const w of [320, 390]) {
     const { ctx, p, errs } = await open(b, w, lang); await p.evaluate(HELP); const T = `phone ${lang} ${w}`;
     const tap = async (sel) => { await p.tap(sel); await p.waitForTimeout(450); };
     await tap(`${HT} .elementor-menu-toggle`); let s = await ph(p);
@@ -250,7 +255,7 @@ const state = (p) => p.evaluate(() => {
   }
 
   /* ---------- 4. desktop ---------- */
-  for (const lang of ['es', 'en']) for (const w of [1280, 1440]) {
+  for (const lang of MENU_LANGS) for (const w of [1280, 1440]) {
     const { ctx, p, errs } = await open(b, w, lang); await p.evaluate(HELP); const T = `desktop ${lang} ${w}`; const other = lang === 'es' ? 'en' : 'es';
     const url = p.url();
     await p.click(`${HT} .elementor-nav-menu--main a[aria-current="page"]`); await p.waitForTimeout(300);
@@ -271,7 +276,7 @@ const state = (p) => p.evaluate(() => {
   }
 
   /* ---------- 5. hero on every form, narrow phones to computers ---------- */
-  for (const ver of VERS) for (const lang of ['es', 'en']) for (const w of [320, 360, 390, 768, 1440]) {
+  for (const ver of VERS) for (const lang of LANGS) for (const w of [320, 360, 390, 768, 1440]) {
     const { ctx, p } = await open(b, w, lang, { ver }); await p.evaluate(HELP); const T = `hero ${ver} ${lang} ${w}`;
     const r = await p.evaluate(() => {
       const vis = window.__vis; const hero = document.querySelector('.dt-hero'); const pre = hero.querySelector('.banner-pretitle'); const h1 = hero.querySelector('h1'); const btn = hero.querySelector('a[href="#dt-lots"]');

@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. La idea parte de la versión «Retratos de finca»:
+Queda **la forma 4 («Todas a la vista»)**, la que se eligió, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -71,6 +71,22 @@ Las funciones, en este orden: Buscar y filtrar, Compara tus cafés, Encuentra tu
 
 Las cinco usan las mismas piezas de `js/herr.js` (íconos, nombres, contenido de cada panel, casilla «Comparar» y memoria de lo elegido), así que solo cambia dónde está la barra y cómo se abre cada panel.
 
+## Cinco opciones con las fincas en grande y un buscador discreto (4.16 a 4.20)
+
+Responden a lo que se dijo de las anteriores: gusta más la 4.10, con las fincas en fotos grandes, y también tener buscador, pero uno normal que no invada. Las cinco tienen las mismas funciones que 4.11 a 4.15; cambia dónde viven. Cambian en la computadora y en el celular.
+
+| N.º | Dirección | Nombre | Dónde están el buscador y las funciones |
+|---|---|---|---|
+| 4.16 | `#v66-es` | Buscador y un botón | Un campo de búsqueda con los filtros adentro y un solo botón, «Herramientas», que abre una lista corta con íconos. El mismo botón queda en la tira de fincas al bajar. |
+| 4.17 | `#v67-es` | Buscador que sugiere | Solo el buscador. Al tocarlo muestra las fincas y las funciones; al escribir, las fincas y los cafés que coinciden, con su precio. En el celular, las fincas van en un mosaico de dos columnas. |
+| 4.18 | `#v68-es` | Enlaces bajo las fotos | Las funciones son enlaces con ícono en una línea bajo las fotos. En la computadora se abren ahí mismo; en el celular suben desde abajo. |
+| 4.19 | `#v69-es` | Fincas primero | Las fotos abren la página, más grandes que en las demás; después, encima de los lotes, una línea con el buscador, el orden y las funciones como íconos. |
+| 4.20 | `#v70-es` | Solo lo necesario | El buscador es una línea fina junto al título. «Encuentra tu café» está junto a las fotos, «Comparar» aparece al marcar un lote y el resto cierra la página. |
+
+Lo que se afinó en las cinco: fotos de finca verticales y más grandes, con la sombra solo detrás del texto; «Fincas / Caficultores» como dos pestañas de texto; el orden como palabras, sin caja; una sola tira delgada (50 px) al bajar, sin botones negros; «Comparar» como casilla sencilla, y un botón flotante que solo aparece cuando hay algo elegido. Cada función se abre en un único panel: desde la derecha en la computadora y desde abajo en el celular.
+
+Comparten `js/grande.js` (medidas, tira, lista, panel y foco); cada archivo de versión solo decide dónde va cada pieza.
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -92,8 +108,9 @@ Las cinco usan las mismas piezas de `js/herr.js` (íconos, nombres, contenido de
 | `js/data.js` | Fincas y lotes de ejemplo, en español e inglés. |
 | `js/jmb.js`, `js/jmt.js` | Copias del menú de teléfono y del menú de tableta del sitio, con la categoría nueva. El comentario inicial de cada archivo lista los cambios. |
 | `js/herr.js` | Las herramientas de las opciones 4.11 a 4.15: íconos, nombres y el contenido de cada panel. Cada opción decide dónde va la barra y cómo se abre el panel. |
+| `js/grande.js` | La base de las opciones 4.16 a 4.20: fotos grandes, buscador, tira delgada, lista de herramientas y panel. Usa el contenido de `js/herr.js`. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10 `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10 y `v61` a `v65` son las opciones de herramientas 4.11 a 4.15. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15 y `v66` a `v70` son las opciones 4.16 a 4.20. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 
@@ -115,7 +132,9 @@ node compra.js http://127.0.0.1:8765 v34   # reglas de compra en una versión
 node teclado.js              # el mismo recorrido solo con teclado, a 1440 px
 node navegacion.js           # buscador, filtros, «Ver más» y la navegación entre fincas de cada versión, con 5 y con 50 fincas
 node cabecera-y-menus.js     # cabecera, menús, buscador y pie
+DT_PARTE=menus DT_LANGS=es node cabecera-y-menus.js   # la misma por partes (menus o versiones; es o en), para correrlas a la vez
 node movil.js v61            # en el celular (360 y 390 px): cada función de 4.11 a 4.15 abre y cierra su panel, la tira de fincas y el comparador
+node grande.js v66,v67       # 4.16 a 4.20 de 320 a 1440 px: cada función, la lista, las sugerencias, la tira, el comparador y 50 fincas
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 
