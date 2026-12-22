@@ -94,8 +94,8 @@
   const hayL = (l) => words(`l:${l.id}`, () => [l.name, l.variety, ...both(l.process), ...both(l.notes), ...both(l.harvest)]);
   const list = (x) => (Array.isArray(x) ? x.map(String) : []);
   F.q = () => String(DT.kept('q', '') || '');
-  F.f = () => { const f = DT.kept('flt', null) || {}; return { town: list(f.town), proc: list(f.proc), vari: list(f.vari), taste: list(f.taste), price: list(f.price), now: list(f.now) }; };
-  F.KEYS = ['now', 'town', 'taste', 'proc', 'price', 'vari'];
+  F.f = () => { const f = DT.kept('flt', null) || {}; return { town: list(f.town), proc: list(f.proc), vari: list(f.vari), taste: list(f.taste), price: list(f.price), max: list(f.max), now: list(f.now) }; };
+  F.KEYS = ['now', 'town', 'taste', 'proc', 'price', 'max', 'vari'];
   F.n = () => { const f = F.f(); return F.KEYS.reduce((a, k) => a + f[k].length, 0); };
   F.active = () => !!F.q().trim() || F.n() > 0;
   F.more = () => Math.max(0, Math.floor(Number(DT.kept('more', 0)) || 0));
@@ -103,6 +103,7 @@
   F.reset = () => { DT.keep('full', []); DT.keep('more', 0); };
   F.clear = () => { DT.keep('q', ''); DT.keep('flt', {}); F.reset(); };
   const PROC = ['washed', 'honey', 'natural'];
+  F.CEIL = [18, 20, 22, 25];
   F.opts = () => ({
     town: Object.keys(DT.towns).filter((id) => DT.growers.some((g) => g.town === id)).map((id) => [id, DT.town(id).name]),
     proc: [...new Map(DT.lots.map((l) => [DT.norm(l.process.en), DT.t(l.process)])).entries()].sort((a, b) => ((PROC.indexOf(a[0]) + 1) || 9) - ((PROC.indexOf(b[0]) + 1) || 9)),
@@ -110,6 +111,8 @@
     /* the next three are offered only by the forms that draw them (v71) */
     taste: [['choco', T('Chocolate', 'Chocolate')], ['caramel', T('Caramel and panela', 'Caramelo y panela')], ['fruit', T('Ripe fruit', 'Fruta madura')], ['citrus', T('Citrus', 'Cítrico')], ['flower', T('Floral', 'Floral')]],
     price: [['a', T(`Up to ${DT.money(20)}`, `Hasta ${DT.money(20)}`)], ['b', T(`${DT.money(21)} to ${DT.money(25)}`, `${DT.money(21)} a ${DT.money(25)}`)], ['c', T(`Over ${DT.money(25)}`, `Más de ${DT.money(25)}`)]],
+    /* a ceiling instead of bands: one choice at a time (v75) */
+    max: F.CEIL.filter((c) => DT.openLots().some((l) => DT.fromPrice(l) <= c)).map((c) => [String(c), T(`Up to ${DT.money(c)}`, `Hasta ${DT.money(c)}`)]),
     now: [['1', T('Available today', 'Disponible hoy')]]
   });
   /* tasting notes by family, read in English so both languages filter the same lots */
@@ -120,11 +123,12 @@
     citrus: ['citrus', 'orange', 'tangerine', 'lime', 'lemon', 'bergamot', 'grapefruit'],
     flower: ['rose', 'jasmine', 'hibiscus', 'flower']
   };
+  F.family = FAMILY;
   F.tastes = (l) => { const n = l.notes.en.join(' ').toLowerCase(); return Object.keys(FAMILY).filter((k) => FAMILY[k].some((w) => n.includes(w))); };
   F.band = (l) => { if (!DT.isOpen(l)) return ''; const p = DT.fromPrice(l); return p <= 20 ? 'a' : p <= 25 ? 'b' : 'c'; };
   const okLot = (l, f) => (!f.proc.length || f.proc.includes(DT.norm(l.process.en))) && (!f.vari.length || f.vari.includes(l.variety))
-    && (!f.taste.length || F.tastes(l).some((x) => f.taste.includes(x))) && (!f.price.length || f.price.includes(F.band(l))) && (!f.now.length || DT.isOpen(l));
-  const lotKeys = ['proc', 'vari', 'taste', 'price', 'now'];
+    && (!f.taste.length || F.tastes(l).some((x) => f.taste.includes(x))) && (!f.price.length || f.price.includes(F.band(l))) && (!f.max.length || (DT.isOpen(l) && DT.fromPrice(l) <= Math.max(...f.max.map(Number)))) && (!f.now.length || DT.isOpen(l));
+  const lotKeys = ['proc', 'vari', 'taste', 'price', 'max', 'now'];
   /* the farms that answer the search, each with the lots that answer it.
      r.lots = what to show, r.all = every lot of the farm, r.hit = how many answer, r.cut = some are left out */
   F.res = (over) => {
@@ -152,13 +156,13 @@
   F.cutNote = (r) => (r.cut ? `<p class="dt-small dt-cut">${esc(T(`Showing ${r.lots.length} of this farm's ${r.all.length} lots.`, `Mostramos ${r.lots.length} de los ${r.all.length} lotes de esta finca.`))} <button type="button" class="dt-link" data-f-full="${esc(r.g.id)}">${esc(T('See them all', 'Ver todos'))}</button></p>` : '');
   F.empty = () => `<div class="dt-card dt-card--paper dt-none"><p class="dt-title dt-title--sm" role="heading" aria-level="3">${esc(T('Nothing matches that', 'No encontramos nada así'))}</p><p class="dt-text">${esc(T('Try another word or remove a filter. You can search by farm, grower, town, variety, process or tasting note.', 'Prueba con otra palabra o quita un filtro. Puedes buscar por finca, caficultor, municipio, variedad, proceso o nota de taza.'))}</p><button type="button" class="dt-btn dt-btn--sm" data-f-clear="res">${esc(T('See every farm', 'Ver todas las fincas'))}</button></div>`;
   /* what the search found and what is switched on, each with its own way out */
-  const count = (v) => { if (!F.active()) return ''; const res = F.res(); const nl = res.reduce((a, r) => a + r.hit, 0); return res.length ? `${res.length} ${I.noun(I.view(v), res.length)} · ${nl} ${T(nl === 1 ? 'lot' : 'lots', nl === 1 ? 'lote' : 'lotes')}` : T('No results', 'Sin resultados'); };
-  const chips = () => {
+  const count = (v) => { if (!F.active()) return ''; const res = F.res(); const nl = res.reduce((a, r) => a + r.hit, 0); return res.length ? `${res.length} ${I.noun(I.view(v), res.length)} · ${v && v.foundText ? v.foundText(res) : `${nl} ${v && v.noun ? v.noun(nl) : T(nl === 1 ? 'lot' : 'lots', nl === 1 ? 'lote' : 'lotes')}`}` : T('No results', 'Sin resultados'); };
+  const chips = (v) => {
     if (!F.active()) return '';
     const f = F.f(); const o = F.opts(); const q = F.q().trim(); const out = [];
     const chip = (k, val, text) => `<button type="button" class="dt-chipx" data-f-rm="${k}" data-f-v="${esc(val)}" aria-label="${esc(T(`Remove ${text}`, `Quitar ${text}`))}"><span>${esc(text)}</span>${DT.icon('x')}</button>`;
     if (q) out.push(chip('q', '', `“${q}”`));
-    F.KEYS.forEach((k) => f[k].forEach((val) => out.push(chip(k, val, (o[k].find((x) => x[0] === val) || [0, val])[1]))));
+    F.KEYS.forEach((k) => f[k].forEach((val) => out.push(chip(k, val, (v && v.word && v.word(k, val)) || (o[k].find((x) => x[0] === val) || [0, val])[1]))));
     return out.join('') + (out.length > 1 ? `<button type="button" class="dt-link dt-find__clear" data-f-clear="bar">${esc(T('Clear all', 'Borrar todo'))}</button>` : '');
   };
   F.bar = (v) => {
@@ -185,7 +189,7 @@
     const x = box.querySelector('[data-f-qx]'); if (x) x.hidden = !(inp && inp.value);
     const sum = box.querySelector('[data-f-sum]'); if (sum) sum.classList.toggle('is-on', F.active());
     const c = box.querySelector('[data-f-count]'); const txt = count(v); if (c && c.textContent !== txt) c.textContent = txt;
-    const ch = box.querySelector('[data-f-chips]'); if (ch) ch.innerHTML = chips();
+    const ch = box.querySelector('[data-f-chips]'); if (ch) ch.innerHTML = chips(v);
     if (v.syncBar) v.syncBar(root, DT);
   };
   F.countText = count; F.chipsHtml = chips;
@@ -220,7 +224,7 @@
       if (el.hasAttribute('data-f-k') || el.hasAttribute('data-f-rm')) {
         const k = el.getAttribute('data-f-k') || el.getAttribute('data-f-rm'); const val = el.getAttribute('data-f-v');
         if (k === 'q') { const inp = input(); if (inp) inp.value = ''; DT.keep('q', ''); }
-        else { const f = F.f(); if (!f[k]) return; f[k] = f[k].includes(val) ? f[k].filter((x) => x !== val) : f[k].concat(val); DT.keep('flt', f); }
+        else { const f = F.f(); if (!f[k]) return; f[k] = f[k].includes(val) ? f[k].filter((x) => x !== val) : el.hasAttribute('data-f-one') ? [val] : f[k].concat(val); DT.keep('flt', f); }
         F.reset(); apply(); if (el.hasAttribute('data-f-rm')) I.focus(tg); return;
       }
       if (el.hasAttribute('data-f-qx')) { const inp = input(); if (inp) inp.value = ''; DT.keep('q', ''); F.reset(); apply(); I.focus(inp); return; }

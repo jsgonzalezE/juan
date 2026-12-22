@@ -39,7 +39,8 @@ const FORMS = F4.forms();
       ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-f-q]')), `${tag} typing lost the focus: ${await active()}`);
       const cards = await p.$$eval('#dt-main [data-lotcard]', (c) => c.map((x) => x.getAttribute('data-lotcard')));
       ok(cards.length > 0 && cards.every((c) => /gesha/.test(c)), `${tag} «geisha» shows other coffees: ${cards.slice(0, 4)}`);
-      ok(/1 lote|\d+ lotes/.test(await p.textContent('[data-f-count]')), `${tag} result count: ${await p.textContent('[data-f-count]')}`);
+      /* a form may call them coffees instead of lots */
+      ok(/1 (lote|café)|\d+ (lotes|cafés)/.test(await p.textContent('[data-f-count]')), `${tag} result count: ${await p.textContent('[data-f-count]')}`);
       const full = await p.$('[data-f-full]'); ok(!!full, `${tag} no «see them all» for a farm cut by the search`);
       if (full) { const c0 = cards.length; await F4.closeSearch(p); await full.click(); await p.waitForTimeout(200); ok((await p.$$eval('#dt-main [data-lotcard]', (c) => c.length)) > c0, `${tag} «see them all» did not add the farm's other lots`); }
       await F4.openSearch(p); await p.focus('[data-f-q]'); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
@@ -94,9 +95,25 @@ const FORMS = F4.forms();
       if (strip) ok(!(await p.$eval('[data-x-mini]', (m) => m.classList.contains('is-shown'))), `${tag} the strip shows over the portraits`);
       else ok(id !== 'v34' && w >= 768, `${tag} the strip of farms is missing`);
       await p.evaluate((gid) => { const b = document.getElementById('x-f-' + gid); window.scrollTo(0, b.getBoundingClientRect().top + window.scrollY - 150); }, second); await p.waitForTimeout(400);
+      /* a form may fold the farms of the strip into a picker on phones: it opens a list with every farm and marks the one being read */
+      const picker = await F4.shown(p, '[data-x-mini].is-shown [data-d-pick]');
+      if (picker) {
+        await p.click('[data-d-pick]'); await p.waitForTimeout(250);
+        const m = await p.evaluate(() => { const m = document.querySelector('[data-d-menu]'); const c = m.querySelector('[aria-current="true"]'); return { open: !m.hidden, n: m.querySelectorAll('[data-i-farm]').length, cur: c && c.getAttribute('data-i-farm'), fits: m.getBoundingClientRect().bottom <= innerHeight && m.getBoundingClientRect().left >= 0 && m.getBoundingClientRect().right <= innerWidth }; });
+        ok(m.open && m.fits && m.n >= ids.length && m.cur === second, `${tag} the farm picker: ${JSON.stringify(m)} (want ${ids.length} farms or more, ${second} marked)`);
+      }
       const seen = await F4.navInView(p);
-      /* phones show the strip, a sliding row with one or two chips whole; computers must show at least two farms */
-      ok(seen.length >= (w < 768 ? 1 : 2), `${tag} halfway down only ${seen.length} farm button(s) in view`);
+      /* phones show the strip, a sliding row with one or two chips whole, or the open picker with four or more; computers must show at least two farms */
+      ok(seen.length >= (picker ? Math.min(ids.length, 4) : w < 768 ? 1 : 2), `${tag} halfway down only ${seen.length} farm button(s) in view`);
+      if (picker) {
+        await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+        ok(await p.evaluate(() => document.querySelector('[data-d-menu]').hidden && document.activeElement === document.querySelector('[data-d-pick]')), `${tag} Escape does not close the farm picker, or the place is lost`);
+        /* and it takes you to a farm: the last one of the page */
+        const last = ids[ids.length - 1]; await p.click('[data-d-pick]'); await p.waitForTimeout(200); await p.click(`[data-d-menu] [data-i-farm="${last}"]`); await p.waitForTimeout(700);
+        const t = await F4.top(p, last); const st = await p.evaluate(() => ({ shut: document.querySelector('[data-d-menu]').hidden, cur: document.querySelector('[data-d-cur]').textContent.trim() }));
+        ok(t !== null && t >= 0 && t < 420 && st.shut && st.cur.length > 0, `${tag} the farm picker did not bring ${last} to the top: top ${t}, ${JSON.stringify(st)}`);
+        await p.evaluate((gid) => { const b = document.getElementById('x-f-' + gid); window.scrollTo(0, b.getBoundingClientRect().top + window.scrollY - 150); }, second); await p.waitForTimeout(400);
+      }
       if (strip) {
         const s = await p.evaluate(() => ({ shown: document.querySelector('[data-x-mini]').classList.contains('is-shown'), on: (document.querySelector('.x-chip.is-on') || {}).dataset }));
         ok(s.shown && s.on && s.on.iFarm === second, `${tag} the strip: ${JSON.stringify(s)} (want ${second} on)`);

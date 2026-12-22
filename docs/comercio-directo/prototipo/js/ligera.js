@@ -50,7 +50,7 @@
         <div class="l-sheet__f"><button type="button" class="dt-link" data-f-clear="in" data-k-fclear>${esc(T('Clear all', 'Borrar todo'))}</button><button type="button" class="dt-btn" data-k-fclose data-k-fdone></button></div>
       </div>`;
   };
-  L.found = (v) => `<div class="dt-find__sum${F.active() ? ' is-on' : ''}" data-f-sum><p class="dt-find__count" role="status" data-f-count>${esc(F.countText(v))}</p><span class="dt-find__chips" data-f-chips>${F.chipsHtml()}</span></div>`;
+  L.found = (v) => `<div class="dt-find__sum${F.active() ? ' is-on' : ''}" data-f-sum><p class="dt-find__count" role="status" data-f-count>${esc(F.countText(v))}</p><span class="dt-find__chips" data-f-chips>${F.chipsHtml(v)}</span></div>`;
   L.open = (root, v, open, o = {}) => {
     const p = root.querySelector('#dt-find-p'); if (!p || p.hidden === !open) return;
     const tg = root.querySelector('[data-f-toggle]'); const dim = root.querySelector('.k-dim');
@@ -72,7 +72,7 @@
     const tag = DT.isLow(l) ? T('Last kilos', 'Últimos kilos') : l.isNew ? T('New', 'Nuevo') : '';
     return `<a class="dt-prod l-card" href="${DT.lotHref(l.id)}" data-lotcard="${esc(l.id)}">
       <span class="dt-prod__media">${DT.bag(l, o)}${tag ? `<span class="dt-prod__tag">${esc(tag)}</span>` : ''}</span>
-      <span class="dt-prod__body"><span class="dt-prod__name">${esc(DT.lotTitle(l))}</span><span class="dt-prod__notes">${esc(L.taste(l))}</span>
+      <span class="dt-prod__body"><span class="dt-prod__name">${esc(DT.lotTitle(l))}</span><span class="dt-prod__notes">${esc(o.notes || L.taste(l))}</span>
         <span class="dt-prod__price">${esc(DT.money(DT.fromPrice(l)))} <small>· ${esc(DT.t(DT.data.formats.roasted.sizes[0]))}</small></span>
         <span class="dt-prod__stock">${esc(T(`${DT.kgText(DT.avail(l))} left`, `Quedan ${DT.kgText(DT.avail(l))}`))}</span></span></a>`;
   };
@@ -101,8 +101,8 @@
     lotPage: true, defView: 'farm', pageSize: 6,
     render() {
       const view = I.view(this); const res = L.res(); this._cur = null;
-      return `<section class="dt-sec x-pick" id="x-farms"><div class="dt-wrap--wide"><div class="l-find" data-f>${this.top(this, res, view)}${this.ownSum ? '' : L.found(this)}${L.sheet()}</div></div></section>
-      <section class="dt-sec x-all" id="x-all">${L.strip(this, res, view)}<div class="dt-wrap--wide" data-x-list>${this.list(res, view)}</div></section>
+      return `<section class="dt-sec x-pick" id="x-farms"><div class="dt-wrap--wide"><div class="l-find" data-f>${this.top(this, res, view)}${this.ownSum ? '' : L.found(this)}${this.sheet ? this.sheet(this) : L.sheet()}</div></div></section>
+      <section class="dt-sec x-all" id="x-all">${this.strip ? this.strip(this, res, view) : L.strip(this, res, view)}<div class="dt-wrap--wide" data-x-list>${this.list(res, view)}</div></section>
       <section class="dt-sec">${DT.howCard()}</section>`;
     },
     list(res, view) {
@@ -112,18 +112,18 @@
     },
     fill(root) {
       const view = I.view(this); const res = L.res(); const set = (sel, html) => { const el = root.querySelector(sel); if (el) el.innerHTML = html; };
-      if (this.index) set('[data-x-idx]', this.index(res, view)); set('[data-x-chips]', L.chips(res, view, this._cur || I.sel())); set('[data-x-list]', this.list(res, view)); this.after(root);
+      if (this.index) set('[data-x-idx]', this.index(res, view)); set('[data-x-chips]', (this.chips || L.chips)(res, view, this._cur || I.sel())); set('[data-x-list]', this.list(res, view)); this.after(root);
     },
     item(root, i, kind) { if (kind === 'more') { const b = root.querySelectorAll('[data-x-block] .dt-title')[i]; if (b) return b; } return root.querySelector('[data-f-toggle]'); },
     off() { return I.phone() ? 58 : 66; },
     spy(root) {
       const mini = root.querySelector('[data-x-mini]'); const list = root.querySelector('[data-x-list]'); if (!mini || !list) return;
       const head = I.headH(); const blocks = [...root.querySelectorAll('[data-x-block]')];
-      const on = !!blocks.length && blocks[0].getBoundingClientRect().top <= head + this.off() + 4 && list.getBoundingClientRect().bottom > head + 160;
+      const on = this.shown ? this.shown(root, head, blocks, list) : !!blocks.length && blocks[0].getBoundingClientRect().top <= head + this.off() + 4 && list.getBoundingClientRect().bottom > head + 160;
       if (on !== mini.classList.contains('is-shown') || !mini.hasAttribute('data-on')) { mini.setAttribute('data-on', ''); mini.classList.toggle('is-shown', on); if (!this.stick) mini.setAttribute('aria-hidden', String(!on)); }
       if (!blocks.length) return;
       let cur = blocks[0]; blocks.forEach((b) => { if (b.getBoundingClientRect().top <= head + 190) cur = b; });
-      const id = cur.getAttribute('data-x-block'); if (id === this._cur) return; this._cur = id;
+      const id = cur.getAttribute('data-x-block'); if (id === this._cur) return; this._cur = id; if (this.onCur) this.onCur(root, id);
       root.querySelectorAll('[data-x-chip]').forEach((c) => {
         const is = c.getAttribute('data-i-farm') === id; c.classList.toggle('is-on', is); if (!is) { c.removeAttribute('aria-current'); return; }
         c.setAttribute('aria-current', 'true'); const r = c.parentElement; const cb = c.getBoundingClientRect(); const rb = r.getBoundingClientRect();
@@ -131,8 +131,8 @@
       });
     },
     headTop(root) { const m = root.querySelector('[data-x-mini]'); if (m) m.style.setProperty('--i-head', `${I.headH() - 1}px`); },
-    after(root) { this._row = I.row(root, '.x-row'); this._row.wire(); this.headTop(root); this._cur = null; this.spy(root); this.syncBar(root); },
-    syncBar(root) { K.syncBar(root); const n = F.n(); if (!F.active()) root.querySelector('[data-k-fdone]').textContent = T('See the coffees', 'Ver los cafés'); root.querySelectorAll('[data-x-find]').forEach((b) => b.classList.toggle('has-n', n > 0)); },
+    after(root) { this._row = I.row(root, '.x-row'); this._row.wire(); this.headTop(root); this._cur = null; if (this.extra) this.extra(root); this.spy(root); this.syncBar(root); },
+    syncBar(root) { K.syncBar(root, this.noun); const n = F.n(); if (!F.active()) root.querySelector('[data-k-fdone]').textContent = T('See the coffees', 'Ver los cafés'); root.querySelectorAll('[data-x-find]').forEach((b) => b.classList.toggle('has-n', n > 0)); },
     onFilters(root, D, open) { const p = root.querySelector('#dt-find-p'); p.hidden = open; L.open(root, this, open); },
     setView(root, to, el) {
       const from = I.view(this); const y = window.scrollY; const at = () => { const b = el.isConnected ? el : null; return b ? b.getBoundingClientRect().top + window.scrollY : null; };
@@ -143,6 +143,7 @@
       /* the switch may live inside a farm that was just drawn again: the finger and the focus stay on it */
       if (id) { el = root.querySelector(`#x-f-${CSS.escape(id)} [data-i-view="${to}"]`) || root.querySelector(`[data-i-view="${to}"]`); }
       DT.jump(was == null ? y : y + at() - was); I.focus(el.isConnected ? el : root.querySelector(`[data-i-view="${to}"]`));
+      if (this.onView) this.onView(root, to, el);
       root.classList.remove('is-swap'); if (I.reduced()) return;
       void root.offsetWidth; root.classList.add('is-swap'); clearTimeout(this._swap); this._swap = setTimeout(() => root.classList.remove('is-swap'), 1000);
       if (this.turn) this.turn(root, this, to, from);
@@ -174,9 +175,10 @@
       const go = String(DT.kept('kgo', '') || ''); if (go) { DT.keep('kgo', ''); requestAnimationFrame(() => { if (root.isConnected) select(go); }); }
       let tick = 0; this._onScroll = () => { if (tick) return; tick = requestAnimationFrame(() => { tick = 0; if (root.isConnected) this.spy(root); }); };
       window.addEventListener('scroll', this._onScroll, { passive: true });
+      if (this.onMount) this.onMount(root);
     },
     unmount() {
-      I.unwire(this); window.removeEventListener('scroll', this._onScroll); document.removeEventListener('keydown', this._onKey);
+      if (this.onUnmount) this.onUnmount(); I.unwire(this); window.removeEventListener('scroll', this._onScroll); document.removeEventListener('keydown', this._onKey);
       if (this._lock) { H.lock(false); this._lock = false; } clearTimeout(this._swap); this._onScroll = this._onKey = this._select = this._root = this._from = null; this._sheet = false;
     },
     farmPage(D, g, post) { return K.page(this, g, post); },

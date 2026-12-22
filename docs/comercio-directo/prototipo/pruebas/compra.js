@@ -222,7 +222,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
       await page.click('.dt-hero .banner-btn');
       await page.waitForTimeout(900);
       const hero = await page.evaluate(() => { const h = document.querySelector('.elementor-element-678c9fa0'); const f = document.activeElement; const r = f.getBoundingClientRect(); return { text: document.querySelector('.dt-hero .banner-btn').textContent, h1: document.querySelector('.dt-hero h1').textContent, top: Math.round(r.top), header: Math.round(h.getBoundingClientRect().height), isLot: !!(f.matches('[data-lotcard]') || f.querySelector('[data-dt-lot],[data-lotcard]')) }; });
-      check('B hero: H1 "Comercio directo", button "Ver lotes" lands on the first lot below the header', hero.h1 === 'Comercio directo' && hero.text === 'Ver lotes' && hero.isLot && hero.top >= hero.header, JSON.stringify(hero));
+      check('B hero: H1 "Comercio directo", button "Ver lotes" (or the name the version gives its coffees) lands on the first lot below the header', hero.h1 === 'Comercio directo' && /^Ver (lotes|los cafés)$/.test(hero.text) && hero.isLot && hero.top >= hero.header, JSON.stringify(hero));
 
       // forms in versions never send
       const sent = await page.evaluate(() => { const f = document.createElement('form'); f.innerHTML = '<input name="x" value="1"><button>go</button>'; document.querySelector('#dt-main').appendChild(f); let nav = false; window.addEventListener('beforeunload', () => { nav = true; }); f.requestSubmit(); const ok = !nav && location.pathname.endsWith('index.html'); f.remove(); return ok; });

@@ -75,14 +75,15 @@
     </div>`;
   };
   /* the number on each option: the lots it would leave, with the rest as it is. What would leave nothing cannot be pressed */
-  K.syncBar = (root) => {
+  K.syncBar = (root, noun) => {
+    const w = noun || ((n) => T(n === 1 ? 'lot' : 'lots', n === 1 ? 'lote' : 'lotes'));
     const p = root.querySelector('#dt-find-p'); if (!p) return;
     p.querySelectorAll('[data-f-k]').forEach((b) => {
       const k = b.getAttribute('data-f-k'); if (k === 'now') return; const n = F.count(k, b.getAttribute('data-f-v')); const on = b.getAttribute('aria-pressed') === 'true';
-      b.querySelector('[data-k-n]').textContent = n; b.querySelector('[data-k-ns]').textContent = `, ${n} ${T(n === 1 ? 'lot' : 'lots', n === 1 ? 'lote' : 'lotes')}`; b.disabled = !n && !on;
+      b.querySelector('[data-k-n]').textContent = n; b.querySelector('[data-k-ns]').textContent = `, ${n} ${w(n)}`; b.disabled = !n && !on;
     });
     const nl = F.lotsIn(F.res()); const done = p.querySelector('[data-k-fdone]');
-    done.textContent = nl ? T(`Show ${nl} ${nl === 1 ? 'lot' : 'lots'}`, `Ver ${nl} ${nl === 1 ? 'lote' : 'lotes'}`) : T('No results', 'Sin resultados');
+    done.textContent = nl ? T(`Show ${nl} ${w(nl)}`, `Ver ${nl} ${w(nl)}`) : T('No results', 'Sin resultados');
     p.querySelector('[data-k-fclear]').disabled = !F.active();
   };
   /* phones: the filters come up as a sheet over the page; wider screens: they unfold under the bar */
@@ -198,7 +199,7 @@
     const body = () => (side ? table() : `${chips()}<div data-k-list>${rows()}</div><p class="dt-small k-ex">${DT.exTag()}${esc(T('Sample prices, kilos and scores.', 'Precios, kilos y puntajes de ejemplo.'))}</p>`);
     const draw = () => {
       panel.innerHTML = `<header class="k-panel__h"><h2 class="dt-title dt-title--sm" id="k-cmp-t">${esc(T('Compare', 'Comparar'))}</h2>
-          ${K.sw('data-k-kind', st.kind, [['farm', T('Farms', 'Fincas'), 'farm'], ['lot', T('Lots', 'Lotes'), 'bag']], T('Compare', 'Comparar'))}
+          ${K.sw('data-k-kind', st.kind, [['farm', T('Farms', 'Fincas'), 'farm'], ['lot', v && v.noun ? v.noun(2).replace(/^./, (c) => c.toUpperCase()) : T('Lots', 'Lotes'), 'bag']], T('Compare', 'Comparar'))}
           <button type="button" class="k-x dt-x" data-dt-close aria-label="${esc(T('Close', 'Cerrar'))}">${DT.icon('x')}</button></header>
         <div class="k-panel__b" data-k-body>${body()}</div><footer class="k-panel__f" data-k-foot${side ? ' hidden' : ''}>${foot()}</footer>`;
     };
@@ -271,7 +272,7 @@
   };
 
   /* ---------- a farm at a glance ---------- */
-  K.facts = (g) => { const h = hours(g); return `<dl class="k-facts"><div>${K.icon('alt')}<dt>${esc(T('Altitude', 'Altura'))}</dt><dd>${esc(DT.galt(g))}</dd></div><div>${K.icon('land')}<dt>${esc(T('Size', 'Tamaño'))}</dt><dd>${esc(`${DT.n(g.hectares)} ha`)}</dd></div><div>${K.icon('clock')}<dt>${esc(T('Confirms in', 'Confirma en'))}</dt><dd>${h == null ? '—' : `${h} h`}</dd></div></dl>`; };
+  K.facts = (g) => { const h = hours(g); return `<dl class="k-facts"><div>${K.icon('alt')}<dt>${esc(T('Altitude', 'Altura'))}</dt><dd>${esc(DT.galt(g))}</dd></div><div>${K.icon('land')}<dt>${esc(T('Size', 'Tamaño'))}</dt><dd>${esc(`${DT.n(g.hectares)} ha`)}</dd></div><div>${K.icon('clock')}<dt>${esc(T('Usually confirms in', 'Suele confirmar en'))}</dt><dd>${h == null ? '—' : `${h} h`}</dd></div></dl>`; };
   /* the card that opens the farm's own page: it replaces the folded «Conoce Finca…» */
   K.card = (g, view) => {
     const p = K.posts(g)[0]; const who = DT.t(g.person);

@@ -550,7 +550,7 @@ const renderLot = (v, h) => {
       ${green ? '' : `<div class="pdp__sizes"><p class="pdp__sizes-label" id="pp-l-grind">${E(T('Grind', 'Molienda'))}</p><ul class="pdp__sizes-list" role="group" aria-labelledby="pp-l-grind">${RS.grinds.map((x) => li(`data-grind="${x.id}"`, st.grind === x.id, true, DT.t(x), '')).join('')}</ul></div>`}
       <div class="pp-add"><div class="dt-stepper"><button type="button" data-q="-1" aria-label="${E(T('One less', 'Uno menos'))}"${st.qty <= 1 ? ' disabled' : ''}>${DT.icon('minus')}</button><output aria-live="polite">${st.qty}</output><button type="button" data-q="1" aria-label="${E(T('One more', 'Uno más'))}"${(st.qty + 1) * need > free || st.qty >= 20 ? ' disabled' : ''}>${DT.icon('plus')}</button></div>
         <button type="button" class="pp-btn" data-add${can ? '' : ' disabled'} aria-label="${E(T(`Add to cart: ${what}`, `Añadir al carrito: ${what}`))}">${E(T('Add to cart', 'Añadir al carrito'))} · ${DT.money(total)}</button></div>
-      <p class="pp-pay">${DT.icon('shield')}<span>${DT.exTag(T('Example prices', 'Precios de ejemplo'))}${E(T('Each lot is paid separately. You are charged only if the farm confirms.', 'Cada lote se paga aparte. Se cobra solo si la finca confirma.'))}</span></p>`;
+      <p class="pp-pay">${DT.icon('shield')}<span>${DT.exTag(T('Example prices', 'Precios de ejemplo'))}${E(T('Each lot is paid separately. You are charged only if the farm confirms.', 'Cada lote se paga aparte. Se cobra solo si la finca confirma.'))} ${E(T('You see the shipping cost before you pay; to the US it takes about 6 to 10 business days.', 'El envío se ve antes de pagar; a Estados Unidos llega en 6 a 10 días hábiles, aprox.'))}</span></p>`;
     setPageHash(); reback();
     if (had) { const n = key && buy.querySelector(key); const f = (n && !n.disabled ? n : null) || buy.querySelector('[data-add]:not([disabled]),[data-size][aria-pressed="true"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   };
@@ -958,7 +958,7 @@ DT.hero = (o = {}) => {
   const pre = DT.t(o.pretitle || { en: 'Straight from the grower', es: 'Directo del caficultor' });
   const title = DT.t({ en: 'Direct Trade', es: 'Comercio directo' });
   /* audit B: every version uses the same button, anchored to the first lot below the fixed header */
-  const btn = o.button === false ? '' : `<div class="banner-buttons"><a class="banner-btn outline" href="#dt-lots">${DT.esc(DT.t({ en: 'View lots', es: 'Ver lotes' }))}</a></div>`;
+  const btn = o.button === false ? '' : `<div class="banner-buttons"><a class="banner-btn outline" href="#dt-lots">${DT.esc(DT.t(o.btn || { en: 'View lots', es: 'Ver lotes' }))}</a></div>`;
   return `<section class="banner-rounded dt-hero"><div class="banner-rounded-wrapper"><div class="banner-media"><div class="hidden md:block"><img alt="${DT.esc(alt)}" class="w-full h-auto block" fetchpriority="high" height="1000" src="img/${img}.jpg" width="2000"></div><div class="block md:hidden"><img alt="${DT.esc(alt)}" class="w-full h-auto block" fetchpriority="high" height="2100" src="img/m/${img}.jpg" width="1080"></div></div><div class="banner-content__wrapper"><div class="banner-content sticky"><p class="banner-pretitle">${DT.esc(pre)}</p><h1 class="banner-title">${DT.esc(title)}</h1>${btn}</div></div></div></section>`;
 };
 
