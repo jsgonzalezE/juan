@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-La página abre en **la D (`#v75-es`, «Cada cosa con su nombre»)**: una sola versión, armada con lo que mostraron compradores simulados al recorrer **las tres propuestas livianas A, B y C (`#v72-es`, `#v73-es` y `#v74-es`)**, que siguen ahí para comparar. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
+La página abre en **la E (`#v76-es`, «La D afinada»)**: la D con la sección de sabores y filtros pulida en tres rondas con compradores simulados (cuatro propuestas, luego dos, luego una) y con íconos en la barra que sigue al bajar. **La D (`#v75-es`, «Cada cosa con su nombre»)** sigue ahí para comparar; se armó con lo que mostraron compradores simulados al recorrer **las tres propuestas livianas A, B y C (`#v72-es`, `#v73-es` y `#v74-es`)**, que siguen ahí para comparar. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -152,6 +152,35 @@ Después de esa ronda se corrigieron cuatro cosas pequeñas: el botón del hero 
 - El café verde por kilo no se ve desde la lista; hay que abrir un café.
 - Contenido que depende del dueño: retratos de verdad, el nombre y la historia de cada familia y cuánto de cada bolsa le llega.
 
+## La E: la D pulida en tres rondas (`#v76-es`)
+
+Al dueño le gustó la D, salvo la sección que queda entre las fincas y la lista (la pregunta de sabor, «Buscar y filtrar», los cinco sabores y el conteo), y pidió íconos en lugar de palabras en la barra que sigue al bajar. Se hizo un bucle de tres rondas con **compradores simulados** (agentes de inteligencia artificial, no personas): cuatro propuestas de esa sección, las dos mejores afinadas y una sola, probada contra la D. Fueron 12 personajes y 32 recorridos en un celular de 390 px. Las propuestas intermedias no se guardaron: quedan la E y, para comparar, la D. Los encargos están en `pruebas/simulacion/encargos.md`.
+
+| Ronda | Qué se comparó | Qué mostró |
+|---|---|---|
+| 1 | Cuatro propuestas, 16 recorridos: (1) los sabores como palabras en una fila; (2) un buscador a la vista; (3) el conteo como título de la lista; (4) los sabores en círculos como las fincas, con los rótulos «Por finca» y «Por sabor». | La 4 fue la más clara para los cuatro compradores y la 1 la más limpia para los cuatro; la 3, la menos clara para los cuatro. Pasaron la 1 y la 4. |
+| 2 | Dos finalistas, 8 recorridos: A, la 1 con un rótulo y el botón «Buscar y filtrar»; B, la 4 compacta con el botón «Precio y filtros». | La B fue la más clara para los cuatro y la A la más limpia para los cuatro; dos se quedaban con cada una. «Precio y filtros» decía mejor dónde poner un tope de precio (4 de 4) y «Buscar y filtrar» dónde buscar por nombre o variedad (4 de 4). |
+| 3 | La E contra la D, 8 recorridos, la mitad empezando por cada una. | Los cuatro se quedaron con la E. Con los mismos encargos: 42 pasos en la D y 34 en la E; 22 deslizadas y 12; facilidad 3,5 y 4,5 sobre 5. |
+
+**Lo que cambia frente a la D:**
+
+- La sección es una franja baja: el rótulo **Por finca** sobre los círculos, el rótulo **Por sabor** con los cinco sabores como palabras y un solo botón, **Buscar, precio y filtros**, que abre el mismo panel. En el celular mide 136 px de alto (172 en la D) y el primer café empieza 32 px más arriba.
+- La barra que sigue lleva las dos vistas como **íconos en una cápsula**; cada uno conserva su nombre para lectores de pantalla.
+- El botón del panel dice el mismo número que la página, los cafés que se pueden comprar hoy: «Ver 3 cafés» y «3 cafés hoy · 1 agotado o por llegar». En la D el botón sumaba también los agotados.
+- Después de «Ver N cafés» la página queda en la franja, completa bajo la barra, con el conteo y las etiquetas a la vista. Mientras el botón de filtros de la página se ve, la barra guarda el suyo; cuando no, lo muestra con el número de filtros.
+- Un sabor solo se marca con su pastilla oscura y se quita con otro toque; junto a otros filtros sale también como etiqueta.
+- Con un sabor elegido, las notas de la tarjeta conservan su orden y llegan hasta la nota que coincide. En la D se reordenaban; a tres compradores los confundió, y una creyó que era otro café.
+- Los círculos de las fincas no cambian de tamaño cuando un filtro deja menos fincas; en el celular los nombres caben en una línea y las fotos quedan en el margen de la página.
+- En la vista de caficultores, la lista para saltar dice la familia, su finca, cuántos cafés tiene hoy y desde qué precio.
+- En el panel, el ícono del sabor elegido ya no queda blanco sobre crema. Pasaba también en A, B, C y D; se corrigió en `js/ligera.js`.
+
+**Lo que los compradores simulados siguieron señalando:**
+
+- Los íconos de la barra: los ocho compradores de las rondas 2 y 3 los entendieron «a medias» (los reconocieron por haberlos visto arriba junto a las palabras) y preferirían palabras. Se dejaron íconos porque así lo pidió el dueño; la decisión es suya.
+- La E les pareció más sobria que la D: a los cuatro de la ronda 3 les resultaron más cálidos la pregunta «¿A qué quieres que sepa?» y los dibujos de los sabores.
+- «Retrato por subir» y nombres como «Familia de El Mirador» se leen como página sin terminar. Falta el contenido real de cada finca.
+- El texto que se transparenta detrás de la cabecera y el selector ES/EN sobre la foto son de la plantilla del sitio; no se tocaron.
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -175,9 +204,9 @@ Después de esa ronda se corrigieron cuatro cosas pequeñas: el botón del hero 
 | `js/herr.js` | Las herramientas de las opciones 4.11 a 4.15: íconos, nombres y el contenido de cada panel. Cada opción decide dónde va la barra y cómo se abre el panel. |
 | `js/grande.js` | La base de las opciones 4.16 a 4.20: fotos grandes, buscador, tira delgada, lista de herramientas y panel. Usa el contenido de `js/herr.js`. |
 | `js/finca.js` | Las piezas de la 04 afinada: íconos y selector animado, filtros, comparador, próximas cosechas, bitácora y página de cada finca. |
-| `js/ligera.js` | La base de las propuestas A, B y C y de la D: panel de búsqueda, tarjetas cortas, resultados y tira de fincas. Usa las piezas de `js/finca.js`. Cada versión puede cambiar el panel, la tira, el conteo y lo que pasa al cambiar de vista. |
+| `js/ligera.js` | La base de las propuestas A, B y C, de la D y de la E: panel de búsqueda, tarjetas cortas, resultados y tira de fincas. Usa las piezas de `js/finca.js`. Cada versión puede cambiar el panel, la tira, el conteo y lo que pasa al cambiar de vista. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada, `v72` a `v74` son las propuestas A, B y C y `v75` es la D. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada, `v72` a `v74` son las propuestas A, B y C, `v75` es la D y `v76` es la E. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 | `pruebas/simulacion/` | El «teléfono» de los compradores simulados, sus instrucciones y sus encargos. |
@@ -208,6 +237,7 @@ node grande.js v66,v67       # 4.16 a 4.20 de 320 a 1440 px: cada función, la l
 node afinada.js              # la 04 afinada, de 320 a 1440 px en los dos idiomas: selector, filtros y sus cantidades, herramientas y páginas de finca
 node ligera.js 390 v72,v73   # las propuestas A, B y C: selector, panel, resultados, tarjetas y tira; sin datos, de 320 a 1440 px
 node ordenada.js 390 v75     # la D: nombres a la vista, fincas y cafés enteros, sabor, cambio de vista, barra, panel, comparador y 50 fincas; de 320 a 1440 px
+node pulida.js 390 v76       # la E: la franja de sabores, la barra con íconos, un mismo número en el panel y en la página, dónde queda la página después de filtrar y la lista para saltar; de 320 a 1440 px
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 

@@ -25,6 +25,18 @@ Otros seis agentes con las mismas personas y la misma tarea principal, palabra p
 
 Andrés, Diego y Camilo hicieron además una tercera sesión en la D (máximo 8 pasos): bajar hasta la tercera finca y, desde ahí, sin volver arriba deslizando, saltar a la última finca y pasar a ver a los caficultores.
 
+## El bucle de la E: cuatro, dos, una
+
+Para pulir la sección de sabores y filtros de la D se hicieron tres rondas más, con doce personajes nuevos (cuatro por ronda). Cada agente hizo sus sesiones seguidas, con un máximo de 14 pasos por sesión, y al final comparó lo que había visto.
+
+| Ronda | Qué vio cada comprador | Encargos |
+|---|---|---|
+| 1 | Las cuatro propuestas de la sección, cada comprador en un orden distinto (cuadrado latino). | Dejar a la vista los cafés hasta un precio o con un sabor, quitar los filtros, bajar, cambiar a caficultores desde la barra y saltar a otra finca sin subir. |
+| 2 | Las dos finalistas, A y B; dos compradores empezaron por cada una. | En una, un tope de precio (20 o 22 dólares) y un sabor; en la otra, una variedad («Caturra», «Castillo» o «Pink Bourbon») y un sabor. Después lo mismo que en la ronda 1. |
+| 3 | La E (`v76`) y la D (`v75`); dos compradores empezaron por cada una. | Los de la ronda 2, repartidos de modo que cada versión recibiera dos veces el encargo de precio y dos el de variedad. |
+
+Al final de cada ronda se les preguntó cuál era más clara, cuál más limpia y con cuál se quedarían; en las rondas 2 y 3, además, qué nombre de botón dice mejor dónde está el precio y dónde el buscador, si entendieron los íconos de la barra antes de tocarlos, dónde los dejó la página después de filtrar y si los números coincidían. Las propuestas intermedias de las rondas 1 y 2 no se guardaron en el repositorio; el resultado está en el README.
+
 ## Cómo repetirlo
 
 ```bash
