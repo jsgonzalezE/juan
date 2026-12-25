@@ -353,12 +353,14 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
         if (!m.hidden && !(t.closest('[data-d-menu]') && !t.closest('[data-i-farm]'))) this.shut(root);
       };
       this._dKey = (ev) => { const m = root.querySelector('[data-d-menu]'); if (ev.key === 'Escape' && m && !m.hidden) { ev.stopPropagation(); this.shut(root, true); } };
-      document.addEventListener('click', this._dClick); document.addEventListener('keydown', this._dKey, true);
+      /* the list hangs from the bar: it closes when the screen turns (not when the phone hides its address bar) */
+      let w = window.innerWidth; this._dTurn = () => { if (window.innerWidth === w) return; w = window.innerWidth; this.shut(root); };
+      document.addEventListener('click', this._dClick); document.addEventListener('keydown', this._dKey, true); window.addEventListener('resize', this._dTurn);
       /* leaving the list of farms with the keyboard closes it */
       root.addEventListener('focusout', (ev) => { const to = ev.relatedTarget; if (to && !to.closest('[data-d-menu],[data-d-pick]')) this.shut(root); });
       if (this.wire) this.wire(root);
     },
-    onUnmount() { document.removeEventListener('click', this._dClick); document.removeEventListener('keydown', this._dKey, true); this._dClick = this._dKey = null; if (this.unwire) this.unwire(); }
+    onUnmount() { document.removeEventListener('click', this._dClick); document.removeEventListener('keydown', this._dKey, true); window.removeEventListener('resize', this._dTurn); this._dClick = this._dKey = this._dTurn = null; if (this.unwire) this.unwire(); }
   };
   DT.pulida = (def) => L.form(Object.assign({}, P, def, { css: P.base + (def.css || '') }));
   /* the pieces a version builds with */

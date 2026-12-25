@@ -22,7 +22,7 @@
       const s = root.querySelector('.e-flt'); const on = !wide() && !!s && !!blocks.length && s.getBoundingClientRect().bottom < head + 2 && list.getBoundingClientRect().bottom > head + 160;
       if (!on) this.shut(root); return on;
     },
-    headTop(root) { B.headTop ? B.headTop.call(this, root) : 0; const vb = document.querySelector('.vb'); root.style.setProperty('--e7-b', `${(vb ? vb.offsetHeight : 0) + 10}px`); root.style.setProperty('--i-head', `${I.headH()}px`); },
+    headTop(root) { B.headTop ? B.headTop.call(this, root) : 0; const vb = document.querySelector('.vb'); document.documentElement.style.setProperty('--e7-b', `${(vb ? vb.offsetHeight : 0) + 10}px`); root.style.setProperty('--i-head', `${I.headH()}px`); },
     /* on a computer the count is in the column, which does not move: after a search the page goes back to the first farm */
     sumOff(root) { if (!wide()) return 12; const s = root.querySelector('[data-f-sum]').getBoundingClientRect(); const l = root.querySelector('[data-x-list]').getBoundingClientRect(); return s.top - l.top + 20; },
     /* the column does not move, so a flavour can be tapped half way down the list: the page goes to the first farm that has it */
@@ -41,6 +41,8 @@
 /* the bar, for phones and tablets */
 .V .x-mini.d-bar{top:auto;bottom:calc(var(--e7-b,74px) + env(safe-area-inset-bottom,0px));left:12px;right:12px;max-width:560px;margin:0 auto;padding:0 8px;border:0;border-radius:26px;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(22,21,19,.07),0 10px 34px rgba(22,21,19,.22);transform:translateY(16px)}
 .V .x-mini.d-bar.is-shown{transform:none}
+/* what the keyboard reaches stays above the bar, wherever the bar sits */
+@media (max-width:1023px){html:has(.V .x-mini.d-bar){scroll-padding-bottom:calc(var(--e7-b,74px) + 84px + env(safe-area-inset-bottom,0px))}}
 .V .d-bar .x-minin{gap:6px;padding:6px 0}
 .V .e7-tabs{flex:none;display:flex}
 .V .e7-tabs>button,.V .d-bar .d-find{display:grid;justify-items:center;align-content:center;gap:3px;width:auto;height:52px;padding:0 6px;border-radius:18px;background:none;font:500 10.5px/1 Poppins,sans-serif;letter-spacing:-.02em;color:rgba(22,21,19,.62)}

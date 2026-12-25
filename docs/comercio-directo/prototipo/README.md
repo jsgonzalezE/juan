@@ -194,12 +194,12 @@ El dueño pidió diez versiones más. Todas parten de la E y cada una cambia **u
 | E4 | `#v80-es` | Una tarjeta por finca | Foto, nombre y cafés de cada finca en una tarjeta blanca sobre fondo cálido; en la computadora, de a dos. | 3.692 / 692 | 2.730 / 861 |
 | E5 | `#v81-es` | Se abre al tocar | Cada finca es una foto ancha con sus cafés y su precio desde; la primera viene abierta y las demás se abren ahí mismo. «Abrir todas». | 1.652 / 597 | 1.907 / 722 |
 | E6 | `#v82-es` | La carta | Una línea por café: bolsa pequeña, a qué sabe y el precio en columna a la derecha. | 3.053 / 644 | 2.413 / 482 |
-| E7 | `#v83-es` | A la mano | En el celular y la tableta, la barra abajo, con ícono y palabra. Desde 1024 px, una columna fija a la izquierda con vistas, fincas, sabores y búsqueda. | 3.762 / 671 | 4.625 / 475 |
+| E7 | `#v83-es` | A la mano | En el celular y la tableta, la barra abajo, con ícono y palabra. Desde 1024 px, una columna fija a la izquierda con vistas, fincas, sabores y búsqueda. | 3.762 / 671 | 4.655 / 505 |
 | E8 | `#v84-es` | La montaña | Cada finca a su altura sobre la montaña, con sus metros. Con un sabor elegido, las que no lo tienen se apagan; con más de cinco fincas quedan solo las que lo tienen. | 3.831 / 741 | 3.489 / 592 |
 | E9 | `#v85-es` | Fincas en grande | Las fincas en fotos grandes para escoger; la lista de abajo no repite la foto y va directo a los cafés. | 2.867 / 769 | 2.336 / 585 |
 | E10 | `#v86-es` | La foto se queda | En la computadora, una foto fija a la izquierda que cambia con la finca que se lee; en el celular, los cafés suben sobre la foto. | 3.918 / 716 | 3.422 / 495 |
 
-Medidas en píxeles, con las 5 fincas de ejemplo, a 390 y a 1280 px de ancho. «Largo» va del inicio de la sección al final de la lista; «primer café», del inicio de la sección a la primera bolsa.
+Medidas en píxeles, con las 5 fincas de ejemplo, a 390 y a 1280 px de ancho. «Largo» va del inicio de la sección al final de la lista; «primer café», del inicio de la sección a la primera bolsa. En la E7 se cuenta también el margen de 30 px que tiene adentro en la computadora.
 
 **Lo que se cuidó en las diez:**
 
@@ -222,14 +222,16 @@ El dueño pidió afinarlas. Primero se cuidó el acabado de cada una y después 
 | E2 | La respuesta dice los cafés y el precio de lo que se buscó, y un lector de pantalla también oye el precio. Sin resultados sugiere algo que sí se puede hacer. Los cuadros de sabor toman el ancho de su palabra. |
 | E3 | Las opciones se traen a la vista al abrirse, y se cierran al girar o al salir con el teclado. Las dos palabras ya no se enciman. Con dos sabores puestos, tocar uno lo deja solo. |
 | E4 | La línea de la próxima cosecha va al pie de la tarjeta. Margen a los lados en tableta. Una última tarjeta sola ocupa todo el ancho. |
-| E5 | Los retratos van enteros a la derecha en la computadora. La sombra acompaña al texto y la foto crece si el nombre es largo. «Ver los cafés» funciona con todas cerradas. |
+| E5 | En la computadora los retratos van a la derecha, con el sombrero y las caras completos. La sombra acompaña al texto y la foto crece si el nombre es largo. «Ver los cafés» lleva a la lista de fincas también con todas cerradas. |
 | E6 | Fotos más bajas en la computadora. |
-| E7 | En ventanas bajas la columna se aprieta para que el buscador se vea completo. Tocar un sabor a mitad de la lista lleva a los resultados. El buscador se ve como una casilla. La lista de fincas cabe con el celular acostado. |
-| E8 | La montaña se queda cuando no hay resultados. Los nombres apagados se leen. El rótulo de los metros cabe en 320 px. Con muchas fincas, la montaña llega al borde. |
-| E9 | Una finca fuera de la búsqueda ya no dice «hoy no hay». Los nombres apagados se leen. En la computadora los cafés van con el texto al lado de la foto. |
+| E7 | En ventanas bajas la columna se aprieta para que el buscador se vea completo. Tocar un sabor a mitad de la lista lleva a los resultados. El botón de buscar es blanco con borde, no negro. La lista de fincas cabe con el celular acostado y se cierra al girarlo. Lo que se recorre con el teclado queda encima de la barra, también con la barra de versiones del prototipo a la vista. |
+| E8 | La montaña se queda cuando no hay resultados, con cinco fincas o menos. Los nombres apagados se leen. El rótulo de los metros cabe en 320 px. Con muchas fincas y una búsqueda que deja pocas, la montaña ya no sale cortada. |
+| E9 | Una finca fuera de la búsqueda ya no dice «hoy no hay». Los nombres apagados se leen. En la computadora, las fincas con uno o dos cafés llevan el texto al lado de la foto. |
 | E10 | Con el celular acostado, la foto deja ver el nombre de la finca. |
 
-Queda a medias: con la letra del celular al 130 % ya cabe todo, pero al 200 %, a 390 px, todavía se cortan «Caficultores», los sabores de la E2 y «Ver la finca», y los nombres de los círculos se enciman.
+Queda a medias: con la letra del celular al 130 % ya caben los nombres y los botones (alguna descripción de sabor termina en «…»), pero al 200 %, a 390 px, todavía se cortan «Caficultores», los sabores (menos en la E3) y «Ver la finca», y los nombres de los círculos se enciman.
+
+Otros tres agentes contrastaron después cada frase de la guía y de esta sección con la página de antes y la de ahora. Encontraron dos fallos más en la E7, ya corregidos (la lista no se cerraba al girar el celular y la barra podía tapar lo que enfocaba el teclado), una medida de la E7 tomada 30 px más abajo que las demás y varias frases imprecisas.
 
 ## Reglas de compra que cumplen todas
 
