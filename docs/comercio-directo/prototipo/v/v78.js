@@ -5,7 +5,7 @@
   DT.register(P({
     id: 'v78', n: 'E2', barFrom: '[data-x-idx]',
     name: { es: 'La pregunta', en: 'The question' },
-    idea: { es: 'Vuelve «¿A qué quieres que sepa?» con sus dibujos, y la página contesta: cuántos cafés hay, en cuántas fincas y cuál es el más barato.', en: '“What should it taste like?” is back with its drawings, and the page answers: how many coffees, on how many farms and the cheapest one.' },
+    idea: { es: 'Vuelve «¿A qué quieres que sepa?» con sus dibujos, y la página contesta: cuántos cafés hay, en cuántas fincas y desde qué precio.', en: '“What should it taste like?” is back with its drawings, and the page answers: how many coffees, on how many farms and the price they start at.' },
     sec() {
       return `<div class="e-sec e2" data-f-sum><h3 class="e2-q" id="e-ov2">${e(T('What should it taste like?', '¿A qué quieres que sepa?'))}</h3>
         <div class="e2-ts" role="group" aria-labelledby="e-ov2">${P.tastes('e2-t', (ico, text) => `${K.icon(ico)}<span>${e(text)}</span>`)}</div>

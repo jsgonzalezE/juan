@@ -1,11 +1,11 @@
 /* v80 · E4 · one card per farm: its photo, its name and its coffees inside the same white card, on a warm page. On a
-   computer two farms stand side by side and the page is half as long. */
+   computer two farms stand side by side and the page gets shorter. */
 (function () {
   const P = DT.pulida; const F = DT.idea.F;
   DT.register(P({
     id: 'v80', n: 'E4',
     name: { es: 'Una tarjeta por finca', en: 'One card per farm' },
-    idea: { es: 'Foto, nombre y cafés de cada finca dentro de una misma tarjeta blanca, sobre un fondo cálido. En la computadora van de a dos y la página mide la mitad.', en: 'Each farm’s photo, name and coffees inside one white card, on a warm background. On a computer they go two by two and the page is half as long.' },
+    idea: { es: 'Foto, nombre y cafés de cada finca dentro de una misma tarjeta blanca, sobre un fondo cálido. En la computadora van de a dos y la página queda más corta.', en: 'Each farm’s photo, name and coffees inside one white card, on a warm background. On a computer they go two by two and the page gets shorter.' },
     photo(g, view, i) { return P.face(g, view, { alt: true, eager: i < 2, sizes: '(max-width:767px) 100vw, 590px' }); },
     css: `
 .V .x-pick{padding-bottom:26px}

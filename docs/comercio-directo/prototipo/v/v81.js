@@ -1,5 +1,5 @@
 /* v81 · E5 · every farm is a wide photo that opens where it is: the first one open, the rest as bands with their name,
-   how many coffees they have today and from what price. The whole list fits in about a screen and a half. */
+   how many coffees they have today and from what price. The whole list takes about two phone screens. */
 (function () {
   const P = DT.pulida; const L = DT.ligera; const I = DT.idea; const F = I.F; const e = DT.esc; const T = (en, es) => DT.t({ en, es });
   const open = () => { const o = DT.kept('abre', null); return Array.isArray(o) ? o.map(String) : [I.order()[0].id]; };
