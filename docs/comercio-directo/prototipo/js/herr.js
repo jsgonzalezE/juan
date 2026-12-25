@@ -413,7 +413,7 @@
   H.trap = (box, e) => {
     if (!box || e.key !== 'Tab') return; const f = tabbable(box); if (!f.length) { e.preventDefault(); return; }
     const first = f[0]; const last = f[f.length - 1]; const a = document.activeElement;
-    if (!box.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } else if (e.shiftKey && (a === first || a === box.querySelector('[id^="h-t-"]'))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    if (!box.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } else if (e.shiftKey && (a === first || a === box.querySelector('[id^="h-t-"],#l-sheet-t'))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
   };
   /* only straight back from that lot page: the route the page comes from is known before dt.js draws the form
      (a capture listener on window runs before dt.js's own hashchange listener) */

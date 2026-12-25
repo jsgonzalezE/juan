@@ -8,7 +8,7 @@
     const f = F.f()[k]; if (k === 'max') return f.length ? T(`up to ${DT.money(Math.max(...f.map(Number)))}`, `hasta ${DT.money(Math.max(...f.map(Number)))}`) : T('any price', 'cualquier precio');
     const w = f.map((x) => SAY()[x]).filter(Boolean); return !w.length ? T('anything', 'lo que sea') : w.length > 2 ? T(`${w[0]} and ${w.length - 1} more`, `${w[0]} y ${w.length - 1} más`) : w.join(T(' or ', ' o '));
   };
-  const gap = (k) => `<button type="button" class="e3-b" data-e3="${k}" aria-expanded="false" aria-controls="e3-m-${k}"><span data-e3-t="${k}">${e(blank(k))}</span>${DT.icon('chevd')}</button>`;
+  const gap = (k) => `<button type="button" class="e3-b" data-e3="${k}" aria-expanded="false" aria-controls="e3-m-${k}"><span data-e3-t="${k}">${e(blank(k))}</span>${DT.icon('chevd')}<span class="dt-sr">: ${e(k === 'max' ? T('choose the price', 'escoger el precio') : T('choose the flavour', 'escoger el sabor'))}</span></button>`;
   const opt = (k, val, inner) => `<button type="button" class="e3-o" data-f-k="${k}" data-f-v="${e(val)}" data-f-one aria-pressed="${F.f()[k].includes(val)}">${inner}</button>`;
   const any = (k, text) => `<button type="button" class="e3-o" data-e3-any="${k}" aria-pressed="${!F.f()[k].length}"><span>${e(text)}</span></button>`;
   DT.register(P({
@@ -22,11 +22,11 @@
         <div class="e3-foot">${P.info(this)}${P.fbtn(`${DT.icon('filter')}<span>${e(T('Search and filters', 'Buscar y filtros'))}</span>`)}</div>${P.chips(this)}</div>`;
     },
     /* short, because it shares its line with the button */
-    foundText(res) { const all = res.reduce((a, r) => a.concat(r.lots), []); const now = all.filter(DT.isOpen).length; return now || !all.length ? L.coffees(now) : T(`${all.length} sold out or to come`, `${all.length} ${all.length === 1 ? 'agotado' : 'agotados'} o por llegar`); },
+    foundText(res) { const all = res.reduce((a, r) => a.concat(r.found), []); const now = all.filter(DT.isOpen).length; return now || !all.length ? L.coffees(now) : T(`${all.length} sold out or to come`, `${all.length} ${all.length === 1 ? 'agotado' : 'agotados'} o por llegar`); },
     menu(root, k, focus) {
       root.querySelectorAll('[data-e3-m]').forEach((m) => { const on = m.getAttribute('data-e3-m') === k; m.hidden = !on; root.querySelector(`[data-e3="${m.getAttribute('data-e3-m')}"]`).setAttribute('aria-expanded', String(on)); });
       if (k) { const m = root.querySelector(`[data-e3-m="${k}"]`); const b = root.querySelector(`[data-e3="${k}"]`); const box = root.querySelector('.e3').getBoundingClientRect(); const r = b.getBoundingClientRect();
-        m.style.top = `${Math.round((I.phone() ? root.querySelector('.e3-s').getBoundingClientRect().bottom : r.bottom) - box.top + 8)}px`; m.style.left = I.phone() ? '0' : `${Math.round(Math.max(0, Math.min(r.left - box.left, box.width - m.offsetWidth)))}px`; I.focus(m.querySelector('[aria-pressed=true]') || m.querySelector('button')); } else if (focus) I.focus(focus);
+        m.style.top = `${Math.round((I.phone() ? root.querySelector('.e3-s').getBoundingClientRect().bottom : r.bottom) - box.top + 8)}px`; m.style.left = I.phone() ? '0' : `${Math.round(Math.max(0, Math.min(r.left - box.left, box.width - m.offsetWidth)))}px`; I.focus(m.querySelector('[aria-pressed=true]') || m.querySelector('button')); m.scrollIntoView({ block: 'nearest', behavior: I.reduced() ? 'auto' : 'smooth' }); } else if (focus) I.focus(focus);
     },
     also(root) {
       const f = F.f();
@@ -42,14 +42,17 @@
         if (!t.closest('.e3-m') && root.querySelector('.e3-m:not([hidden])')) this.menu(root, '');
       };
       this._e3k = (ev) => { if (ev.key !== 'Escape') return; const m = root.querySelector('.e3-m:not([hidden])'); if (!m) return; ev.stopPropagation(); this.menu(root, '', root.querySelector(`[data-e3="${m.getAttribute('data-e3-m')}"]`)); };
-      document.addEventListener('click', this._e3, true); document.addEventListener('keydown', this._e3k, true);
+      /* the choices hang from the word: they close when the screen turns (not when the phone hides its address bar) and when the keyboard leaves them */
+      let w = window.innerWidth; this._e3r = () => { if (window.innerWidth === w) return; w = window.innerWidth; this.menu(root, ''); };
+      root.addEventListener('focusout', (ev) => { const to = ev.relatedTarget; const m = root.querySelector('.e3-m:not([hidden])'); if (m && to && !m.contains(to) && to.getAttribute('data-e3') !== m.getAttribute('data-e3-m')) this.menu(root, ''); });
+      document.addEventListener('click', this._e3, true); document.addEventListener('keydown', this._e3k, true); window.addEventListener('resize', this._e3r);
     },
-    unwire() { document.removeEventListener('click', this._e3, true); document.removeEventListener('keydown', this._e3k, true); this._e3 = this._e3k = null; },
+    unwire() { document.removeEventListener('click', this._e3, true); document.removeEventListener('keydown', this._e3k, true); window.removeEventListener('resize', this._e3r); this._e3 = this._e3k = this._e3r = null; },
     css: `
 .V .e3{position:relative}
 .V .e3-s{margin:0;font:400 27px/1.5 Poppins,sans-serif;letter-spacing:-.015em;color:var(--ink)}
 .V .e3-b{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-4px 0;font:inherit;font-weight:500;letter-spacing:inherit;color:var(--copper);white-space:nowrap}
-.V .e3-b>span{border-bottom:2px solid currentColor;line-height:1.25}
+.V .e3-b>span:not(.dt-sr){border-bottom:2px solid currentColor;line-height:1.25}
 .V .e3-b .dt-ico{width:20px;height:20px;stroke-width:2}
 .V .e3-b.is-on{color:var(--brown)}
 .V .e3-m{position:absolute;z-index:20;display:flex;flex-wrap:wrap;gap:8px;width:min(430px,100%);padding:14px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line),0 18px 44px rgba(22,21,19,.18)}
@@ -72,7 +75,7 @@
   .V .e3{padding-top:14px}
   .V .e3-s{font-size:21px;line-height:1.4}
   .V .e3-b{gap:3px;margin:-6px 0}.V .e3-b .dt-ico{width:17px;height:17px}
-  .V .e3-br{display:block}
+  .V .e3-br{display:block}.V .e3-br+.e3-br{margin-top:12px}
   .V .e3-foot{margin-top:6px;gap:10px}
   .V .e3-foot .d-sum .e-ex{display:none}
   .V .e3-o{height:44px;padding:0 14px;font-size:13.5px}

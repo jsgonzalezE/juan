@@ -46,6 +46,8 @@
   .V .e10 .d-wait{bottom:38px}
 }
 @media (max-width:767px){.V .e10 .x-cover{aspect-ratio:4/3}}
+/* the phone lying down: the photo leaves room for the name */
+@media (max-width:1023px) and (max-height:500px){.V .e10 .x-cover{aspect-ratio:auto;height:max(150px,calc(100vh - var(--e10-t,140px) - var(--e10-b,0px) - 70px))}}
 @media (min-width:768px) and (max-width:1023px){.V .e10 .x-cover{margin:0;border-radius:24px}.V .e10 .a-body{margin:-26px 0 0;padding:24px 0 34px}}`
   }));
 })();

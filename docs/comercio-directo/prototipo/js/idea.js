@@ -130,7 +130,7 @@
     && (!f.taste.length || F.tastes(l).some((x) => f.taste.includes(x))) && (!f.price.length || f.price.includes(F.band(l))) && (!f.max.length || (DT.isOpen(l) && DT.fromPrice(l) <= Math.max(...f.max.map(Number)))) && (!f.now.length || DT.isOpen(l));
   const lotKeys = ['proc', 'vari', 'taste', 'price', 'max', 'now'];
   /* the farms that answer the search, each with the lots that answer it.
-     r.lots = what to show, r.all = every lot of the farm, r.hit = how many answer, r.cut = some are left out */
+     r.lots = what to show, r.found = the lots that answer, r.all = every lot of the farm, r.hit = how many answer, r.cut = some are left out */
   F.res = (over) => {
     const toks = DT.norm(F.q()).split(/\s+/).filter(Boolean); const f = over || F.f(); const full = new Set(list(DT.kept('full', [])));
     const byLot = lotKeys.some((k) => f[k].length > 0); const narrow = toks.length > 0 || byLot;
@@ -141,7 +141,7 @@
       const hit = all.filter((l) => okLot(l, f) && (inFarm || toks.every((t) => hg.includes(t) || hayL(l).includes(t))));
       if (narrow && !hit.length && !(inFarm && !all.length && !byLot)) return;
       const cut = hit.length < all.length; const whole = cut && full.has(g.id);
-      out.push({ g, all, hit: hit.length, lots: whole ? all : hit, cut: cut && !whole });
+      out.push({ g, all, hit: hit.length, found: hit, lots: whole ? all : hit, cut: cut && !whole });
     });
     return out;
   };
@@ -224,7 +224,8 @@
       if (el.hasAttribute('data-f-k') || el.hasAttribute('data-f-rm')) {
         const k = el.getAttribute('data-f-k') || el.getAttribute('data-f-rm'); const val = el.getAttribute('data-f-v');
         if (k === 'q') { const inp = input(); if (inp) inp.value = ''; DT.keep('q', ''); }
-        else { const f = F.f(); if (!f[k]) return; f[k] = f[k].includes(val) ? f[k].filter((x) => x !== val) : el.hasAttribute('data-f-one') ? [val] : f[k].concat(val); DT.keep('flt', f); }
+        else { const f = F.f(); if (!f[k]) return; const one = el.hasAttribute('data-f-one'); /* where only one is chosen, tapping one of several keeps that one */
+          f[k] = f[k].includes(val) && !(one && f[k].length > 1) ? f[k].filter((x) => x !== val) : one ? [val] : f[k].concat(val); DT.keep('flt', f); }
         F.reset(); apply(); if (el.hasAttribute('data-f-rm')) I.focus(tg); return;
       }
       if (el.hasAttribute('data-f-qx')) { const inp = input(); if (inp) inp.value = ''; DT.keep('q', ''); F.reset(); apply(); I.focus(inp); return; }

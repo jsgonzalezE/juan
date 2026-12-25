@@ -20,7 +20,7 @@
   L.sample = () => `<span class="dt-tag dt-tag--cream l-ex">${esc(T('Example prices and photos', 'Precios y fotos de ejemplo'))}</span>`;
 
   /* a search puts first the farms that can sell you what it found today */
-  L.res = () => { const r = F.res(); if (!F.active()) return r; const open = (x) => x.lots.some(DT.isOpen); return [...r.filter(open), ...r.filter((x) => !open(x))]; };
+  L.res = () => { const r = F.res(); if (!F.active()) return r; const open = (x) => x.found.some(DT.isOpen); return [...r.filter(open), ...r.filter((x) => !open(x))]; };
 
   /* ---------- the one button, and the panel it opens ---------- */
   L.btn = (cls = '', text = '') => { const n = F.n(); return `<button type="button" class="l-btn${cls ? ` ${cls}` : ''}" data-f-toggle aria-expanded="false" aria-controls="dt-find-p" aria-haspopup="dialog">${DT.icon('search')}<span class="l-btn__t">${esc(text || T('Search and compare', 'Buscar y comparar'))}</span><span class="dt-find__n" data-f-n${n ? '' : ' hidden'}>${n}</span></button>`; };
@@ -54,6 +54,7 @@
   L.open = (root, v, open, o = {}) => {
     const p = root.querySelector('#dt-find-p'); if (!p || p.hidden === !open) return;
     const tg = root.querySelector('[data-f-toggle]'); const dim = root.querySelector('.k-dim');
+    const sig = JSON.stringify([F.q(), F.f()]); if (open) v._sig = sig;
     if (open) { const a = o.from || document.activeElement; v._from = a && root.contains(a) && !p.contains(a) ? a : tg; }
     p.hidden = !open; dim.hidden = !open; tg.setAttribute('aria-expanded', String(open)); DT.keep('fopen', 0);
     if (open !== !!v._lock) { H.lock(open); v._lock = open; }
@@ -61,7 +62,8 @@
     if (open) { p.querySelector('.l-sheet__b').scrollTop = 0; I.focus(I.phone() ? p.querySelector('#l-sheet-t') : p.querySelector('[data-f-q]')); return; }
     const back = v._from && v._from.isConnected && getComputedStyle(v._from).visibility !== 'hidden' ? v._from : tg; v._from = null;
     if (o.focus !== false) I.focus(back);
-    if (o.done && F.active()) { const h = root.querySelector('[data-f-sum]'); window.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + window.scrollY - I.headH() - (v.sumOff ? v.sumOff(root) : 16)), behavior: move() }); I.focus(tg); }
+    /* closed with the X, Escape or the dimmed page after changing something: the results come into view all the same */
+    if (F.active() && (o.done || sig !== v._sig)) { const h = root.querySelector('[data-f-sum]'); window.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + window.scrollY - I.headH() - (v.sumOff ? v.sumOff(root) : 16)), behavior: move() }); I.focus(tg); }
   };
 
   /* ---------- coffees ---------- */
@@ -123,12 +125,13 @@
       if (on !== mini.classList.contains('is-shown') || !mini.hasAttribute('data-on')) { mini.setAttribute('data-on', ''); mini.classList.toggle('is-shown', on); if (!this.stick) mini.setAttribute('aria-hidden', String(!on)); }
       if (!blocks.length) return;
       let cur = blocks[0]; const line = this.curLine ? this.curLine(head) : head + 190; const topOf = (b) => b.getBoundingClientRect().top; blocks.forEach((b) => { if (topOf(b) <= line && topOf(b) > topOf(cur) + 4) cur = b; });
-      /* farms side by side: the first of the row, unless you went to its neighbour */
-      const mate = blocks.find((b) => b !== cur && b.getAttribute('data-x-block') === I.sel() && Math.abs(topOf(b) - topOf(cur)) < 4); if (mate) cur = mate;
-      const id = cur.getAttribute('data-x-block'); if (id === this._cur) return; this._cur = id; if (this.onCur) this.onCur(root, id);
+      /* farms side by side: both are being read, unless you went to one of them */
+      const same = blocks.filter((b) => Math.abs(topOf(b) - topOf(cur)) < 4); const mine = same.length > 1 && same.find((b) => b.getAttribute('data-x-block') === DT.kept('sel', '')); if (mine) cur = mine;
+      const row = (mine ? [mine] : same).map((b) => b.getAttribute('data-x-block'));
+      const id = cur.getAttribute('data-x-block'); if (id === this._cur && row.length === this._curN) return; this._cur = id; this._curN = row.length; if (this.onCur) this.onCur(root, id);
       root.querySelectorAll('[data-x-chip]').forEach((c) => {
-        const is = c.getAttribute('data-i-farm') === id; c.classList.toggle('is-on', is); if (!is) { c.removeAttribute('aria-current'); return; }
-        c.setAttribute('aria-current', 'true'); const r = c.parentElement; const cb = c.getBoundingClientRect(); const rb = r.getBoundingClientRect();
+        const is = row.includes(c.getAttribute('data-i-farm')); c.classList.toggle('is-on', is); if (!is) { c.removeAttribute('aria-current'); return; }
+        c.setAttribute('aria-current', 'true'); if (c.getAttribute('data-i-farm') !== id) return; const r = c.parentElement; const cb = c.getBoundingClientRect(); const rb = r.getBoundingClientRect();
         if (cb.left < rb.left + 8 || cb.right > rb.right - 8) r.scrollTo({ left: r.scrollLeft + (cb.left - rb.left) - 16, behavior: move() });
       });
     },
@@ -138,14 +141,14 @@
     onFilters(root, D, open) { const p = root.querySelector('#dt-find-p'); p.hidden = open; L.open(root, this, open); },
     setView(root, to, el) {
       const from = I.view(this); const y = window.scrollY; const at = () => { const b = el.isConnected ? el : null; return b ? b.getBoundingClientRect().top + window.scrollY : null; };
-      const blk = el.closest('[data-x-block]'); const id = blk && blk.getAttribute('data-x-block'); const was = at(); DT.keep('view', to); this._cur = null;
+      const blk = el.closest('[data-x-block]'); const id = blk && blk.getAttribute('data-x-block'); const was = at(); const read = this._cur; DT.keep('view', to); this._cur = null;
       K.swTo(root.querySelector('.l-find [data-k-sw]'), 'data-i-view', to);
       const c = root.querySelector('[data-f-count]'); if (c) c.textContent = F.countText(this);
       this.fill(root);
       /* the switch may live inside a farm that was just drawn again: the finger and the focus stay on it */
       if (id) { el = root.querySelector(`#x-f-${CSS.escape(id)} [data-i-view="${to}"]`) || root.querySelector(`[data-i-view="${to}"]`); }
       DT.jump(was == null ? y : y + at() - was); I.focus(el.isConnected ? el : root.querySelector(`[data-i-view="${to}"]`));
-      if (this.onView) this.onView(root, to, el);
+      if (this.onView) this.onView(root, to, el, read);
       root.classList.remove('is-swap'); if (I.reduced()) return;
       void root.offsetWidth; root.classList.add('is-swap'); clearTimeout(this._swap); this._swap = setTimeout(() => root.classList.remove('is-swap'), 1000);
       if (this.turn) this.turn(root, this, to, from);
@@ -158,7 +161,7 @@
         if (i < 0) return; DT.keep('sel', id); if (F.upTo(i, this.pageSize)) this.fill(root);
         if (this.onSelect) this.onSelect(root, id);
         const b = root.querySelector(`#x-f-${CSS.escape(id)}`); if (!b) return;
-        window.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top + window.scrollY - I.headH() - this.off()), behavior: move() }); I.focus(b.querySelector('.dt-title'));
+        window.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top + window.scrollY - I.headH() - this.off()), behavior: move() }); I.focus(b.querySelector('.dt-title')); this.spy(root);
       });
       this._onView = (e) => { const b = e.target.closest && e.target.closest('[data-i-view]'); if (!b || !root.contains(b)) return; e.stopPropagation(); const to = b.getAttribute('data-i-view'); if (to !== I.view(this)) this.setView(root, to, b); };
       root.addEventListener('click', this._onView, true);

@@ -195,7 +195,7 @@ El dueño pidió diez versiones más. Todas parten de la E y cada una cambia **u
 | E5 | `#v81-es` | Se abre al tocar | Cada finca es una foto ancha con sus cafés y su precio desde; la primera viene abierta y las demás se abren ahí mismo. «Abrir todas». | 1.668 / 597 | 1.927 / 722 |
 | E6 | `#v82-es` | La carta | Una línea por café: bolsa pequeña, a qué sabe y el precio en columna a la derecha. | 3.089 / 644 | 3.009 / 536 |
 | E7 | `#v83-es` | A la mano | En el celular y la tableta, la barra abajo, con ícono y palabra. Desde 1024 px, una columna fija a la izquierda con vistas, fincas, sabores y búsqueda. | 3.762 / 671 | 4.625 / 475 |
-| E8 | `#v84-es` | La montaña | Cada finca a su altura sobre la montaña, con sus metros. Con un sabor elegido, las que no lo tienen se apagan. | 3.831 / 741 | 3.489 / 592 |
+| E8 | `#v84-es` | La montaña | Cada finca a su altura sobre la montaña, con sus metros. Con un sabor elegido, las que no lo tienen se apagan; con más de cinco fincas quedan solo las que lo tienen. | 3.831 / 741 | 3.489 / 592 |
 | E9 | `#v85-es` | Fincas en grande | Las fincas en fotos grandes para escoger; la lista de abajo no repite la foto y va directo a los cafés. | 2.867 / 769 | 2.845 / 585 |
 | E10 | `#v86-es` | La foto se queda | En la computadora, una foto fija a la izquierda que cambia con la finca que se lee; en el celular, los cafés suben sobre la foto. | 3.918 / 716 | 3.422 / 495 |
 
@@ -203,14 +203,33 @@ Medidas en píxeles, con las 5 fincas de ejemplo, a 390 y a 1280 px de ancho. «
 
 **Lo que se cuidó en las diez:**
 
-- Nunca hay dos filas de fincas ni dos botones de filtros a la vez. En la E2, la E8 y la E9, cuya parte de arriba es más alta, la barra espera a que esa fila quede atrás.
-- La finca marcada en la barra es la que se está leyendo, también cuando hay dos por fila (E4) o cuando están cerradas y son bajas (E5).
+- Nunca hay dos filas de fincas ni dos botones de filtros completos a la vez. Desde 768 px, la barra espera a que la fila de fincas quede atrás; en el celular nombra una sola finca y entra antes.
+- La finca marcada en la barra es la que se está leyendo, también con un filtro puesto o cuando están cerradas y son bajas (E5). Con dos por fila (E4) se marcan las dos, y si tocas una, solo esa.
 - Con 50 fincas, la montaña y las fotos se deslizan de lado y la columna de la E7 tiene su propio desplazamiento.
 - Lo que se escribe en el buscador se muestra como texto y nunca se ejecuta.
 
 **Por decidir:** la E5 se parece a la forma 3, que el dueño dejó a un lado: esconde los cafés de cuatro fincas hasta tocarlas. La E8 necesita la altura real de cada finca. En la E7, la barra de abajo tendría que convivir con cualquier otro botón flotante de la tienda.
 
-La base común pasó de `v/v76.js` a `js/pulida.js`; la E se dibuja igual que antes, salvo dos arreglos: un resultado solo ya no se aprieta en la computadora y «Comparar» mide 44 px también en 320 px.
+La base común pasó de `v/v76.js` a `js/pulida.js`; la E se dibujó igual que antes, salvo dos arreglos: un resultado solo ya no se aprieta en la computadora y «Comparar» mide 44 px también en 320 px.
+
+### Afinado y revisión de E1 a E10 (25-12)
+
+El dueño pidió afinarlas. Primero se cuidó el acabado de cada una y después las revisaron cuatro agentes de inteligencia artificial (comportamiento, accesibilidad, aspecto y si los textos dicen la verdad); otro agente reprodujo cada aviso antes de aceptarlo. De 49 avisos quedaron **47 confirmados**, varios repetidos entre revisores. Se corrigieron 46; el de la letra muy grande, a medias (abajo). Los que estaban en la base común también se corrigieron en la E.
+
+| Versión | Lo que se afinó o corrigió |
+|---|---|
+| Todas, y la E | Cerrar los filtros con la X, con Escape o tocando fuera lleva a los resultados, igual que «Ver N cafés». «Ver todos» en una finca ya no cambia el conteo de la búsqueda. Con un filtro, la barra marca la finca que se tocó. En la computadora no salen dos filas de fincas. Cambiar de vista desde la barra conserva la finca que se leía. La lista de fincas de la barra se cierra al cambiar de vista, al girar el celular y al salir con el teclado. Sin resultados no queda el rótulo «Por finca» sobre un vacío. Los círculos empiezan en el margen de la página y el texto de cada café, en el borde de su foto. Con el teclado, lo que tiene el foco no queda detrás de la cabecera ni de la barra. El conteo existe desde el principio para los lectores de pantalla. |
+| E2 | La respuesta dice los cafés y el precio de lo que se buscó, y un lector de pantalla también oye el precio. Sin resultados sugiere algo que sí se puede hacer. Los cuadros de sabor toman el ancho de su palabra. |
+| E3 | Las opciones se traen a la vista al abrirse, y se cierran al girar o al salir con el teclado. Las dos palabras ya no se enciman. Con dos sabores puestos, tocar uno lo deja solo. |
+| E4 | La línea de la próxima cosecha va al pie de la tarjeta. Margen a los lados en tableta. Una última tarjeta sola ocupa todo el ancho. |
+| E5 | Los retratos van enteros a la derecha en la computadora. La sombra acompaña al texto y la foto crece si el nombre es largo. «Ver los cafés» funciona con todas cerradas. |
+| E6 | Fotos más bajas en la computadora. |
+| E7 | En ventanas bajas la columna se aprieta para que el buscador se vea completo. Tocar un sabor a mitad de la lista lleva a los resultados. El buscador se ve como una casilla. La lista de fincas cabe con el celular acostado. |
+| E8 | La montaña se queda cuando no hay resultados. Los nombres apagados se leen. El rótulo de los metros cabe en 320 px. Con muchas fincas, la montaña llega al borde. |
+| E9 | Una finca fuera de la búsqueda ya no dice «hoy no hay». Los nombres apagados se leen. En la computadora los cafés van con el texto al lado de la foto. |
+| E10 | Con el celular acostado, la foto deja ver el nombre de la finca. |
+
+Queda a medias: con la letra del celular al 130 % ya cabe todo, pero al 200 %, a 390 px, todavía se cortan «Caficultores», los sabores de la E2 y «Ver la finca», y los nombres de los círculos se enciman.
 
 ## Reglas de compra que cumplen todas
 
@@ -271,6 +290,8 @@ node ligera.js 390 v72,v73   # las propuestas A, B y C: selector, panel, resulta
 node ordenada.js 390 v75     # la D: nombres a la vista, fincas y cafés enteros, sabor, cambio de vista, barra, panel, comparador y 50 fincas; de 320 a 1440 px
 node pulida.js 390 v76       # la E: la franja de sabores, la barra con íconos, un mismo número en el panel y en la página, dónde queda la página después de filtrar y la lista para saltar; de 320 a 1440 px
 node variantes.js 390,1280   # E1 a E10, con 5 y con 50 fincas: lo que comparten con la E y la idea de cada una; de 320 a 1440 px
+node acabado.js 390,1280     # la E y E1 a E10: que se lea el texto sobre las fotos (mide los píxeles de atrás), márgenes y bordes parejos
+node hallazgos.js 1,2,3,4    # una comprobación por cada fallo que confirmó la revisión del 25-12, en cuatro partes
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 

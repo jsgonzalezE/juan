@@ -1232,7 +1232,8 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     if (a.closest('.jmb-capa,.jcmt-capa')) closeMenus(); /* a link that stays on this page closes the site menu */
     if (h === '#dt-lots') {
-      const root = $('#dt-main'); const hit = root && (root.querySelector('[data-lotcard]') || root.querySelector('[data-dt-lot]'));
+      const root = $('#dt-main'); /* the first coffee in sight; with every farm closed, the first farm */
+      const hit = root && ([...root.querySelectorAll('[data-lotcard]')].find((x) => x.getClientRects().length) || root.querySelector('[data-x-block]') || root.querySelector('[data-dt-lot]'));
       const card = hit ? (hit.closest('[data-lotcard]') || hit.closest('article,li') || hit) : root;
       /* form 4 shows a strip of farms under the header once you pass the portraits: leave room for it, so it does not cover the top of the lot */
       const strip = root && root.querySelector('[data-x-mini]'); const sh = strip && getComputedStyle(strip).display !== 'none' ? strip.offsetHeight : 0;

@@ -12,12 +12,16 @@
         <div class="e2-foot"><p class="e2-ans" data-e2-ans></p><p class="dt-sr" role="status" data-f-count>${e(F.countText(this))}</p>${P.fbtn(P.fword())}</div>
         ${P.chips(this)}</div>`;
     },
+    /* what a screen reader hears says the price too */
+    foundText(res) { const now = res.flatMap((r) => r.found).filter(DT.isOpen); return P.base.foundText(res) + (now.length ? ` · ${T('from', 'desde')} ${DT.money(Math.min(...now.map(DT.fromPrice)))}` : ''); },
+    /* what to try when nothing answers: what the search still allows */
+    next() { const f = F.f(); return P.TASTE().some(([k]) => !f.taste.includes(k) && F.count('taste', k)) ? T('Try another flavour', 'Prueba con otro sabor') : F.q().trim() ? T('Try another word', 'Prueba con otra palabra') : T('Remove a filter', 'Quita un filtro'); },
     /* the answer: today's coffees in the first line, the cheapest in the second */
     answer() {
-      const res = F.res(); const all = res.reduce((a, r) => a.concat(r.lots), []); const now = all.filter(DT.isOpen); const soon = all.length - now.length;
-      if (!all.length) return [T('Nothing like that today', 'Hoy no hay nada así'), T('Try another flavour', 'Prueba con otro sabor')];
+      const res = F.res(); const all = res.reduce((a, r) => a.concat(r.found), []); const now = all.filter(DT.isOpen); const soon = all.length - now.length;
+      if (!all.length) return [T('Nothing like that today', 'Hoy no hay nada así'), this.next()];
       if (!now.length) return [T('Nothing for sale today', 'Hoy no hay a la venta'), T(`${soon} sold out or still to come`, `${soon} ${soon === 1 ? 'agotado' : 'agotados'} o por llegar`)];
-      const farms = res.filter((r) => r.lots.some(DT.isOpen)).length; const min = Math.min(...now.map(DT.fromPrice));
+      const farms = res.filter((r) => r.found.some(DT.isOpen)).length; const min = Math.min(...now.map(DT.fromPrice));
       return [T(`${now.length} ${now.length === 1 ? 'coffee' : 'coffees'} on ${farms} ${farms === 1 ? 'farm' : 'farms'}`, `${now.length} ${now.length === 1 ? 'café' : 'cafés'} en ${farms} ${farms === 1 ? 'finca' : 'fincas'}`),
         F.active() ? T(`from ${DT.money(min)}`, `desde ${DT.money(min)}`) : T('Example prices and photos', 'Precios y fotos de ejemplo')];
     },
@@ -32,20 +36,20 @@
 .V .e2-t:disabled{opacity:.36;cursor:default}
 .V .e2-foot{display:flex;align-items:center;justify-content:space-between;gap:28px}
 .V .e2-ans{margin:0;font:400 13px/1.45 Poppins,sans-serif;color:var(--ink-3);white-space:nowrap}
-.V .e2-ans b{display:block;font:500 15px/1.35 Poppins,sans-serif;color:var(--ink)}
+.V .e2-ans b{display:block;font:500 17px/1.35 Poppins,sans-serif;color:var(--ink)}
 .V .e2 .e-chips{grid-column:1/-1;margin:0}
 @media (hover:hover){.V .e2-t:hover:not(:disabled):not([aria-pressed=true]){background:var(--cream)}}
 @media (prefers-reduced-motion:no-preference){.V .e2-t{transition:background .2s,color .2s}.V .e2-t:active{transform:scale(.97)}}
-@media (max-width:1099px){.V .e2{grid-template-columns:minmax(0,1fr)}.V .e2-t{flex:1 1 0}}
+@media (max-width:1099px){.V .e2{grid-template-columns:minmax(0,1fr)}.V .e2-t{flex:1 1 0}.V .e2-ans b{font-size:15px}}
 @media (max-width:767px){
   .V .e2{gap:10px;padding-top:16px}
   .V .e2-q{font-size:27px}
   .V .e2-ts{gap:6px}
-  .V .e2-t{height:68px;gap:6px;border-radius:16px;font-size:11.5px;letter-spacing:-.01em;padding:0}.V .e2-t .dt-ico{width:24px;height:24px}
-  .V .e2-foot{gap:10px;min-height:44px}
+  .V .e2-t{flex:1 1 auto;min-width:56px;height:68px;gap:6px;border-radius:16px;font-size:12px;letter-spacing:-.01em;padding:0 7px}.V .e2-t .dt-ico{width:24px;height:24px}
+  .V .e2-foot{flex-wrap:wrap;gap:0 10px;min-height:44px}.V .e2-ans{flex:1 1 8em;white-space:normal}
   .V .e2-ans{font-size:12px}.V .e2-ans b{font-size:13.5px}
 }
-@media (max-width:374px){.V .e2-t{font-size:10.5px;letter-spacing:-.03em}.V .e2-ans b{font-size:12.5px}.V .e2-ans{font-size:11px}.V .e2-foot{gap:6px}.V .e2-foot .e-flt{gap:5px;font-size:11.5px;letter-spacing:-.02em}}
-@media (max-width:339px){.V .e2-ts{gap:4px}.V .e2-foot{flex-wrap:wrap;gap:0 10px}}`
+@media (max-width:374px){.V .e2-t{min-width:50px;padding:0 5px;font-size:11px;letter-spacing:-.03em}.V .e2-ans b{font-size:12.5px}.V .e2-ans{font-size:11px}.V .e2-foot{gap:6px}.V .e2-foot .e-flt{gap:5px;font-size:11.5px;letter-spacing:-.02em}}
+@media (max-width:339px){.V .e2-ts{gap:4px}.V .e2-t{min-width:46px;padding:0 3px;font-size:10.5px}.V .e2-foot{flex-wrap:wrap;gap:0 10px}}`
   }));
 })();

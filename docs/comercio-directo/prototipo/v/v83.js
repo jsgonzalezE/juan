@@ -25,6 +25,13 @@
     headTop(root) { B.headTop ? B.headTop.call(this, root) : 0; const vb = document.querySelector('.vb'); root.style.setProperty('--e7-b', `${(vb ? vb.offsetHeight : 0) + 10}px`); root.style.setProperty('--i-head', `${I.headH()}px`); },
     /* on a computer the count is in the column, which does not move: after a search the page goes back to the first farm */
     sumOff(root) { if (!wide()) return 12; const s = root.querySelector('[data-f-sum]').getBoundingClientRect(); const l = root.querySelector('[data-x-list]').getBoundingClientRect(); return s.top - l.top + 20; },
+    /* the column does not move, so a flavour can be tapped half way down the list: the page goes to the first farm that has it */
+    wire(root) {
+      root.addEventListener('click', (ev) => {
+        const t = ev.target; if (!wide() || !t.closest || !t.closest('[data-f-k],[data-f-rm],[data-f-clear]') || t.closest('.l-sheet')) return;
+        const y = root.querySelector('[data-x-list]').getBoundingClientRect().top - I.headH() - 22; if (y < 0) window.scrollTo({ top: Math.max(0, window.scrollY + y), behavior: I.reduced() ? 'auto' : 'smooth' });
+      });
+    },
     onCur(root, id) {
       B.onCur.call(this, root, id);
       root.querySelectorAll('.d-idx .d-c').forEach((c) => { const on = c.getAttribute('data-i-farm') === id; if (!on) { c.removeAttribute('aria-current'); return; } c.setAttribute('aria-current', 'true');
@@ -49,7 +56,7 @@
 .V .d-pick__b>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .V .d-pick__b .dt-ico{flex:none;width:15px;height:15px;transform:rotate(180deg)}
 .V .d-pick__b[aria-expanded=true] .dt-ico{transform:none}
-.V .d-menu{top:auto;bottom:calc(100% + 10px);left:-8px;right:-8px;margin:0;padding:8px;border-radius:24px;box-shadow:0 0 0 1px rgba(22,21,19,.07),0 14px 44px rgba(22,21,19,.24)}
+.V .d-menu{top:auto;bottom:calc(100% + 10px);max-height:min(430px,calc(100dvh - var(--i-head,88px) - var(--e7-b,74px) - env(safe-area-inset-bottom,0px) - 90px));left:-8px;right:-8px;margin:0;padding:8px;border-radius:24px;box-shadow:0 0 0 1px rgba(22,21,19,.07),0 14px 44px rgba(22,21,19,.24)}
 @media (max-width:374px){.V .e7-tabs>button{padding:0 4px;min-width:46px;font-size:10px}.V .d-bar .d-find{min-width:46px}.V .d-pick__b .dt-photo{display:none}.V .d-pick__b{padding-left:11px}}
 @media (max-width:339px){.V .d-pick__b>span:nth-child(2){display:block}.V .d-pick__b{gap:4px;padding:4px 8px 4px 9px;font-size:11.5px;letter-spacing:-.03em}}
 /* the column, for computers */
@@ -70,7 +77,7 @@
   .V .e-ov--1+.d-idx .d-row.x-row{max-height:min(300px,32vh);overflow:hidden auto;flex-wrap:nowrap;scrollbar-width:thin}
   .V .d-c,.V .x-row .d-c{display:grid;grid-template-columns:42px minmax(0,1fr) auto;justify-items:start;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 10px 4px 6px;border-radius:14px;text-align:left;font-size:14px}
   .V .d-c__ph{width:42px;height:42px}
-  .V .d-c__t{grid-column:2;grid-row:1}.V .d-c__t small{display:inline;font-size:1em;color:inherit}
+  .V .d-c__t,.V .x-row .d-c__t{grid-column:2;grid-row:1;margin:0}.V .d-c__t small{display:inline;font-size:1em;color:inherit}
   .V .d-c__new{position:static;grid-column:3;transform:none;box-shadow:none}
   .V .d-c[aria-current=true]{background:var(--cream);color:var(--brown)}
   .V .dt-arrs{display:none}
@@ -78,16 +85,25 @@
   .V .e-row{display:block}
   .V .e-pills{margin-top:12px;gap:6px}
   .V .e-pill{height:44px;padding:0 14px;font-size:13px}
-  .V .e-flt{justify-content:flex-start;margin:12px 0 0;height:48px;width:100%;justify-content:center;border-radius:999px;background:var(--ink);color:#fff;font-size:13.5px}
-  .V .e-flt .dt-ico{color:#fff}.V .e-flt:hover{background:var(--brown)}.V .e-flt:hover span:not(.dt-find__n){text-decoration:none}
+  .V .e-flt{justify-content:flex-start;margin:12px 0 0;height:48px;width:100%;justify-content:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line-2);font-size:13.5px}
+  .V .e-flt:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}.V .e-flt:hover span:not(.dt-find__n){text-decoration:none}
   .V .e-info{margin-top:14px}.V .e-info .d-sum{font-size:13.5px}
   .V .x-farm{grid-template-columns:minmax(0,1fr);gap:18px;padding:0 0 34px}
   .V .x-farm+.x-farm{padding-top:34px}
-  .V .x-cover{min-height:0;aspect-ratio:21/9}
+  .V .x-cover{min-height:0;aspect-ratio:21/9}.V .x-cover.is-who>img{object-position:50% 22%} /* both faces, whole */
   .V .x-farm.d-hit,.V .x-farm.d-hit+.x-farm.d-hit{padding:0 0 24px}.V .x-farm.d-hit+.x-farm.d-hit{padding-top:24px}
   .V .d-hit .l-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.V .d-hit .l-cards--1{grid-template-columns:minmax(0,420px)}
   .V .l-cards--2 .dt-prod__media,.V .l-cards--1 .dt-prod__media{aspect-ratio:16/10}
   .V .x-all .dt-none{margin-top:0}
+}
+/* a laptop: the column gets closer so the search button is always in sight, and shows its scrollbar if it still does not fit */
+@media (min-width:1024px) and (max-height:860px){
+  .V .e7-g>.x-pick{scrollbar-width:thin}
+  .V .d-top{display:flex;flex-wrap:nowrap;gap:0}.V .a-words{gap:10px}.V .a-words>button{font-size:23px}
+  .V .d-cmp{margin:0;width:44px;justify-content:center;padding:0}.V .d-cmp span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .V .e-ov--1+.d-idx .d-row{gap:0;margin-top:4px}
+  .V .d-c,.V .x-row .d-c{min-height:44px;grid-template-columns:36px minmax(0,1fr) auto;padding:2px 10px 2px 6px}.V .d-c__ph{width:36px;height:36px}
+  .V .e-sec{margin-top:10px;padding-top:12px}.V .e-pills,.V .e-flt{margin-top:8px}.V .e-info{margin-top:10px}
 }
 @media (min-width:1024px) and (max-width:1240px){.V .e7-g{padding-left:24px;padding-right:24px;gap:34px}}`
   }));

@@ -12,7 +12,7 @@
   const L = DT.ligera; const I = DT.idea; const F = I.F; const K = DT.finca; const e = DT.esc; const T = L.T;
   const TASTE = () => [['choco', 'sweet', T('Chocolate', 'Chocolate')], ['caramel', 'panela', T('Caramel', 'Panela')], ['fruit', 'fruit', T('Fruit', 'Fruta')], ['citrus', 'citrus', T('Citrus', 'Cítrico')], ['flower', 'flower', T('Floral', 'Floral')]];
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1); const low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
-  const who = (g) => DT.t(g.person).replace(/^(The|La|El)\s+/, '').replace(/^./, (c) => c.toUpperCase());
+  const who = (g) => DT.t(g.person).replace(DT.lang === 'es' ? /^La\s+/ : /^The\s+/, '').replace(/^./, (c) => c.toUpperCase());
   /* no portrait yet: the farm itself, in focus, and a line that says so. Never an empty face */
   const face = (g, view, o = {}) => (view === 'grower' && !g.portrait ? DT.pic(g.cover || g.photo, o.alt ? DT.t(g.coverAlt) : '', o) : I.photo(g, view, o));
   const label = (g, view) => (view === 'grower' ? who(g) : L.short(g));
@@ -42,10 +42,10 @@
     noun: (n) => T(n === 1 ? 'coffee' : 'coffees', n === 1 ? 'café' : 'cafés'),
     word: (k, val) => (k === 'taste' ? (TASTE().find((x) => x[0] === val) || [])[2] : ''),
     /* what a search found: the coffees you can buy today, and apart the ones sold out or still to come */
-    foundText(res) { const all = res.reduce((a, r) => a.concat(r.lots), []); const now = all.filter(DT.isOpen).length; const soon = all.length - now; return [now || !soon ? L.coffees(now) : '', soon ? T(`${soon} sold out or still to come`, `${soon} ${soon === 1 ? 'agotado' : 'agotados'} o por llegar`) : ''].filter(Boolean).join(' · '); },
+    foundText(res) { const all = res.reduce((a, r) => a.concat(r.found), []); const now = all.filter(DT.isOpen).length; const soon = all.length - now; return [now || !soon ? L.coffees(now) : '', soon ? T(`${soon} sold out or still to come`, `${soon} ${soon === 1 ? 'agotado' : 'agotados'} o por llegar`) : ''].filter(Boolean).join(' · '); },
     chips(res, view, cur) { return res.map((r) => `<button type="button" class="x-chip${r.g.id === cur ? ' is-on' : ''}" data-i-farm="${e(r.g.id)}" data-x-chip${r.g.id === cur ? ' aria-current="true"' : ''}><span class="dt-photo">${face(r.g, view, { sizes: '40px', sm: true })}</span><span>${e(brief(r.g, view))}</span></button>`).join(''); },
     base: `
-.V .d-top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px}
+.V .d-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
 .V .a-words{display:flex;gap:36px}
 .V .a-words>button{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 2px 6px 0;font:600 48px/1 "Yanone Kaffeesatz",sans-serif;text-transform:uppercase;color:rgba(22,21,19,.56)}
 .V .a-words>button[aria-pressed=true]{color:var(--ink)}
@@ -60,7 +60,9 @@
 .V .l-find .dt-find__sum{margin-top:22px}.V .l-find .dt-find__sum.is-on{margin-top:22px}
 .V .d-sum[hidden]{display:none}
 /* the farms: all of them in sight */
-.V .d-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,128px));gap:22px;margin-top:22px}
+.V .d-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,104px));gap:42px;margin-top:22px}
+@media (min-width:768px){.V .d-c__t{margin-left:-16px;margin-right:-16px}.V .x-row .d-c__t{margin-left:0;margin-right:0}}
+.V .l-card .dt-prod__body{padding:0}
 .V .d-row.x-row{display:flex;margin:22px -6px 0;padding:6px}
 .V .d-c{position:relative;flex:none;display:grid;justify-items:center;align-content:start;gap:10px;font:500 13.5px/1.25 Poppins,sans-serif;color:var(--ink);text-align:center}
 .V .x-row .d-c{width:112px}
@@ -108,7 +110,7 @@
   .V.is-swap .d-c:nth-child(2) .d-c__ph{animation-delay:.05s}.V.is-swap .d-c:nth-child(3) .d-c__ph{animation-delay:.1s}.V.is-swap .d-c:nth-child(4) .d-c__ph{animation-delay:.15s}.V.is-swap .d-c:nth-child(n+5) .d-c__ph{animation-delay:.2s}
   .V .d-menu:not([hidden]){animation:k-rise .18s ease both}
 }
-@media (max-width:1099px){.V .x-farm{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px 32px}.V .x-cover{min-height:320px}.V .d-hit .l-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.V .d-row{gap:14px}.V .d-c__ph{width:88px;height:88px}.V .d-c__new{top:74px}}
+@media (max-width:1099px){.V .x-farm{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px 32px}.V .x-cover{min-height:320px}.V .d-hit .l-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.V .d-row{grid-template-columns:repeat(var(--n),minmax(0,88px));gap:40px}.V .d-c__ph{width:88px;height:88px}.V .d-c__new{top:74px}}
 @media (max-width:767px){
   .V .d-top{gap:8px}
   .V .a-words{gap:14px}
@@ -153,10 +155,11 @@
   .V .d-menu{left:-16px;right:-16px;padding:6px 10px 10px}
 }
 @media (max-width:374px){.V .a-words{gap:12px}.V .a-words>button{font-size:25px}.V .a-words .k-sw__i{width:23px;height:23px}.V .d-c__ph{width:54px;height:54px}.V .d-c__new{top:44px}.V .d-c{font-size:10.5px}.V .d-tabs>button{font-size:19px}.V .d-tabs{gap:10px}}
-@media (max-width:339px){.V .d-cmp span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.V .d-cmp{width:44px;justify-content:center}.V .d-pick__b>span:nth-child(2){display:none}.V .l-taste{font-size:11px;letter-spacing:-.02em}}
+@media (max-width:359px){.V .d-cmp span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.V .d-cmp{width:44px;justify-content:center}}
+@media (max-width:339px){.V .d-pick__b>span:nth-child(2){display:none}.V .l-taste{font-size:11px;letter-spacing:-.02em}}
 /* ---- the strip between the farms and the list: each row with its name ---- */
 .V .e-ov{margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
-.V .e-ov--1{margin-top:22px}.V .e-ov--1+.d-idx .d-row{margin-top:12px}
+.V .e-ov--1[hidden]{display:none}.V .e-ov--1{margin-top:22px}.V .e-ov--1+.d-idx .d-row{margin-top:12px}
 .V .d-c__t small{display:block;font:400 .92em/1.25 Poppins,sans-serif;color:var(--ink-3)}
 .V .e-sec{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
 .V .e-row{display:flex;align-items:center;gap:10px 18px}
@@ -172,7 +175,10 @@
 .V .e-info .d-sum{margin:0;gap:2px 14px}
 .V .e-ex{font:400 12.5px/1.4 Poppins,sans-serif;color:var(--ink-3)}
 .V .e-cnt{margin:0;font:400 14px/1.4 Poppins,sans-serif;color:var(--ink-2)}
-.V .e-cnt:empty,.V .e-chips:empty{display:none}
+/* the count is there from the start, empty, so a screen reader hears its first change */
+.V .e-cnt:empty{display:block}.V .e-chips:empty{display:none}
+/* with the keyboard, what has the focus never stops behind the header or a bar */
+html:has(.V .x-mini){scroll-padding:150px 0 90px}
 .V .e-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .V .e-chips:not(.is-mix) [data-f-rm=taste]{display:none}
 @media (hover:hover){.V .e-flt:hover span:not(.dt-find__n){text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}.V .e-pill:hover:not(:disabled):not([aria-pressed=true]){background:var(--cream)}}
@@ -292,25 +298,29 @@
       return `<header class="l-id"><div><h3 class="dt-title" id="x-t-${id}" tabindex="-1">${e(f.name)}</h3><p class="l-where">${e(view === 'grower' ? f.where : L.place(g))}</p></div>${L.more(g, view)}</header>
           ${v.lots(r, { eager: i < 2 })}`;
     },
-    /* the bar comes in as soon as the two words are behind (or what `barFrom` names, where the row of farms is tall: never two rows of farms at once) */
+    /* the bar has its own row of farms from 768 px: it waits until it can cover the one of the page, so there are never two at once.
+       On a phone it names one farm only, and comes in as soon as the two words are behind */
     shown(root, head, blocks, list) {
-      const t = root.querySelector(this.barFrom || '.d-top'); const on = !!t && !!blocks.length && t.getBoundingClientRect().bottom < head + 2 && list.getBoundingClientRect().bottom > head + 160;
-      if (!on) this.shut(root);
+      const m = root.querySelector('[data-x-mini]'); const row = this.barFrom || !I.phone(); const t = root.querySelector(row ? '[data-x-idx]' : '.d-top');
+      const on = !!t && !!blocks.length && t.getBoundingClientRect().bottom < head + (row && m ? m.offsetHeight : 2) && list.getBoundingClientRect().bottom > head + 160;
+      /* its list of farms closes with it, and when the screen turns and the button is gone */
+      const k = root.querySelector('.d-pick'); if (!on || !k || !k.offsetWidth) this.shut(root);
       /* one filter button in sight at a time: while the one of the page shows under the bar, the bar keeps its own back */
-      const m = root.querySelector('[data-x-mini]'); const b = root.querySelector('.e-flt');
+      const b = root.querySelector('.e-flt');
       if (m && b) { const r = b.getBoundingClientRect(); m.classList.toggle('is-dup', on && r.top >= head + m.offsetHeight - 6 && r.bottom <= window.innerHeight); }
       return on;
     },
     shut(root, focus) { const m = root.querySelector('[data-d-menu]'); const b = root.querySelector('[data-d-pick]'); if (!m || m.hidden) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (focus) I.focus(b); },
     /* switched from the bar, half way down the list: the farm being read comes to the top, so its new name and photo are what you see */
-    onView(root, to, el) {
-      if (!el || !el.closest || !el.closest('[data-d-tabs]')) return; const head = I.headH(); let cur = null;
-      const line = this.curLine(head); root.querySelectorAll('[data-x-block]').forEach((b) => { if (b.getBoundingClientRect().top <= line) cur = b; }); if (!cur) return;
+    onView(root, to, el, read) {
+      this.shut(root); if (!el || !el.closest || !el.closest('[data-d-tabs]')) return; const head = I.headH();
+      const cur = read && root.querySelector(`#x-f-${CSS.escape(read)}`); if (!cur) return;
       window.scrollTo({ top: Math.max(0, cur.getBoundingClientRect().top + window.scrollY - head - this.off()), behavior: I.reduced() ? 'auto' : 'smooth' });
     },
     /* back from the panel: the strip stops under the bar, not behind it */
     sumOff(root) { const m = root.querySelector('[data-x-mini]'); return (m ? m.offsetHeight : 56) + 10; },
-    curLine(head) { return Math.max(head + 190, Math.round(window.innerHeight * 0.42)); },
+    /* a search leaves short farms: there the one being read is the one at the top */
+    curLine(head) { return F.active() ? head + this.off() + 30 : Math.max(head + 190, Math.round(window.innerHeight * 0.42)); },
     onCur(root, id) {
       const g = DT.grower(id); const view = I.view(this); if (!g) return;
       const t = root.querySelector('[data-d-cur]'); const ph = root.querySelector('[data-d-ph]'); if (t) t.textContent = brief(g, view); if (ph) ph.innerHTML = face(g, view, { sizes: '40px', sm: true, eager: true });
@@ -320,11 +330,11 @@
       const view = I.view(this); const res = L.res(); const f = F.f();
       root.querySelectorAll('[data-d-tabs] [data-i-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-i-view') === view)));
       const sum = root.querySelector('[data-d-sum]'); if (sum) { sum.hidden = F.active(); sum.innerHTML = this.sum(); }
-      const ov = root.querySelector('[data-e-ov1]'); if (ov) ov.textContent = view === 'grower' ? T('By who grows it', 'Por quién lo cultiva') : T('By farm', 'Por finca');
+      const ov = root.querySelector('[data-e-ov1]'); if (ov) { ov.textContent = view === 'grower' ? T('By who grows it', 'Por quién lo cultiva') : T('By farm', 'Por finca'); const ix = root.querySelector('[data-x-idx]'); ov.hidden = !!ix && !ix.firstElementChild; }
       root.querySelectorAll('[data-d-tile]').forEach((b) => { const val = b.getAttribute('data-f-v'); b.disabled = !f.taste.includes(val) && !F.count('taste', val); });
       const m = root.querySelector('[data-d-menu]'); const pick = root.querySelector('.d-pick');
       if (pick) pick.hidden = !res.length;
-      if (m) m.innerHTML = `<ul>${res.map((r) => { const g = r.g; const n = r.lots.filter(DT.isOpen).length; const p = from(g);
+      if (m) m.innerHTML = `<ul>${res.map((r) => { const g = r.g; const n = r.found.filter(DT.isOpen).length; const p = from(g);
         return `<li><button type="button" class="d-item" data-i-farm="${e(g.id)}"><span class="dt-photo">${face(g, view, { sizes: '50px', sm: true })}</span><span><b>${e(view === 'grower' ? DT.t(g.person) : g.name)}</b><small>${e(view === 'grower' ? L.short(g) : DT.town(g.town).name)} · ${e(n ? `${L.coffees(n)}${p && !F.active() ? ` · ${T('from', 'desde')} ${DT.money(p)}` : ''}` : T('nothing for sale today', 'hoy sin café a la venta'))}</small></span></button></li>`; }).join('')}</ul>`;
       if (this.also) this.also(root);
     },
@@ -332,7 +342,7 @@
       /* one number on both buttons, the one of the page and the one of the bar; a flavour gets its tag only beside other filters, alone its dark pill says it */
       const n = F.n(); root.querySelectorAll('[data-e-nb],[data-f-n]').forEach((b) => { b.hidden = !n; b.textContent = n; }); const ch = root.querySelector('.e-chips'); if (ch) ch.classList.toggle('is-mix', k > 0);
       /* the button of the panel says the number the page says: the coffees for sale today, apart from those sold out or still to come */
-      const done = root.querySelector('[data-k-fdone]'); if (!done || !F.active()) return; const all = F.res().reduce((a, r) => a.concat(r.lots), []); const now = all.filter(DT.isOpen).length; const soon = all.length - now;
+      const done = root.querySelector('[data-k-fdone]'); if (!done || !F.active()) return; const all = F.res().reduce((a, r) => a.concat(r.found), []); const now = all.filter(DT.isOpen).length; const soon = all.length - now;
       done.textContent = now ? T(`Show ${now} ${now === 1 ? 'coffee' : 'coffees'}`, `Ver ${now} ${now === 1 ? 'café' : 'cafés'}`) : soon ? T(`Show ${soon} sold out or still to come`, `Ver ${soon} ${soon === 1 ? 'agotado' : 'agotados'} o por llegar`) : T('No results', 'Sin resultados');
     },
     onMount(root) {
@@ -344,6 +354,8 @@
       };
       this._dKey = (ev) => { const m = root.querySelector('[data-d-menu]'); if (ev.key === 'Escape' && m && !m.hidden) { ev.stopPropagation(); this.shut(root, true); } };
       document.addEventListener('click', this._dClick); document.addEventListener('keydown', this._dKey, true);
+      /* leaving the list of farms with the keyboard closes it */
+      root.addEventListener('focusout', (ev) => { const to = ev.relatedTarget; if (to && !to.closest('[data-d-menu],[data-d-pick]')) this.shut(root); });
       if (this.wire) this.wire(root);
     },
     onUnmount() { document.removeEventListener('click', this._dClick); document.removeEventListener('keydown', this._dKey, true); this._dClick = this._dKey = null; if (this.unwire) this.unwire(); }

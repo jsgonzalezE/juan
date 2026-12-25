@@ -13,7 +13,8 @@
         <span class="e6-p"><span class="dt-prod__price">${e(DT.money(DT.fromPrice(l)))}</span><small>${e(DT.t(DT.data.formats.roasted.sizes[0]))}</small><span class="dt-prod__stock">${e(T(`${DT.kgText(DT.avail(l))} left`, `Quedan ${DT.kgText(DT.avail(l))}`))}</span></span></a>`;
     },
     css: `
-.V .a-body{align-content:center;gap:12px}
+.V .a-body{align-content:start;gap:12px}
+.V .x-farm:not(.d-hit){padding:32px 0}.V .x-cover{min-height:300px}
 .V .l-cards,.V .d-hit .l-cards,.V .l-cards--1,.V .l-cards--2,.V .l-cards--3{display:block;margin:0;padding:0;overflow:visible;border-top:1px solid var(--line)}
 .V .l-cards>li,.V .l-cards>li:last-child:nth-child(odd){width:auto;border-bottom:1px solid var(--line)}
 .V .l-card.e6,.V .l-cards--1 .l-card.e6,.V .l-cards>li:last-child:nth-child(odd) .l-card.e6{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:18px;padding:12px 0}
@@ -31,7 +32,8 @@
 .V .l-line{padding-left:0;padding-right:0}.V .l-line>.dt-ico:first-child{justify-self:center}
 @media (hover:hover){.V .e6:hover .dt-prod__name{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}}
 @media (max-width:767px){
-  .V .x-cover{aspect-ratio:16/9}
+  .V .x-farm:not(.d-hit){padding:18px 0 22px}.V .x-farm:not(.d-hit)+.x-farm:not(.d-hit){padding-top:22px}
+  .V .x-cover{min-height:0;aspect-ratio:16/9}
   .V .a-body{gap:8px}
   .V .l-card.e6,.V .l-cards--1 .l-card.e6,.V .l-cards>li:last-child:nth-child(odd) .l-card.e6{grid-template-columns:68px minmax(0,1fr) auto;gap:12px;padding:10px 0}
   .V .e6 .dt-prod__media,.V .l-cards--1 .e6 .dt-prod__media,.V .l-cards--2 .e6 .dt-prod__media{width:68px;border-radius:12px}

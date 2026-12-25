@@ -92,6 +92,9 @@ const FORMS = F4.forms();
       const second = await p.evaluate(() => { const b = [...document.querySelectorAll('#dt-main [data-x-block]')]; const t0 = b[0].getBoundingClientRect().top; const n = b.find((x) => x.getBoundingClientRect().top > t0 + 40) || b[1]; return n.getAttribute('data-x-block'); });
       /* the strip of v34 (always on phones); on computers a version may replace it with its own navigation */
       const strip = await p.evaluate(() => { const m = document.querySelector('[data-x-mini]'); return !!m && getComputedStyle(m).display !== 'none'; });
+      /* closing the panel after a search may leave the page at the results: there the strip can show, but never with the portraits also in sight under it. Back at the top it hides */
+      if (strip) ok(await p.evaluate(() => { const m = document.querySelector('[data-x-mini]'); const x = document.querySelector('[data-x-idx]'); if (!x || !m.classList.contains('is-shown') || m.getBoundingClientRect().top > innerHeight / 2) return true; return x.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 12; }), `${tag} after the filters, the strip shows together with the portraits`);
+      await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(250);
       if (strip) ok(!(await p.$eval('[data-x-mini]', (m) => m.classList.contains('is-shown'))), `${tag} the strip shows over the portraits`);
       else ok(id !== 'v34' && w >= 768, `${tag} the strip of farms is missing`);
       await p.evaluate((gid) => { const b = document.getElementById('x-f-' + gid); window.scrollTo(0, b.getBoundingClientRect().top + window.scrollY - 150); }, second); await p.waitForTimeout(400);
