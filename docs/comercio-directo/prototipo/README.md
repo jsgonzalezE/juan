@@ -190,13 +190,13 @@ El dueño pidió diez versiones más. Todas parten de la E y cada una cambia **u
 | E | `#v76-es` | La D afinada | El punto de partida. | 3.762 / 671 | 3.393 / 497 |
 | E1 | `#v77-es` | Un solo selector | La misma cápsula Fincas / Caficultores arriba y en la barra. Al bajar, la palabra queda solo en la vista activa; en 320 px, solo íconos. | 3.768 / 677 | 3.397 / 501 |
 | E2 | `#v78-es` | La pregunta | «¿A qué quieres que sepa?» con cinco dibujos y una respuesta: cuántos cafés, en cuántas fincas y desde qué precio. | 3.803 / 713 | 3.446 / 549 |
-| E3 | `#v79-es` | En una frase | «Quiero un café que sepa a chocolate, de hasta US$20»: lo subrayado se toca y se escoge ahí mismo. | 3.785 / 694 | 3.410 / 514 |
-| E4 | `#v80-es` | Una tarjeta por finca | Foto, nombre y cafés de cada finca en una tarjeta blanca sobre fondo cálido; en la computadora, de a dos. | 3.658 / 692 | 2.702 / 861 |
-| E5 | `#v81-es` | Se abre al tocar | Cada finca es una foto ancha con sus cafés y su precio desde; la primera viene abierta y las demás se abren ahí mismo. «Abrir todas». | 1.668 / 597 | 1.927 / 722 |
-| E6 | `#v82-es` | La carta | Una línea por café: bolsa pequeña, a qué sabe y el precio en columna a la derecha. | 3.089 / 644 | 3.009 / 536 |
+| E3 | `#v79-es` | En una frase | «Quiero un café que sepa a chocolate, de hasta US$20»: lo subrayado se toca y se escoge ahí mismo. | 3.797 / 706 | 3.410 / 514 |
+| E4 | `#v80-es` | Una tarjeta por finca | Foto, nombre y cafés de cada finca en una tarjeta blanca sobre fondo cálido; en la computadora, de a dos. | 3.692 / 692 | 2.730 / 861 |
+| E5 | `#v81-es` | Se abre al tocar | Cada finca es una foto ancha con sus cafés y su precio desde; la primera viene abierta y las demás se abren ahí mismo. «Abrir todas». | 1.652 / 597 | 1.907 / 722 |
+| E6 | `#v82-es` | La carta | Una línea por café: bolsa pequeña, a qué sabe y el precio en columna a la derecha. | 3.053 / 644 | 2.413 / 482 |
 | E7 | `#v83-es` | A la mano | En el celular y la tableta, la barra abajo, con ícono y palabra. Desde 1024 px, una columna fija a la izquierda con vistas, fincas, sabores y búsqueda. | 3.762 / 671 | 4.625 / 475 |
 | E8 | `#v84-es` | La montaña | Cada finca a su altura sobre la montaña, con sus metros. Con un sabor elegido, las que no lo tienen se apagan; con más de cinco fincas quedan solo las que lo tienen. | 3.831 / 741 | 3.489 / 592 |
-| E9 | `#v85-es` | Fincas en grande | Las fincas en fotos grandes para escoger; la lista de abajo no repite la foto y va directo a los cafés. | 2.867 / 769 | 2.845 / 585 |
+| E9 | `#v85-es` | Fincas en grande | Las fincas en fotos grandes para escoger; la lista de abajo no repite la foto y va directo a los cafés. | 2.867 / 769 | 2.336 / 585 |
 | E10 | `#v86-es` | La foto se queda | En la computadora, una foto fija a la izquierda que cambia con la finca que se lee; en el celular, los cafés suben sobre la foto. | 3.918 / 716 | 3.422 / 495 |
 
 Medidas en píxeles, con las 5 fincas de ejemplo, a 390 y a 1280 px de ancho. «Largo» va del inicio de la sección al final de la lista; «primer café», del inicio de la sección a la primera bolsa.
