@@ -122,7 +122,9 @@
       const on = this.shown ? this.shown(root, head, blocks, list) : !!blocks.length && blocks[0].getBoundingClientRect().top <= head + this.off() + 4 && list.getBoundingClientRect().bottom > head + 160;
       if (on !== mini.classList.contains('is-shown') || !mini.hasAttribute('data-on')) { mini.setAttribute('data-on', ''); mini.classList.toggle('is-shown', on); if (!this.stick) mini.setAttribute('aria-hidden', String(!on)); }
       if (!blocks.length) return;
-      let cur = blocks[0]; const line = this.curLine ? this.curLine(head) : head + 190; blocks.forEach((b) => { if (b.getBoundingClientRect().top <= line) cur = b; });
+      let cur = blocks[0]; const line = this.curLine ? this.curLine(head) : head + 190; const topOf = (b) => b.getBoundingClientRect().top; blocks.forEach((b) => { if (topOf(b) <= line && topOf(b) > topOf(cur) + 4) cur = b; });
+      /* farms side by side: the first of the row, unless you went to its neighbour */
+      const mate = blocks.find((b) => b !== cur && b.getAttribute('data-x-block') === I.sel() && Math.abs(topOf(b) - topOf(cur)) < 4); if (mate) cur = mate;
       const id = cur.getAttribute('data-x-block'); if (id === this._cur) return; this._cur = id; if (this.onCur) this.onCur(root, id);
       root.querySelectorAll('[data-x-chip]').forEach((c) => {
         const is = c.getAttribute('data-i-farm') === id; c.classList.toggle('is-on', is); if (!is) { c.removeAttribute('aria-current'); return; }
@@ -154,6 +156,7 @@
         let res = L.res(); let i = res.findIndex((r) => r.g.id === id);
         if (i < 0 && DT.grower(id)) { F.clear(); const inp = root.querySelector('[data-f-q]'); if (inp) inp.value = ''; this.fill(root); F.sync(root, this); res = L.res(); i = res.findIndex((r) => r.g.id === id); }
         if (i < 0) return; DT.keep('sel', id); if (F.upTo(i, this.pageSize)) this.fill(root);
+        if (this.onSelect) this.onSelect(root, id);
         const b = root.querySelector(`#x-f-${CSS.escape(id)}`); if (!b) return;
         window.scrollTo({ top: Math.max(0, b.getBoundingClientRect().top + window.scrollY - I.headH() - this.off()), behavior: move() }); I.focus(b.querySelector('.dt-title'));
       });

@@ -1162,8 +1162,8 @@ const num = (n) => (/^\d$/.test(String(n || '')) ? `0${n}` : String(n || ''));
 bar.draw = () => {
   if (!bar.el) return;
   const m = M.find((x) => x.id === currentId) || { id: currentId, n: Number(String(currentId || '').slice(1)) };
-  /* the bar keeps the newest five at hand (and the one on screen); the list has them all */
-  const near = M.filter((x, i) => i < 5 || x.id === currentId);
+  /* the bar keeps the newest at hand, E1 to E10 and E (and the one on screen); the list has them all */
+  const near = M.filter((x, i) => i < 11 || x.id === currentId);
   bar.el.querySelector('.vb__name').innerHTML = `<em>${DT.esc(num(m.n))}</em>${DT.esc(nameOf(m))}`;
   bar.el.querySelector('.vb__idea').textContent = ideaOf(m);
   bar.el.querySelector('.vb__lang').textContent = DT.lang === 'es' ? 'ES' : 'EN';

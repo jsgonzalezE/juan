@@ -26,6 +26,8 @@ for v in $FORMAS; do case "$v" in v7[2-4]) corre "ligera-$v" node ligera.js 320,
 case " $FORMAS " in *" v75 "*) corre ordenada-chica node ordenada.js 320,360,390; corre ordenada-grande node ordenada.js 768,1024,1440;; esac
 # la E, la D pulida en tres rondas con compradores simulados
 case " $FORMAS " in *" v76 "*) corre pulida-chica node pulida.js 320,360,390; corre pulida-grande node pulida.js 768,1024,1440;; esac
+# las diez versiones sobre la E (E1 a E10)
+case " $FORMAS " in *" v77 "*|*" v8"*) corre variantes-chica node variantes.js 320,390,768; corre variantes-grande node variantes.js 360,1024,1280,1440;; esac
 corre teclado node teclado.js
 corre navegacion node navegacion.js 390,1280,1440 5,50
 corre cabecera-y-menus node cabecera-y-menus.js

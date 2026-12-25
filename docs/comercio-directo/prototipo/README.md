@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-La página abre en **la E (`#v76-es`, «La D afinada»)**: la D con la sección de sabores y filtros pulida en tres rondas con compradores simulados (cuatro propuestas, luego dos, luego una) y con íconos en la barra que sigue al bajar. **La D (`#v75-es`, «Cada cosa con su nombre»)** sigue ahí para comparar; se armó con lo que mostraron compradores simulados al recorrer **las tres propuestas livianas A, B y C (`#v72-es`, `#v73-es` y `#v74-es`)**, que siguen ahí para comparar. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
+La página abre en **la E1 (`#v77-es`)**, la primera de **diez versiones hechas sobre la E (`#v77-es` a `#v86-es`)**; cada una prueba una sola idea y se comparan entre sí con las flechas de la barra de abajo. **La E (`#v76-es`, «La D afinada»)** es la D con la sección de sabores y filtros pulida en tres rondas con compradores simulados (cuatro propuestas, luego dos, luego una) y con íconos en la barra que sigue al bajar. **La D (`#v75-es`, «Cada cosa con su nombre»)** sigue ahí para comparar; se armó con lo que mostraron compradores simulados al recorrer **las tres propuestas livianas A, B y C (`#v72-es`, `#v73-es` y `#v74-es`)**, que siguen ahí para comparar. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -181,6 +181,37 @@ Al dueño le gustó la D, salvo la sección que queda entre las fincas y la list
 - «Retrato por subir» y nombres como «Familia de El Mirador» se leen como página sin terminar. Falta el contenido real de cada finca.
 - El texto que se transparenta detrás de la cabecera y el selector ES/EN sobre la foto son de la plantilla del sitio; no se tocaron.
 
+## Diez versiones sobre la E (E1 a E10)
+
+El dueño pidió diez versiones más. Todas parten de la E y cada una cambia **una sola cosa**, para que se puedan comparar y también combinar. En esta ronda no hubo compradores simulados: se compararon con las mismas medidas.
+
+| N.º | Dirección | Nombre | La idea | Celular: largo / primer café | Computadora: largo / primer café |
+|---|---|---|---|---|---|
+| E | `#v76-es` | La D afinada | El punto de partida. | 3.762 / 671 | 3.393 / 497 |
+| E1 | `#v77-es` | Un solo selector | La misma cápsula Fincas / Caficultores arriba y en la barra. Al bajar, la palabra queda solo en la vista activa; en 320 px, solo íconos. | 3.768 / 677 | 3.397 / 501 |
+| E2 | `#v78-es` | La pregunta | «¿A qué quieres que sepa?» con cinco dibujos y una respuesta: cuántos cafés, en cuántas fincas y desde qué precio. | 3.803 / 713 | 3.446 / 549 |
+| E3 | `#v79-es` | En una frase | «Quiero un café que sepa a chocolate, de hasta US$20»: lo subrayado se toca y se escoge ahí mismo. | 3.785 / 694 | 3.410 / 514 |
+| E4 | `#v80-es` | Una tarjeta por finca | Foto, nombre y cafés de cada finca en una tarjeta blanca sobre fondo cálido; en la computadora, de a dos. | 3.658 / 692 | 2.702 / 861 |
+| E5 | `#v81-es` | Se abre al tocar | Cada finca es una foto ancha con sus cafés y su precio desde; la primera viene abierta y las demás se abren ahí mismo. «Abrir todas». | 1.668 / 597 | 1.927 / 722 |
+| E6 | `#v82-es` | La carta | Una línea por café: bolsa pequeña, a qué sabe y el precio en columna a la derecha. | 3.089 / 644 | 3.009 / 536 |
+| E7 | `#v83-es` | A la mano | En el celular y la tableta, la barra abajo, con ícono y palabra. Desde 1024 px, una columna fija a la izquierda con vistas, fincas, sabores y búsqueda. | 3.762 / 671 | 4.625 / 475 |
+| E8 | `#v84-es` | La montaña | Cada finca a su altura sobre la montaña, con sus metros. Con un sabor elegido, las que no lo tienen se apagan. | 3.831 / 741 | 3.489 / 592 |
+| E9 | `#v85-es` | Fincas en grande | Las fincas en fotos grandes para escoger; la lista de abajo no repite la foto y va directo a los cafés. | 2.867 / 769 | 2.845 / 585 |
+| E10 | `#v86-es` | La foto se queda | En la computadora, una foto fija a la izquierda que cambia con la finca que se lee; en el celular, los cafés suben sobre la foto. | 3.918 / 716 | 3.422 / 495 |
+
+Medidas en píxeles, con las 5 fincas de ejemplo, a 390 y a 1280 px de ancho. «Largo» va del inicio de la sección al final de la lista; «primer café», del inicio de la sección a la primera bolsa.
+
+**Lo que se cuidó en las diez:**
+
+- Nunca hay dos filas de fincas ni dos botones de filtros a la vez. En la E2, la E8 y la E9, cuya parte de arriba es más alta, la barra espera a que esa fila quede atrás.
+- La finca marcada en la barra es la que se está leyendo, también cuando hay dos por fila (E4) o cuando están cerradas y son bajas (E5).
+- Con 50 fincas, la montaña y las fotos se deslizan de lado y la columna de la E7 tiene su propio desplazamiento.
+- Lo que se escribe en el buscador se muestra como texto y nunca se ejecuta.
+
+**Por decidir:** la E5 se parece a la forma 3, que el dueño dejó a un lado: esconde los cafés de cuatro fincas hasta tocarlas. La E8 necesita la altura real de cada finca. En la E7, la barra de abajo tendría que convivir con cualquier otro botón flotante de la tienda.
+
+La base común pasó de `v/v76.js` a `js/pulida.js`; la E se dibuja igual que antes, salvo dos arreglos: un resultado solo ya no se aprieta en la computadora y «Comparar» mide 44 px también en 320 px.
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -205,8 +236,9 @@ Al dueño le gustó la D, salvo la sección que queda entre las fincas y la list
 | `js/grande.js` | La base de las opciones 4.16 a 4.20: fotos grandes, buscador, tira delgada, lista de herramientas y panel. Usa el contenido de `js/herr.js`. |
 | `js/finca.js` | Las piezas de la 04 afinada: íconos y selector animado, filtros, comparador, próximas cosechas, bitácora y página de cada finca. |
 | `js/ligera.js` | La base de las propuestas A, B y C, de la D y de la E: panel de búsqueda, tarjetas cortas, resultados y tira de fincas. Usa las piezas de `js/finca.js`. Cada versión puede cambiar el panel, la tira, el conteo y lo que pasa al cambiar de vista. |
+| `js/pulida.js` | La base de la E y de sus diez versiones: `DT.pulida({…})` recibe solo lo que cambia (selector, sabores, filas de fincas, tarjeta, barra, estilos). |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada, `v72` a `v74` son las propuestas A, B y C, `v75` es la D y `v76` es la E. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada, `v72` a `v74` son las propuestas A, B y C, `v75` es la D, `v76` es la E y `v77` a `v86` son sus versiones E1 a E10. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 | `pruebas/simulacion/` | El «teléfono» de los compradores simulados, sus instrucciones y sus encargos. |
@@ -238,6 +270,7 @@ node afinada.js              # la 04 afinada, de 320 a 1440 px en los dos idioma
 node ligera.js 390 v72,v73   # las propuestas A, B y C: selector, panel, resultados, tarjetas y tira; sin datos, de 320 a 1440 px
 node ordenada.js 390 v75     # la D: nombres a la vista, fincas y cafés enteros, sabor, cambio de vista, barra, panel, comparador y 50 fincas; de 320 a 1440 px
 node pulida.js 390 v76       # la E: la franja de sabores, la barra con íconos, un mismo número en el panel y en la página, dónde queda la página después de filtrar y la lista para saltar; de 320 a 1440 px
+node variantes.js 390,1280   # E1 a E10, con 5 y con 50 fincas: lo que comparten con la E y la idea de cada una; de 320 a 1440 px
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 
