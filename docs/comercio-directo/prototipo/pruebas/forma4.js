@@ -24,7 +24,10 @@ exports.markNav = (p, id) => p.evaluate((id) => {
   const vis = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0; };
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
   const c = [...document.querySelectorAll(`#dt-main [data-i-farm="${CSS.escape(id)}"]`)].filter((el) => !el.closest('[data-x-block]') && vis(el));
-  const el = c.find(inView) || c[0];
+  let el = c.find(inView) || c[0];
+  /* D2 opens the story of a farm from its photo, and D4 keeps the farms under a pill: there the way to a farm is one tap further */
+  if (el && el.getAttribute('aria-haspopup') === 'dialog') { el.click(); el = document.querySelector('.dt-layer [data-s-see]'); }
+  const pill = document.querySelector('[data-n-go]'); if (!el && pill && vis(pill)) { pill.click(); el = document.querySelector(`[data-n-menu] [data-i-farm="${CSS.escape(id)}"]`); }
   if (!el) return false; el.setAttribute('data-t-nav', '1'); return true;
 }, id);
 

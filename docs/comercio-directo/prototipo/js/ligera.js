@@ -59,6 +59,8 @@
     p.hidden = !open; dim.hidden = !open; tg.setAttribute('aria-expanded', String(open)); DT.keep('fopen', 0);
     if (open !== !!v._lock) { H.lock(open); v._lock = open; }
     v._sheet = open;
+    /* Back closes the panel too, in the versions that ask for it */
+    if (v.backLayers) DT.holdBack(open ? () => L.open(root, v, false) : null);
     if (open) { p.querySelector('.l-sheet__b').scrollTop = 0; I.focus(I.phone() ? p.querySelector('#l-sheet-t') : p.querySelector('[data-f-q]')); return; }
     const back = v._from && v._from.isConnected && getComputedStyle(v._from).visibility !== 'hidden' ? v._from : tg; v._from = null;
     if (o.focus !== false) I.focus(back);
@@ -79,7 +81,7 @@
         <span class="dt-prod__stock">${esc(T(`${DT.kgText(DT.avail(l))} left`, `Quedan ${DT.kgText(DT.avail(l))}`))}</span></span></a>`;
   };
   /* what cannot be bought today: one line, not another card */
-  L.line = (l) => `<a class="l-line is-off" href="${DT.lotHref(l.id)}" data-lotcard="${esc(l.id)}">${K.icon(DT.isNext(l) ? 'crop' : 'bag')}<span><b>${esc(DT.lotTitle(l))}</b> <small>${esc(DT.isNext(l) ? DT.t(l.opens) : DT.prodTag(l))}</small></span>${DT.icon('arrow')}</a>`;
+  L.line = (l) => `<a class="l-line is-off${DT.isNext(l) ? ' is-next' : ''}" href="${DT.lotHref(l.id)}" data-lotcard="${esc(l.id)}">${K.icon(DT.isNext(l) ? 'crop' : 'bag')}<span><b>${esc(DT.lotTitle(l))}</b> <small>${esc(DT.isNext(l) ? DT.t(l.opens).replace(/ de (\d{4})/, '\u00a0de\u00a0$1').replace(/ (\d{4})/, '\u00a0$1') : DT.prodTag(l))}</small></span>${DT.icon('arrow')}</a>`;
   L.lots = (r, o = {}) => {
     const g = r.g; const open = r.lots.filter(DT.isOpen); const off = r.lots.filter((l) => !DT.isOpen(l));
     if (!r.lots.length) return `<div class="l-none"><p class="dt-text">${esc(T('No coffee listed today.', 'Hoy no tiene café publicado.'))}</p>${DT.followBtn(g.id, 'dt-btn dt-btn--ghost dt-btn--sm')}</div>`;

@@ -1,151 +1,97 @@
-// node revision.js vNN [widths=360,390,820,1440] [--json]
-// Automated checks for one Direct Trade version in both languages. Prints only what needs a look.
+// node revision.js [widths=390,1280] [versions=v88,v89,v90,v91,v92] : what three independent reviews of D1 to D5 found, so it does not come back.
+// Quantities at their limit, a page that stays true while the balance or the price moves, the focus and the Back button, whole names, equal cards.
 const { chromium } = require('playwright');
-const id = process.argv[2];
-if (!/^v\d{2}$/.test(id || '')) { console.error('usage: node revision.js vNN [360,390,820,1440] [--json]'); process.exit(1); }
-const ws = ((process.argv[3] && !process.argv[3].startsWith('--')) ? process.argv[3] : '360,390,820,1440').split(',').map(Number);
-const asJson = process.argv.includes('--json');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
-const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-
-const inPage = ({ lang }) => {
-  const D = window.DT_DATA; const root = document.querySelector('#dt-main');
-  const desc = (el) => { let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; const c = [...el.classList].slice(0, 3).join('.'); if (c) s += '.' + c; const t = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 42); return t ? `${s} "${t}"` : s; };
-  const vw = document.documentElement.clientWidth;
-  const res = { docW: document.documentElement.scrollWidth, vw };
-  if (!root) { res.fatal = 'no #dt-main (version did not render)'; return res; }
-  const visible = (el) => { const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false; const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
-  res.mainH = Math.round(root.getBoundingClientRect().height);
-  res.sampleNotes = root.querySelectorAll('.dt-sample').length;
-  res.joinLinks = root.querySelectorAll('[data-dt-join]').length;
-  res.renderError = /Render error in/.test(root.textContent);
-  // lots: referenced through data-dt-lot (opens the sheet) or data-lotcard (marker on a lot's element)
-  const ids = new Set([...root.querySelectorAll('[data-lotcard],[data-dt-lot]')].map((e) => e.getAttribute('data-lotcard') || e.getAttribute('data-dt-lot')));
-  /* a lot one tap away behind its farm's selector (role=tab) counts as present */
-  res.lotsNotMarked = D.lots.filter((l) => !ids.has(l.id) && !root.querySelector(`[role="tab"][data-x-farm="${l.grower}"]`)).map((l) => l.id);
-  const srcs = [...root.querySelectorAll('img')].map((i) => i.currentSrc || i.getAttribute('src') || '');
-  res.growersWithoutPhoto = D.growers.filter((g) => !srcs.some((s) => s.includes('/' + g.photo + '.') || s.includes('/' + g.cover + '.'))).map((g) => g.id);
-  res.brokenImgs = [...root.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src'));
-  res.imgsNoAlt = [...root.querySelectorAll('img')].filter((i) => !i.hasAttribute('alt')).map((i) => i.getAttribute('src'));
-  // geometry: things outside the viewport that are not inside a horizontal scroller
-  const inScroller = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const ox = getComputedStyle(a).overflowX; if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip') return true; } return false; };
-  res.sticksOut = [];
-  root.querySelectorAll('*').forEach((el) => { if (!visible(el)) return; const b = el.getBoundingClientRect(); if ((b.right > vw + 1 || b.left < -1) && !inScroller(el)) res.sticksOut.push(`${desc(el)} [${Math.round(b.left)}→${Math.round(b.right)}]`); });
-  res.sticksOut = res.sticksOut.slice(0, 12);
-  // text cut off inside a box (ellipsis or hidden overflow), ignoring media boxes and scrollers
-  res.clipped = [];
-  root.querySelectorAll('*').forEach((el) => { if (!visible(el)) return; const cs = getComputedStyle(el); { const bb = el.getBoundingClientRect(); if (bb.width <= 1.5 && bb.height <= 1.5) return; } /* text hidden on purpose for screen readers */ const hid = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none'; if (!hid || el.querySelector('img,svg,picture,video')) return; if ((el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2) && el.textContent.trim()) res.clipped.push(desc(el)); });
-  res.clipped = res.clipped.slice(0, 12);
-  // tap targets (reported for phones only)
-  res.smallTargets = [];
-  root.querySelectorAll('a[href],button,select,input:not([type=hidden]),textarea,[role=button],[tabindex="0"]').forEach((el) => {
-    if (!visible(el)) return; const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
-    if (el.tagName === 'A' && cs.display === 'inline' && el.closest('p,li,span')) return; // inline text links are fine
-    if (el.matches('input[type=checkbox],input[type=radio]')) { const lb = el.closest('label'); if (lb && lb.getBoundingClientRect().height >= 44) return; }
-    for (const pe of ['::after', '::before']) { const ps = getComputedStyle(el, pe); if (ps.content !== 'none' && ps.position === 'absolute' && parseFloat(ps.height) >= 43.5 && b.width >= 24) return; } // enlarged hit area
-    if (b.height < 43.5 || b.width < 24) res.smallTargets.push(`${desc(el)} ${Math.round(b.width)}×${Math.round(b.height)}`);
-  });
-  res.smallTargets = res.smallTargets.slice(0, 15);
-  // type: families, tiny text, long uppercase Poppins
-  const fams = {}; res.tinyText = []; res.capsBody = []; const seen = new Set();
-  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
-  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-    const el = n.parentElement; if (!el || seen.has(el) || !visible(el)) continue; seen.add(el);
-    const cs = getComputedStyle(el); const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
-    fams[fam] = (fams[fam] || 0) + 1;
-    const fs = parseFloat(cs.fontSize); if (fs < 11) res.tinyText.push(`${desc(el)} ${fs}px`);
-    if (cs.textTransform === 'uppercase' && /poppins/i.test(fam) && n.nodeValue.trim().length > 28) res.capsBody.push(desc(el));
-  }
-  res.fonts = fams; res.tinyText = res.tinyText.slice(0, 10); res.capsBody = res.capsBody.slice(0, 6);
-  // surfaces: colours, radii, shadows, gradients
-  const bgs = {}, radii = {}; res.shadows = []; res.gradients = [];
-  root.querySelectorAll('*').forEach((el) => {
-    if (!visible(el)) return; const cs = getComputedStyle(el);
-    if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') bgs[cs.backgroundColor] = (bgs[cs.backgroundColor] || 0) + 1;
-    if (cs.borderTopLeftRadius !== '0px') radii[cs.borderTopLeftRadius] = (radii[cs.borderTopLeftRadius] || 0) + 1;
-    if (cs.boxShadow && cs.boxShadow !== 'none') res.shadows.push(desc(el) + ' ' + cs.boxShadow.slice(0, 50));
-    if (/gradient/.test(cs.backgroundImage) && !el.classList.contains('dt-shade')) res.gradients.push(desc(el));
-  });
-  res.bgColors = bgs; res.radii = radii; res.shadows = res.shadows.slice(0, 8); res.gradients = res.gradients.slice(0, 8);
-  // language leaks (heuristic; proper names removed)
-  let t = root.innerText;
-  const names = [...D.growers.map((g) => g.name), ...D.lots.map((l) => l.name), 'Gigante', 'Acevedo', 'Pitalito', 'Huila', 'Cueva de los Guácharos', 'Magdalena', 'Cenicafé', 'Juanito', 'Colombia', 'Panamá', 'Etiopía'];
-  /* names are removed whatever their case: titles on photos are set in capitals */
-  names.sort((a, b) => b.length - a.length).forEach((n) => { t = t.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), ' '); });
-  if (lang === 'en') res.maybeSpanish = [...new Set((t.match(/\b[\wáéíóúñ]*[áéíóúñ¿¡][\wáéíóúñ]*\b|\b(de|del|las|los|en|con|para|por|que|finca|fincas|lote|lotes|quedan|agotado|cosecha|comprar|tostado|verde|hoy)\b/gi) || []))].slice(0, 20);
-  else res.maybeEnglish = [...new Set((t.match(/\b(the|and|with|from|your|you|lot|lots|farm|farms|buy|sold|roasted|green|left|harvest|price|cart|add|see|more|all|new|next|only|per|bag|bags|ships?|grower|growers|available)\b/gi) || []))].slice(0, 20);
-  // hero button target
-  const hb = document.querySelector('#dt-slot .banner-btn');
-  res.heroHref = hb ? hb.getAttribute('href') : null;
-  try { res.heroTarget = !!(res.heroHref && res.heroHref.length > 1 && document.querySelector(res.heroHref)); } catch (e) { res.heroTarget = false; }
-  return res;
-};
-
+const WIDTHS = (process.argv[2] || '390,1280').split(',').map(Number); const IDS = (process.argv[3] || 'v88,v89,v90,v91,v92').split(',');
 (async () => {
-  const b = await chromium.launch();
-  const all = [];
-  for (const lang of ['es', 'en']) {
-    for (const w of ws) {
-      const mobile = w < 700;
-      const ctx = await b.newContext({ viewport: { width: w, height: mobile ? 844 : 900 }, isMobile: mobile, hasTouch: mobile, userAgent: mobile ? UA : undefined });
-      const p = await ctx.newPage();
-      const errs = [];
-      p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errs.push(`${m.type()}: ${m.text()}`); });
-      p.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
-      p.on('requestfailed', (r) => errs.push(`reqfail: ${r.url()}`));
-      await p.goto(`${BASE}#${id}-${lang}`, { waitUntil: 'networkidle' });
-      await p.evaluate(() => document.fonts && document.fonts.ready);
-      await p.evaluate(async () => { document.querySelectorAll('img[loading=lazy]').forEach((i) => { i.loading = 'eager'; }); for (let y = 0; y < document.body.scrollHeight; y += 800) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
-      await p.waitForLoadState('networkidle');
-      await p.waitForTimeout(300);
-      const r = await p.evaluate(inPage, { lang });
-      if (r.heroTarget) {
-        await p.click('#dt-slot .banner-btn');
-        await p.waitForTimeout(1600);
-        r.afterHeroJump = await p.evaluate((href) => { const t = document.querySelector(href); const h = document.querySelector('.elementor-element-678c9fa0'); const tb = t.getBoundingClientRect(); const hb = h ? h.getBoundingClientRect() : { bottom: 0 }; return { targetTop: Math.round(tb.top), headerBottom: Math.round(hb.bottom), ok: tb.top >= hb.bottom - 2 && tb.top < window.innerHeight * 0.5 }; }, r.heroHref);
+  const b = await chromium.launch(); let checks = 0, fails = 0; const out = [];
+  const run = async (id, w) => {
+    const phone = w < 768; let step = ''; const errs = []; const ok = (c, m) => { checks++; if (!c) { fails++; out.push(`FAIL ${id}@${w} [${step}] ${m}`); } return !!c; };
+    const ctx = await b.newContext({ viewport: { width: w, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce' }); const p = await ctx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    const ev = (f, a) => p.evaluate(f, a); const wait = (t = 300) => p.waitForTimeout(t); const go = async (hash = '') => { await p.goto('about:blank'); await p.goto(`${BASE}#${id}-es${hash}`); await p.waitForSelector('[data-x-block],.dt-pp,.k-pg'); await wait(350); };
+    const fresh = () => ev(() => { DT.sim.reset(); sessionStorage.clear(); localStorage.clear(); }); const act = () => ev(() => { const a = document.activeElement; return a === document.body ? 'BODY' : ['data-q', 'data-size', 'data-add', 'data-fmt', 'data-lotcard', 'data-dt-unalert'].filter((k) => a.hasAttribute(k)).map((k) => `${k}=${a.getAttribute(k)}`).join() || a.className || a.tagName; });
+    const over = () => ev(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth);
+    try {
+      step = 'the list'; await go();
+      ok(await ev(() => !document.querySelector('#dt-slot').hasAttribute('aria-live')), 'the whole page is read out loud at every change');
+      ok(await ev(() => /Precios, kilos.* y .*de ejemplo/.test(document.querySelector('#dt-main').innerText.replace(/\s+/g, ' ').replace(/PRECIOS, KILOS/g, 'Precios, kilos').replace(/DE EJEMPLO/g, 'de ejemplo').replace(/ Y /g, ' y ')) && !/según lo que reporta/.test(document.querySelector('#dt-main').innerText)), 'the note does not say that the kilos are an example');
+      /* prices of cards side by side at the same height; the words of a lying card never over its photo */
+      const rows = await ev(() => { const xs = [...document.querySelectorAll('.l-card')].filter((x) => x.getClientRects().length).map((x) => { const r = (s) => x.querySelector(s).getBoundingClientRect(); const m = r('.dt-prod__media'); const n = r('.dt-prod__name'); return { id: x.getAttribute('data-lotcard'), m: Math.round(m.top), y: Math.round(r('.dt-prod__price').top), lying: n.left > m.right - 2, up: Math.round(m.top - n.top) }; }); return { bad: xs.filter((a) => !a.lying && xs.some((c) => c !== a && !c.lying && Math.abs(c.m - a.m) < 3 && Math.abs(c.y - a.y) > 1)).map((x) => x.id), up: xs.filter((x) => x.lying && x.up > 3).map((x) => `${x.id} ${x.up}`) }; });
+      ok(!rows.bad.length, `prices at different heights in a row: ${rows.bad}`); ok(!rows.up.length, `words over the photo: ${rows.up}`);
+      if (w >= 1000) { const size = () => ev(() => [...new Set([...document.querySelectorAll('.l-card .dt-prod__media')].filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().width)))].join()); const all = await size(); await ev(() => { DT.keep('flt', { taste: ['fruit'] }); DT.refresh(); }); await wait(300); const some = await size(); ok(all === some && !/,/.test(all), `cards change size with a filter: ${all} → ${some}`); await ev(() => { DT.keep('flt', {}); DT.refresh(); }); await wait(200); }
+      /* the names in the bar that follows, whole */
+      if (phone && w >= 360) { step = 'names'; const cut = []; const n = await ev(() => document.querySelectorAll('[data-x-list] [data-x-block]').length); for (let i = 0; i < n; i++) { await ev((k) => { const x = document.querySelectorAll('[data-x-list] [data-x-block]')[k]; scrollTo({ top: x.getBoundingClientRect().top + scrollY - 130, behavior: 'instant' }); }, i); await wait(160); const c = await ev(() => { const x = document.querySelector('[data-d-cur]'); return x && x.getClientRects().length ? { t: x.textContent, c: x.scrollWidth > x.clientWidth } : null; }); if (c && c.c) cut.push(c.t); } ok(!cut.length, `cut in the bar: ${cut}`); }
+      /* a paused coffee is not a sold out one */
+      step = 'paused'; const c0 = await ev(() => { DT.ledger.paused['mir-castillo-honey'] = true; const c = DT.cinco.counts(DT.lots); delete DT.ledger.paused['mir-castillo-honey']; return c; }); ok(c0.paused === 1 && c0.sold === 1 && c0.now === 8, `paused counts as ${JSON.stringify(c0)}`);
+      /* Back: closes what is open, and coming back from a coffee the focus is on it */
+      step = 'back'; await go(); await p.goto('about:blank'); await p.goto(`${BASE}#${id}-es`); await p.waitForSelector('[data-x-block]'); await wait(400);
+      await ev(() => { const x = document.querySelector('.l-card'); x.scrollIntoView({ block: 'center', behavior: 'instant' }); }); await wait(200); const y0 = await ev(() => scrollY); const len = await ev(() => history.length);
+      await ev(() => DT.cart.open()); await wait(350); await ev(() => history.back()); await wait(500); ok(await ev(() => !document.querySelector('.dt-layer.is-in') && !!document.querySelector('[data-x-block]')) && Math.abs((await ev(() => scrollY)) - y0) < 3, 'Back with the cart open does not only close it');
+      await ev(() => DT.cart.open()); await wait(350); await p.keyboard.press('Escape'); await wait(500); ok(await ev(() => !(history.state && history.state.dtLayer) && !document.querySelector('.dt-layer.is-in')) && Math.abs((await ev(() => scrollY)) - y0) < 3, 'closing with Escape leaves an extra step in the history, or moves the page');
+      ok((await ev(() => history.length)) <= len + 1, 'the history grows with each window');
+      await ev(() => [...document.querySelectorAll('[data-f-toggle],[data-x-find]')].find((x) => x.getClientRects().length).click()); await wait(350); const pan = () => ev(() => { const x = document.querySelector('#dt-find-p'); return !!x && !x.hidden; }); if (ok(await pan(), 'the filters do not open')) { await ev(() => history.back()); await wait(500); ok(!(await pan()) && await ev(() => !!document.querySelector('[data-x-block]') && !document.documentElement.classList.contains('dt-lock')), 'Back does not close the filters'); }
+      const cid = await ev(() => { const x = document.querySelectorAll('.l-card')[2]; x.scrollIntoView({ block: 'center', behavior: 'instant' }); return x.getAttribute('data-lotcard'); }); await wait(200); const y1 = await ev(() => scrollY); await p.click(`.l-card[data-lotcard="${cid}"]`); await p.waitForSelector('.dt-pp'); await wait(400); ok((await ev(() => scrollY)) === 0, `the coffee opens at ${await ev(() => scrollY)}`);
+      await p.goBack(); await p.waitForSelector('[data-x-block]'); await wait(500); ok(Math.abs((await ev(() => scrollY)) - y1) < 3 && (await act()).includes(cid), `back from the coffee: ${await ev(() => scrollY)} (${y1}), focus on ${await act()}`);
+      await ev((c) => document.querySelector(`.l-card[data-lotcard="${c}"]`).click(), cid); await p.waitForSelector('.dt-pp'); await wait(300); await ev(() => document.querySelector('[data-pp-buy] [data-add]').click()); await wait(500); await p.goBack(); await wait(500); ok(await ev(() => !!document.querySelector('.dt-pp') && !document.querySelector('.dt-layer.is-in')), 'Back with the cart open over a coffee does not stay on the coffee');
+      await p.goBack(); await p.waitForSelector('[data-x-block]'); await wait(400); ok(await ev(() => !document.querySelector('.dt-layer.is-in')), 'a window stays open over the list'); ok(/^Carrito, 1 café$/.test(await ev(() => document.querySelector('a[data-dt-cart]').getAttribute('aria-label'))), 'the cart is called with a number only'); await fresh();
+      for (const h of ['/lote/constructor', '/finca/constructor', '/finca/__proto__', '/lote/no-existe']) { step = `address ${h}`; await go(h); ok(await ev(() => document.querySelectorAll('[data-x-block]').length === 5), 'does not fall back to the list'); }
+      /* the farm's page: the same cards, and its three facts whole */
+      step = 'farm page'; await go('/finca/villa-betulia'); ok((await over()) <= 0, `something leaves the page: ${await over()}`); ok(await ev(() => document.querySelectorAll('.k-pg__lots .c-card').length === 1 && /340 g tostado/.test(document.querySelector('.k-pg__lots .c-card').innerText.replace(/\s+/g, ' '))), 'its coffees are not the cards of the list');
+      /* the page of a coffee stays true */
+      step = 'coffee'; await go('/lote/mir-castillo-honey');
+      ok(await ev(() => { const x = document.querySelector('.pp-farm__ph img'); return !/family/.test(x.currentSrc || x.src) || getComputedStyle(x).objectPosition === '50% 24%'; }), 'the family photo is cut through a face');
+      const box = () => ev(() => { const a = document.querySelector('[data-pp-buy] [data-add]'); const q = document.querySelector('[data-pp-buy] output'); const bar = document.querySelector('[data-c-add]'); return { t: document.querySelector('.dt-pp').innerText.replace(/\s+/g, ' '), add: a ? a.innerText : '', q: q ? +q.textContent : 0, bar: bar ? bar.textContent : '' }; });
+      await ev(() => document.querySelector('[data-size="s2lb"],[data-size="s32"]').click()); await wait(150); const size = await ev(() => document.querySelector('[data-size][aria-pressed="true"]').getAttribute('data-size')); for (let i = 0; i < 2; i++) { await ev(() => document.querySelector('[data-pp-buy] [data-q="1"]').click()); await wait(80); } ok((await box()).q === 3, 'cannot choose three');
+      await ev(() => document.querySelector(`[data-size][aria-pressed="true"]`).click()); await wait(100); ok((await box()).q === 3, 'pressing the size already chosen loses the quantity');
+      const need = await ev((s) => DT.gramsOf('roasted', s), size); await ev((g) => DT.sim.setAvail('mir-castillo-honey', g), need + 100); await wait(250); let x = await box(); ok(x.q === 1 && /alcanza para 1 ×/.test(x.t), `the balance fell and the page keeps ${x.q}: ${x.add}`);
+      await ev(() => DT.sim.price('mir-castillo-honey', 0.1)); await wait(250); x = await box(); const want = await ev((s) => DT.money(DT.price(DT.lot('mir-castillo-honey'), 'roasted', s)), size); ok(x.add.includes(want) && /El precio cambió: ahora/.test(x.t) && (!phone || x.bar.includes(want)), `the price moved to ${want} and the page says ${x.add} / ${x.bar}`);
+      await ev(() => DT.sim.setAvail('mir-castillo-honey', 0)); await wait(250); x = await box(); ok(!x.add && !x.bar && /Agotado/i.test(x.t), 'sold out and it still offers to add'); await fresh();
+      step = 'at the limit'; await go('/lote/nar-castillo-washed'); await ev(() => DT.sim.setAvail('nar-castillo-washed', 3 * DT.gramsOf('roasted', 's12') + 50)); await wait(200); await p.focus('[data-pp-buy] [data-q="1"]'); for (let i = 0; i < 4; i++) { await p.keyboard.press('Enter'); await wait(120); }
+      const f = await act(); const n = (await box()).q; ok(/data-q=/.test(f) && n >= 1 && (await ev(() => DT.cart.count())) === 0, `at the limit the focus goes to ${f}, with ${n} in the box and ${await ev(() => DT.cart.count())} in the cart`); await fresh();
+      if (phone) { step = 'covered'; await go('/lote/mir-castillo-honey'); await p.focus('[data-pp-fav]'); const bad = []; for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); await wait(140); const c = await ev(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); const m = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.bottom - 3)); return a.closest('[data-c-bar]') || (m && (a === m || a.contains(m) || m.contains(a))) ? '' : a.innerText.slice(0, 20); }); if (c) bad.push(c); } ok(!bad.length, `the fixed bar covers what has the focus: ${bad}`); }
+      step = 'alert'; await go('/lote/mir-tabi-next'); await p.fill('[data-dt-alert] input[type=email]', 'a@b.co'); await p.keyboard.press('Enter'); await wait(250); ok(/data-dt-unalert/.test(await act()), `after the alert the focus is on ${await act()}`); await p.keyboard.press('Enter'); await wait(250); ok((await act()) !== 'BODY', 'after removing it the focus is lost'); await fresh();
+      /* ---- what each version had of its own ---- */
+      step = `${id}'s own`; await go();
+      if (id === 'v89') {
+        const at = []; await ev(() => document.querySelector('[data-x-idx] [data-i-farm]').click()); await wait(450); const label = () => ev(() => [document.querySelector('.s-t').textContent, document.querySelector('.s-lay').getAttribute('aria-label') || (document.querySelector('.s-lay [aria-label]') || document.body).getAttribute('aria-label')]);
+        ok(/^Finca Miraflores\. Historia 1 de 5$/.test((await label())[0]), `the story does not say its place: ${await label()}`);
+        for (let i = 0; i < 5; i++) { at.push(await ev(() => { const r = document.querySelector('[data-s-step="1"]').getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)}`; })); if (i < 4) { await ev(() => document.querySelector('[data-s-step="1"]').click()); await wait(120); } }
+        ok(new Set(at).size === 1, `the way to the next story moves: ${at}`); await ev(() => history.back()); await wait(500); ok(await ev(() => !document.querySelector('.s-lay') && !!document.querySelector('[data-x-block]')), 'Back does not close the story');
+        await ev(() => document.querySelector('.a-words [data-i-view=grower]').click()); await wait(350); await ev(() => document.querySelector('[data-x-idx] [data-i-farm]').click()); await wait(450); const g = await label(); await ev(() => document.querySelector('[data-s-step="1"]').click()); await wait(150);
+        ok(/caficultores/.test(g[1]) && await ev(() => document.querySelector('[data-s-live]').textContent.endsWith(document.querySelector('[data-s-name]').textContent)), `among the growers it says ${g}`); await p.keyboard.press('Escape'); await wait(400);
       }
-      all.push({ lang, w, errors: [...new Set(errs)], ...r });
-      await ctx.close();
-    }
-  }
-  await b.close();
-  if (asJson) { console.log(JSON.stringify(all, null, 1)); return; }
-  const allowedFam = /^(Yanone Kaffeesatz|Oswald|Poppins)$/i;
-  const okBg = new Set(['rgb(255, 255, 255)', 'rgb(255, 238, 222)', 'rgb(245, 241, 234)', 'rgb(231, 220, 196)', 'rgb(22, 21, 19)', 'rgb(72, 41, 34)', 'rgb(156, 91, 59)', 'rgb(201, 169, 110)', 'rgb(218, 212, 211)', 'rgb(0, 0, 0)']);
-  const okRad = new Set(['2px', '6px', '10px', '12px', '16px', '999px', '60px', '50%', '9999px']); // 2 meter, 6 tag, 10 nested/small (kit)
-  let problems = 0;
-  for (const r of all) {
-    const out = [];
-    const tag = `${id}-${r.lang} @${r.w}`;
-    if (r.fatal) out.push('FATAL ' + r.fatal);
-    if (r.renderError) out.push('render() threw (see the page)');
-    if (r.errors.length) out.push('console/page errors:\n    ' + r.errors.join('\n    '));
-    if (r.docW > r.vw) out.push(`horizontal page overflow: doc ${r.docW}px > viewport ${r.vw}px`);
-    if (r.sticksOut && r.sticksOut.length) out.push('outside the viewport (not in a scroller):\n    ' + r.sticksOut.join('\n    '));
-    if (r.clipped && r.clipped.length) out.push('text cut off in its box:\n    ' + r.clipped.join('\n    '));
-    if (r.sampleNotes !== 1) out.push(`DT.sampleNote() appears ${r.sampleNotes} times (must be exactly 1)`);
-    if (!r.joinLinks) out.push('no DT.joinLink() (discreet grower link) found');
-    if (r.lotsNotMarked && r.lotsNotMarked.length) out.push('lots without data-dt-lot / data-lotcard in the content (fine only if deliberately hidden): ' + r.lotsNotMarked.join(', '));
-    if (r.growersWithoutPhoto && r.growersWithoutPhoto.length) out.push('growers whose photo/cover never appears: ' + r.growersWithoutPhoto.join(', '));
-    if (r.brokenImgs && r.brokenImgs.length) out.push('broken images: ' + r.brokenImgs.join(', '));
-    if (r.imgsNoAlt && r.imgsNoAlt.length) out.push('images without alt: ' + r.imgsNoAlt.join(', '));
-    if (r.w < 700 && r.smallTargets && r.smallTargets.length) out.push('tap targets under 44px (check; inline text links are exempt):\n    ' + r.smallTargets.join('\n    '));
-    if (r.tinyText && r.tinyText.length) out.push('text under 11px:\n    ' + r.tinyText.join('\n    '));
-    if (r.capsBody && r.capsBody.length) out.push('long uppercase body text:\n    ' + r.capsBody.join('\n    '));
-    const badFam = Object.keys(r.fonts || {}).filter((f) => !allowedFam.test(f));
-    if (badFam.length) out.push('fonts outside Yanone/Oswald/Poppins: ' + badFam.join(', '));
-    const badBg = Object.keys(r.bgColors || {}).filter((c) => !okBg.has(c) && !/rgba\((22, 21, 19|255, 255, 255|0, 0, 0|72, 41, 34|156, 91, 59|255, 238, 222|201, 169, 110)/.test(c));
-    if (badBg.length) out.push('background colours outside the palette: ' + badBg.join(' | '));
-    const badRad = Object.keys(r.radii || {}).filter((x) => !okRad.has(x) && parseFloat(x) < 400 && !/%/.test(x));
-    if (badRad.length) out.push('border radii outside 12/16/60/999: ' + badRad.join(', '));
-    if (r.shadows && r.shadows.length) out.push('box shadows (site cards are flat; focus rings are fine):\n    ' + r.shadows.join('\n    '));
-    if (r.gradients && r.gradients.length) out.push('gradients outside dt-shade: ' + r.gradients.join(', '));
-    if (r.maybeSpanish && r.maybeSpanish.length) out.push('EN page, possibly untranslated: ' + r.maybeSpanish.join(', '));
-    if (r.maybeEnglish && r.maybeEnglish.length) out.push('ES page, possibly untranslated: ' + r.maybeEnglish.join(', '));
-    if (r.heroHref && !r.heroTarget) out.push(`hero button points to ${r.heroHref}, which does not exist`);
-    if (r.afterHeroJump && !r.afterHeroJump.ok) out.push(`after the hero jump the target sits at ${r.afterHeroJump.targetTop}px (header ends at ${r.afterHeroJump.headerBottom}px)`);
-    console.log(`\n== ${tag}  main ${r.mainH}px` + (out.length ? '' : '  OK'));
-    if (out.length) { problems += out.length; out.forEach((o) => console.log(' - ' + o)); }
-  }
-  console.log(`\n${problems ? problems + ' item(s) to look at' : 'No automated findings'} (automated checks only; still look at the screenshots).`);
+      if (id === 'v90') {
+        await ev(() => document.querySelector('.s-words [data-i-view=taste]').click()); await wait(350);
+        const same = () => ev(() => [...document.querySelectorAll('.s-top .s-c')].map((x) => { const k = x.getAttribute('data-s-go') || x.getAttribute('data-s-also'); const n = DT.openLots().filter((l) => DT.cinco.fams(l).includes(k)).length; const s = document.querySelector(`#s-g-${k} .c-has`); return { k, c: parseInt(x.querySelector('small').textContent, 10), n, h: s ? s.textContent : '', out: x.classList.contains('is-out') }; }).filter((x) => x.c !== x.n || x.out || (x.h && !x.h.includes('también') && !x.h.startsWith(`${x.n} caf`))));
+        let bad = await same(); ok(!bad.length, `the numbers of a flavour do not agree: ${JSON.stringify(bad)}`); await ev(() => document.querySelector('[data-s-also="choco"]').click()); await wait(350); bad = await same(); ok(!bad.length, `with a flavour chosen they do not agree: ${JSON.stringify(bad)}`);
+        await ev(() => document.querySelector('.s-top [data-s-also="citrus"],.s-top [data-s-go="citrus"]').click()); await wait(350); ok(await ev(() => document.querySelectorAll('.s-g .l-card').length === DT.openLots().filter((l) => DT.cinco.fams(l).includes('citrus')).length || !!document.querySelector('#s-g-citrus')), 'a flavour with coffees does nothing');
+        await ev(() => { DT.idea.F.clear(); DT.refresh(); document.querySelector('.s-words [data-i-view=farm]').click(); }); await wait(350); await ev(() => { const x = document.querySelector('#x-f-la-esperanza'); scrollTo({ top: x.getBoundingClientRect().top + scrollY - 170, behavior: 'instant' }); }); await wait(300);
+        for (const v of ['taste', 'farm']) { await ev((k) => document.querySelector(`[data-d-tabs] [data-i-view=${k}]`).click(), v); await wait(400); } ok(await ev(() => { const r = document.querySelector('#x-f-la-esperanza').getBoundingClientRect(); return r.top > 0 && r.top < 260; }), 'to the flavours and back it is another farm');
+      }
+      if (id === 'v91') {
+        ok(await ev(() => { const a = document.querySelector('.n-top .a-words').getBoundingClientRect(); const b = document.querySelector('.n-go__b').getBoundingClientRect(); return b.top < a.bottom && b.right <= innerWidth; }), 'the pill falls to a line of its own');
+        await ev(() => sessionStorage.setItem('dt:scale', '50')); await p.reload(); await p.waitForSelector('[data-x-block]'); await wait(400); await ev(() => document.querySelector('[data-n-go]').click()); await wait(350);
+        ok(await ev(() => { const m = document.querySelector('[data-n-menu]').getBoundingClientRect(); return [...document.querySelectorAll('[data-n-menu] li')].some((x) => { const r = x.getBoundingClientRect(); return r.top < m.bottom - 12 && r.bottom > m.bottom + 12; }); }), 'with 50 farms the list looks complete: no row is cut at its end'); await fresh(); await p.reload(); await p.waitForSelector('[data-x-block]');
+      }
+      if (id === 'v92') {
+        const mir = 'mir-castillo-honey'; const open = async (l = mir) => { await ev((i) => document.querySelector(`[data-q-add="${i}"]`).click(), l); await wait(400); };
+        await open(); await ev(() => { document.querySelector('.dt-layer [data-size="s2lb"],.dt-layer [data-size="s32"]').click(); }); await wait(100); await ev(() => document.querySelector('.dt-layer [data-q="1"]').click()); await wait(150);
+        await ev((i) => DT.sim.price(i, 0.1), mir); await wait(350); ok(/El precio cambió: ahora/.test(await ev(() => document.querySelector('.dt-layer').innerText)), 'the price moves under the sheet without a word');
+        await ev(() => { const x = document.querySelector('.dt-panel'); x.scrollTop = 9999; }); await wait(80); ok(await ev(() => { const r = document.querySelector('.q-lay .dt-x').getBoundingClientRect(); return document.querySelector('.q-lay .dt-x').contains(document.elementFromPoint(r.left + 22, r.top + 22)); }), 'the way out of the sheet goes away');
+        await ev(() => document.querySelector('.q-more').click()); await p.waitForSelector('.dt-pp'); await wait(350); const pg = await ev(() => [document.querySelector('[data-size][aria-pressed=true]').getAttribute('data-size'), document.querySelector('[data-pp-buy] output').textContent]); ok(pg[0] !== 's12' && pg[1] === '2', `from the sheet to the page it loses what was chosen: ${pg}`);
+        await p.goBack(); await p.waitForSelector('[data-q-add]'); await wait(350); await open(); ok(await ev(() => !!document.querySelector('.dt-layer [data-size][aria-pressed=true]:not([data-size=s12])')), 'the sheet forgets the size chosen on the page'); await p.keyboard.press('Escape'); await wait(400); await fresh();
+        /* the balance ends while the finger is on «one more»: the focus stays on the quantity */
+        await go(); await open(); await p.focus('.dt-layer [data-q="1"]'); await ev((i) => DT.sim.setAvail(i, DT.gramsOf('roasted', 's12') + 60), mir); await wait(350); ok(await ev(() => document.activeElement.hasAttribute('data-q') || document.activeElement.hasAttribute('data-size')) && (await ev(() => DT.cart.count())) === 0, `with one left the focus goes to ${await act()}`); await p.keyboard.press('Escape'); await wait(350); await fresh();
+        /* a look at the other format on a page does not turn the list over */
+        await go(); await ev(() => document.querySelector('[data-q-fmt=green]').click()); await wait(200); await ev((i) => document.querySelector(`.l-card[data-lotcard="${i}"]`).click(), mir); await p.waitForSelector('.dt-pp'); await wait(300); await ev(() => document.querySelector('[data-pp-buy] [data-fmt=roasted]').click()); await wait(150); await p.goBack(); await p.waitForSelector('[data-q-fmt]'); await wait(350); ok(await ev(() => document.querySelector('[data-q-fmt=green]').getAttribute('aria-pressed') === 'true'), 'looking at roasted on a page turns the whole list over');
+        /* the farm's page: same words, and it adds */
+        await ev(() => { location.hash = `#${location.hash.slice(1).split('/')[0]}/finca/miraflores`; }); await p.waitForSelector('.k-pg__lots [data-q-add]'); await wait(300); ok(/el kilo verde/.test((await ev(() => document.querySelector('.k-pg__lots').innerText)).replace(/\s+/g, ' ')), 'the farm does not speak in the format of the list'); await open(); await ev(() => document.querySelector('.dt-layer [data-add]').click()); await wait(600); ok((await ev(() => DT.cart.count())) === 1 && await ev(() => !!document.querySelector('.k-pg') && !document.querySelector('.dt-layer.is-in')), 'on the farm it does not add'); await fresh();
+        await go(); await open('mir-tabi-next'); ok(await ev(() => document.activeElement.tagName === 'H2'), `«Avísame» starts on ${await act()}`); await ev(() => history.back()); await wait(450); ok(await ev(() => !document.querySelector('.dt-layer') && !!document.querySelector('[data-q-add]')), 'Back does not close the sheet'); await fresh();
+      }
+      step = 'console'; ok(!errs.length, `console: ${errs.slice(0, 3)}`);
+    } catch (e) { fails++; checks++; out.push(`FAIL ${id}@${w} [${step}] stopped: ${String(e.message).split('\n').slice(0, 3).join(' / ')}`); }
+    await ctx.close();
+  };
+  const jobs = IDS.flatMap((id) => WIDTHS.map((w) => [id, w])); const lane = async () => { while (jobs.length) { const [id, w] = jobs.shift(); await run(id, w); } }; await Promise.all([lane(), lane(), lane()]);
+  await b.close(); out.forEach((x) => console.log(x)); console.log(`${checks - fails}/${checks} checks passed (review · ${IDS.join()} · ${WIDTHS.join()} px)`); process.exit(fails ? 1 : 0);
 })();

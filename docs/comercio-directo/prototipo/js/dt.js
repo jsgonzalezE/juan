@@ -275,9 +275,21 @@ DT.toast = (msg, ms = 3200) => {
 
 /* ---------------- layers (sheet / drawer) ---------------- */
 let layer = null, lastFocus = null;
+/* in the versions with v.backLayers the browser's Back (or the phone's gesture) closes what is open over the page instead of leaving it.
+   Opening adds one entry to the history with the same address; closing in any other way takes it out again */
+let panelShut = null;
+const mine = () => { try { return !!(history.state && history.state.dtLayer); } catch (e) { return false; } };
+const hold = () => { if (!current || !current.backLayers || mine()) return; try { history.scrollRestoration = 'manual'; history.pushState({ dtLayer: 1 }, '', location.href); } catch (e) {} };
+const letGo = () => setTimeout(() => { if (!layer && !panelShut && mine()) history.back(); }, 0);
+/* the same for a panel that lives inside the page: fn closes it; null when it was closed */
+DT.holdBack = (fn) => { panelShut = fn || null; if (fn) hold(); else letGo(); };
+window.addEventListener('popstate', () => { if (mine()) return; try { history.scrollRestoration = 'auto'; } catch (e) {} if (layer) DT.closeLayer(); else if (panelShut) { const f = panelShut; panelShut = null; f(); } });
+/* the control of a coffee's card, where the focus goes when the card was drawn again */
+const cardOf = (id) => { const c = document.querySelector(`#dt-main [data-lotcard="${id}"]`) || document.querySelector(`#dt-main [data-dt-lot="${id}"]`); return c && !c.matches('button,a[href],input,select') ? c.querySelector('button:not([disabled]),a[href]') || c : c; };
+const focusOn = (el) => { if (!el) return; if (!el.matches('button,a[href],input,select,textarea') && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); try { el.focus({ preventScroll: true }); } catch (e) {} };
 DT.closeLayer = () => {
   if (!layer) return;
-  const l = layer; layer = null;
+  const l = layer; layer = null; letGo();
   if (l._onClose) try { l._onClose(); } catch (e) { console.error(e); }
   l.classList.remove('is-in');
   document.documentElement.classList.remove('dt-lock');
@@ -290,8 +302,7 @@ DT.closeLayer = () => {
     const lotId = card ? card.getAttribute('data-lotcard') : (lastFocus && lastFocus.getAttribute ? lastFocus.getAttribute('data-dt-lot') : null);
     DT.refresh(); DT.jump(y);
     if (lotId && !(lastFocus && document.contains(lastFocus))) {
-      const again = document.querySelector(`#dt-main [data-lotcard="${lotId}"]`) || document.querySelector(`#dt-main [data-dt-lot="${lotId}"]`);
-      if (again) { lastFocus = again.matches('button,a[href],input,select') ? again : (again.querySelector('button:not([disabled]),a[href]') || again); if (lastFocus === again && !again.hasAttribute('tabindex')) again.setAttribute('tabindex', '-1'); }
+      const again = cardOf(lotId); if (again) { lastFocus = again; if (!again.matches('button,a[href],input,select') && !again.hasAttribute('tabindex')) again.setAttribute('tabindex', '-1'); }
     }
   }
   if (lastFocus && lastFocus.focus && document.contains(lastFocus)) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
@@ -303,11 +314,15 @@ DT.layer = (html, o = {}) => {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   if (o.label) el.setAttribute('aria-label', o.label);
   el.innerHTML = `<div class="dt-panel${o.small ? ' dt-panel--sm' : ''}">${html}</div>`;
-  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-dt-close]')) { e.preventDefault(); DT.closeLayer(); } });
+  el.addEventListener('click', (e) => {
+    if (e.target === el || e.target.closest('[data-dt-close]')) { e.preventDefault(); DT.closeLayer(); return; }
+    /* a link to another page takes the place of the entry the layer added, so Back from there is one press */
+    const a = e.target.closest('a[href^="#v"]'); if (a && mine() && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); location.replace(a.getAttribute('href')); }
+  });
   if (o.onClose) el._onClose = o.onClose;
   document.body.appendChild(el);
   document.documentElement.classList.add('dt-lock');
-  layer = el;
+  layer = el; hold();
   requestAnimationFrame(() => { el.classList.add('is-in'); const f = el.querySelector('[data-dt-autofocus]') || el.querySelector('.dt-x'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} });
   return el;
 };
@@ -333,7 +348,9 @@ const alertBlock = (l, g) => {
 let picks = store.get('picks', {}) || {};
 const savePick = (st) => { picks[st.lot] = { format: st.format, size: st.size, grind: st.grind }; picks._ = { format: st.format, grind: st.grind }; store.set('picks', picks); };
 DT.lastPick = () => Object.assign({ format: 'roasted', grind: 'whole' }, picks._);
-DT.keepFormat = (f) => { picks._ = Object.assign({ grind: 'whole' }, picks._, { format: f === 'green' ? 'green' : 'roasted' }); Object.keys(picks).forEach((k) => { if (k !== '_') { delete picks[k].format; delete picks[k].size; } }); store.set('picks', picks); };
+DT.keepFormat = (f) => { picks._ = Object.assign({ grind: 'whole' }, picks._, { format: f === 'green' ? 'green' : 'roasted' }); store.set('picks', picks); };
+/* what was picked on a coffee, if it is in this format */
+DT.pickOf = (id, format) => { const x = picks[id]; return x && x.format === format ? Object.assign({}, x) : null; };
 /* o.quick = { head(l), foot(l), done(st) }: the short sheet to buy from a list. Same purchase box, same rules; it does not touch the address,
    remembers what was picked, and calls done() once it is in the cart */
 DT.openLot = (id, o = {}) => {
@@ -419,9 +436,9 @@ DT.openLot = (id, o = {}) => {
       <button type="button" class="dt-btn" data-add data-dt-autofocus${can ? '' : ' disabled'}>${DT.esc(DT.t({ en: 'Add to cart', es: 'Añadir al carrito' }))} · ${DT.money(total)}</button></div>
       <p class="dt-small">${DT.exTag(DT.t({ en: 'Example prices', es: 'Precios de ejemplo' }))} ${DT.esc(DT.t({ en: 'Each lot is paid separately; you see shipping and the total before authorizing.', es: 'Cada lote se paga aparte; ves el envío y el total antes de autorizar.' }))}</p></div>`;
     if (!quick) { DT.sheet = Object.assign({}, st); setHash(sheetHash(st)); }
-    const again = () => { notice = ''; if (quick) savePick(st); const f = document.activeElement; const k = f && buy.contains(f) ? ['fmt', 'size', 'grind', 'q'].find((x) => f.hasAttribute(`data-${x}`)) : ''; const q = k ? `[data-${k}="${f.getAttribute(`data-${k}`)}"]` : ''; draw(); if (quick && q) { const b = buy.querySelector(`${q}:not([disabled])`) || buy.querySelector('[data-add]'); if (b) b.focus({ preventScroll: true }); } };
+    const again = () => { notice = ''; if (quick) savePick(st); const f = document.activeElement; const k = f && buy.contains(f) ? ['fmt', 'size', 'grind', 'q'].find((x) => f.hasAttribute(`data-${x}`)) : ''; const q = k ? `[data-${k}="${f.getAttribute(`data-${k}`)}"]` : ''; draw(); if (quick && q) { const b = buy.querySelector(`${q}:not([disabled])`) || buy.querySelector(k === 'q' ? '[data-q]:not([disabled])' : '[data-size][aria-pressed="true"]') || buy.querySelector('[data-size][aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); } };
     buy.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => { if (st.format === b.dataset.fmt) return; st.format = b.dataset.fmt; st.size = st.format === 'green' ? 'k1' : 's12'; st.qty = 1; again(); }));
-    buy.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { st.size = b.dataset.size; st.qty = 1; again(); }));
+    buy.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { if (st.size === b.dataset.size) return; st.size = b.dataset.size; st.qty = 1; again(); }));
     buy.querySelectorAll('[data-grind]').forEach((b) => b.addEventListener('click', () => { st.grind = b.dataset.grind; again(); }));
     buy.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { st.qty = Math.max(1, Math.min(20, st.qty + Number(b.dataset.q))); again(); }));
     const add = buy.querySelector('[data-add]');
@@ -434,9 +451,9 @@ DT.openLot = (id, o = {}) => {
     if (!inp.value.trim() || !inp.checkValidity()) { err.hidden = false; err.textContent = DT.t({ en: 'Write a valid email so we can let you know.', es: 'Escribe un correo válido para poder avisarte.' }); inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
     DT.setAlert(l.id, true);
     DT.toast(DT.t({ en: 'Prototype: nothing was sent. The alert is saved in this browser only; the real store emails you when the lot opens.', es: 'Prototipo: no se envió nada. El aviso queda solo en este navegador; la tienda real te escribe cuando abra el lote.' }), 4600);
-    draw();
+    draw(); focusOn(buy.querySelector('[data-dt-unalert]'));
   });
-  el.addEventListener('click', (e) => { const u = e.target.closest('[data-dt-unalert]'); if (!u) return; e.preventDefault(); DT.setAlert(u.getAttribute('data-dt-unalert'), false); DT.toast(DT.t({ en: 'Alert removed.', es: 'Aviso quitado.' })); draw(); });
+  el.addEventListener('click', (e) => { const u = e.target.closest('[data-dt-unalert]'); if (!u) return; e.preventDefault(); DT.setAlert(u.getAttribute('data-dt-unalert'), false); DT.toast(DT.t({ en: 'Alert removed.', es: 'Aviso quitado.' })); draw(); focusOn(buy.querySelector('[data-dt-alert] [type=submit]')); });
   draw();
 };
 
@@ -475,7 +492,7 @@ const renderLot = (v, h) => {
   const same = !!page && page.lot === l.id;
   const sizesOf = (f) => (f === 'green' ? GS.sizes : RS.sizes);
   const was = picks[l.id] || {}; const last = (v.keepPick && picks._) || {}; const asked = h.format || last.format || '';
-  const st = { lot: l.id, format: asked === 'green' ? 'green' : 'roasted', size: h.size || (v.keepPick && was.format === (asked || 'roasted') ? was.size : '') || '', grind: same ? page.grind : (last.grind || was.grind) === 'ground' ? 'ground' : 'whole', qty: same ? page.qty : 1 };
+  const st = { lot: l.id, format: asked === 'green' ? 'green' : 'roasted', size: h.size || (v.keepPick && was.format === (asked || 'roasted') ? was.size : '') || '', grind: same ? page.grind : (last.grind || was.grind) === 'ground' ? 'ground' : 'whole', qty: same ? page.qty : DT.hand && DT.hand.lot === l.id ? DT.hand.qty : 1 }; DT.hand = null; /* DT.hand: the quantity that comes from a sheet with this same coffee */
   if (!sizesOf(st.format).some((x) => x.id === st.size)) st.size = st.format === 'green' ? 'k1' : 's12';
   let notice = '';
   /* the format came from another coffee and this one has no green left to sell: roasted, and it says so */
@@ -522,7 +539,7 @@ const renderLot = (v, h) => {
   </div></div>`;
   const root = slot().querySelector('.dt-pp');
   const buy = $('[data-pp-buy]', root); const priceEl = $('[data-pp-price]', root); const stockEl = $('[data-pp-stock]', root);
-  const setPageHash = () => { try { history.replaceState(null, '', `#${v.id}-${DT.lang}${DT.isOpen(l) ? pageHash(st) : `/lote/${l.id}`}`); } catch (e) {} };
+  const setPageHash = () => { try { history.replaceState(history.state, '', `#${v.id}-${DT.lang}${DT.isOpen(l) ? pageHash(st) : `/lote/${l.id}`}`); } catch (e) {} };
   const li = (attrs, on, ok, main, sub) => `<li><button type="button" class="pdp__size" ${attrs} aria-pressed="${on}"${ok ? '' : ' disabled'}><b>${E(main)}</b>${sub ? `<small>${E(sub)}</small>` : ''}</button></li>`;
   const draw = (key) => {
     const act = document.activeElement; const had = buy.contains(act);
@@ -564,14 +581,14 @@ const renderLot = (v, h) => {
         <button type="button" class="pp-btn" data-add${can ? '' : ' disabled'} aria-label="${E(T(`Add to cart: ${what}`, `Añadir al carrito: ${what}`))}">${E(T('Add to cart', 'Añadir al carrito'))} · ${DT.money(total)}</button></div>
       <p class="pp-pay">${DT.icon('shield')}<span>${DT.exTag(T('Example prices', 'Precios de ejemplo'))}${E(T('Each lot is paid separately. You are charged only if the farm confirms.', 'Cada lote se paga aparte. Se cobra solo si la finca confirma.'))} ${E(T('You see the shipping cost before you pay; to the US it takes about 6 to 10 business days.', 'El envío se ve antes de pagar; a Estados Unidos llega en 6 a 10 días hábiles, aprox.'))}</span></p>`;
     setPageHash(); reback(); if (v.onLot) v.onLot(root, l, st, { open: true, can, total });
-    if (had) { const n = key && buy.querySelector(key); const f = (n && !n.disabled ? n : null) || buy.querySelector('[data-add]:not([disabled]),[data-size][aria-pressed="true"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+    if (had) { const n = key && buy.querySelector(key); const f = (n && !n.disabled ? n : null) || (/data-q/.test(key) && buy.querySelector('[data-q]:not([disabled])')) || buy.querySelector('[data-add]:not([disabled]),[data-size][aria-pressed="true"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   };
   buy.addEventListener('click', (e) => {
     const b = e.target.closest('[data-fmt],[data-size],[data-grind],[data-q],[data-add]'); if (!b || b.disabled) return;
     const d = b.dataset; notice = '';
     const saved = () => { if (d.fmt || d.size || d.grind) savePick(st); };
     if (d.fmt) { if (st.format !== d.fmt) { st.format = d.fmt; st.size = st.format === 'green' ? 'k1' : 's12'; st.qty = 1; } draw(`[data-fmt="${d.fmt}"]`); }
-    else if (d.size) { st.size = d.size; st.qty = 1; draw(`[data-size="${d.size}"]`); }
+    else if (d.size) { if (st.size !== d.size) { st.size = d.size; st.qty = 1; } draw(`[data-size="${d.size}"]`); }
     else if (d.grind) { st.grind = d.grind; draw(`[data-grind="${d.grind}"]`); }
     else if (d.q) { st.qty = Math.max(1, Math.min(20, st.qty + Number(d.q))); draw(`[data-q="${d.q}"]`); }
     else if ('add' in d) DT.cart.add({ lot: l.id, format: st.format, size: st.size, grind: st.format === 'roasted' ? st.grind : '', qty: st.qty });
@@ -584,17 +601,24 @@ const renderLot = (v, h) => {
     if (!inp.value.trim() || !inp.checkValidity()) { err.hidden = false; err.textContent = T('Write a valid email so we can let you know.', 'Escribe un correo válido para poder avisarte.'); inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
     DT.setAlert(l.id, true);
     DT.toast(T('Prototype: nothing was sent. The alert is saved in this browser only; the real store emails you when the lot opens.', 'Prototipo: no se envió nada. El aviso queda solo en este navegador; la tienda real te escribe cuando abra el lote.'), 4600);
-    draw();
+    draw(); focusOn(buy.querySelector('[data-dt-unalert]'));
   });
   root.addEventListener('click', (e) => {
     const u = e.target.closest('[data-dt-unalert]');
-    if (u) { e.preventDefault(); DT.setAlert(u.getAttribute('data-dt-unalert'), false); DT.toast(T('Alert removed.', 'Aviso quitado.')); draw(); return; }
+    if (u) { e.preventDefault(); DT.setAlert(u.getAttribute('data-dt-unalert'), false); DT.toast(T('Alert removed.', 'Aviso quitado.')); draw(); focusOn(buy.querySelector('[data-dt-alert] [type=submit]')); return; }
     const fv = e.target.closest('[data-pp-fav]');
     if (fv) { const on = !favLots.has(l.id); if (on) favLots.add(l.id); else favLots.delete(l.id); store.lset('favlots', [...favLots]); fv.setAttribute('aria-pressed', String(on)); DT.toast(on ? T('Prototype: saved in this browser only.', 'Prototipo: guardado solo en este navegador.') : T('Removed from your saved coffees.', 'Quitado de tus cafés guardados.')); }
   });
   const onCart = () => { if (root.isConnected) draw(); };
-  document.addEventListener('dt:cart', onCart);
-  pageOff = () => { document.removeEventListener('dt:cart', onCart); if (v.offLot) v.offLot(); };
+  /* the balance or the price moved while the page is open: it says so and shows what is true now, the button included */
+  let seen = DT.isOpen(l) ? DT.price(l, st.format, 's12') : 0;
+  const onStock = () => {
+    if (!root.isConnected) return; const now = DT.isOpen(l) ? DT.price(l, st.format, 's12') : 0;
+    if (now && seen && now !== seen) notice = T(`The price changed: now ${DT.money(DT.price(l, st.format, st.size))}.`, `El precio cambió: ahora ${DT.money(DT.price(l, st.format, st.size))}.`);
+    seen = now || seen; draw();
+  };
+  document.addEventListener('dt:cart', onCart); document.addEventListener('dt:stock', onStock);
+  pageOff = () => { document.removeEventListener('dt:cart', onCart); document.removeEventListener('dt:stock', onStock); if (v.offLot) v.offLot(); };
   draw();
   document.dispatchEvent(new CustomEvent('dt:render', { detail: { id: v.id, lang: DT.lang, lot: l.id } }));
 };
@@ -639,6 +663,7 @@ cart.badge = () => {
     let b = a.querySelector('.dt-badge');
     if (!b) { b = document.createElement('span'); b.className = 'dt-badge'; a.appendChild(b); }
     const c = cart.count(); b.textContent = c; b.hidden = !c;
+    a.setAttribute('aria-label', !c ? DT.t({ en: 'Cart', es: 'Carrito' }) : DT.t({ en: `Cart, ${c} ${c === 1 ? 'coffee' : 'coffees'}`, es: `Carrito, ${c} ${c === 1 ? 'café' : 'cafés'}` }));
   });
 };
 /* what the store's server re-checks for one lot before any authorization: sale status, balance and price */
@@ -1013,6 +1038,7 @@ const applyShellLang = () => {
   window.DT_LANG = DT.lang;
   if (typeof window.JMB_relang === 'function') try { window.JMB_relang(); } catch (e) {}
   if (typeof window.JMT_relang === 'function') try { window.JMT_relang(); } catch (e) {}
+  cart.badge();
 };
 
 /* ---------------- versions + router ---------------- */
@@ -1081,10 +1107,11 @@ const route = async (scrollTop) => {
   const langChanged = h.lang !== DT.lang;
   DT.lang = h.lang;
   if (langChanged || !route.did) applyShellLang();
-  route.did = true;
+  route.did = true; panelShut = null;
   try {
     const v = await load(h.id);
-    if (v.lotPage && h.lot && L[h.lot]) {
+    const was = page && page.lot; const wasFarm = fpage && fpage.farm;
+    if (v.lotPage && h.lot && Object.hasOwn(L, h.lot)) {
       /* a lot opens as its own page; remember where the buyer was so "back" returns there */
       if (layer) DT.closeLayer();
       if (!page && !fpage && currentId === v.id) backY = window.scrollY;
@@ -1093,21 +1120,23 @@ const route = async (scrollTop) => {
       renderLot(v, h);
       if (first) DT.jump(0);
       if (first && scrollTop) { const t = document.getElementById('pp-name'); if (t) try { t.focus({ preventScroll: true }); } catch (e) {} }
-    } else if (v.farmPage && h.farm && G[h.farm]) {
+    } else if (v.farmPage && h.farm && Object.hasOwn(G, h.farm)) {
       /* the farm's own page. Back from one of its coffees it returns to where the reader was */
       if (layer) DT.closeLayer();
       if (!page && !fpage && currentId === v.id) backY = window.scrollY;
       const back = page && farmY && farmY.id === h.farm ? farmY.y : null; farmY = null; page = null;
       const samePage = fpage && fpage.farm === h.farm;
       renderFarm(v, h);
-      if (back != null) DT.jump(back);
+      if (back != null) { DT.jump(back); focusOn(cardOf(was)); }
       else { if (!samePage) DT.jump(0); if (v.landFarm) v.landFarm(slot().querySelector('#dt-main'), DT, h.post, !!scrollTop); }
     } else {
       const back = (page || fpage) && currentId === v.id ? backY : null;
+      if (layer) DT.closeLayer();
       page = null; fpage = null; farmY = null; backY = null; if (pageOff) { pageOff(); pageOff = null; }
       render(v);
-      if (h.lot && L[h.lot]) DT.openLot(h.lot, { format: h.format, size: h.size, fromLink: true });
-      if (back != null) DT.jump(back); else if (scrollTop) DT.jump(0);
+      if (h.lot && Object.hasOwn(L, h.lot)) DT.openLot(h.lot, { format: h.format, size: h.size, fromLink: true });
+      /* back in the list: the same place, and the focus on what was opened from it */
+      if (back != null) { DT.jump(back); focusOn(was ? cardOf(was) : [...document.querySelectorAll('#dt-main a[href]')].find((a) => a.getAttribute('href') === DT.farmHref(wasFarm))); } else if (scrollTop) DT.jump(0);
     }
   } catch (e) { console.error(e); page = null; slot().innerHTML = DT.hero({}) + `<div class="dtv" data-v="none"><div class="dt-sec"><div class="dt-wrap dt-card dt-center"><p class="dt-title dt-title--md">${DT.esc(DT.t({ en: 'This version is not ready yet', es: 'Esta versión aún no está lista' }))}</p></div></div></div>`; currentId = h.id; current = null; }
   onScroll();

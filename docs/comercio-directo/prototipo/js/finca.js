@@ -281,7 +281,7 @@
   };
 
   /* ---------- a farm at a glance ---------- */
-  K.facts = (g) => { const h = hours(g); return `<dl class="k-facts"><div>${K.icon('alt')}<dt>${esc(T('Altitude', 'Altura'))}</dt><dd>${esc(DT.galt(g))}</dd></div><div>${K.icon('land')}<dt>${esc(T('Size', 'Tamaño'))}</dt><dd>${esc(`${DT.n(g.hectares)} ha`)}</dd></div><div>${K.icon('clock')}<dt>${esc(T('Usually confirms in', 'Suele confirmar en'))}</dt><dd>${h == null ? '—' : `${h} h`}</dd></div></dl>`; };
+  K.facts = (g) => { const h = hours(g); return `<dl class="k-facts"><div>${K.icon('alt')}<dt>${esc(T('Altitude', 'Altura'))}</dt><dd>${esc(DT.galt(g))}</dd></div><div>${K.icon('land')}<dt>${esc(T('Size', 'Tamaño'))}</dt><dd>${esc(`${DT.n(g.hectares)} ha`)}</dd></div><div>${K.icon('clock')}<dt>${esc(T('Confirms in', 'Confirma en'))}</dt><dd>${h == null ? '—' : `${h} h`}</dd></div></dl>`; };
   /* the card that opens the farm's own page: it replaces the folded «Conoce Finca…» */
   K.card = (g, view) => {
     const p = K.posts(g)[0]; const who = DT.t(g.person);
@@ -359,7 +359,7 @@
         <div class="k-pg__who"><span class="dt-photo k-pg__ph">${f.img ? DT.pic(f.img, f.alt, { eager: true, sizes: '(max-width:767px) 100vw, 380px' }) : v.noFace ? v.noFace(g) : I.nopic(g)}</span>
           <div class="k-pg__t"><p class="dt-label">${esc(DT.t(g.who))}</p><h2 class="dt-title dt-title--md">${esc(T('Who works it', 'Quién la trabaja'))}</h2><p class="dt-text">${esc(DT.t(g.story))}</p>${I.quote(g)}${I.storyNote(g)}${K.facts(g)}${I.follow(g, 'dt-btn dt-btn--sm')}</div></div>
       </div></section>
-      <section class="dt-sec" aria-label="${esc(T('Its coffee today', 'Su café de hoy'))}"><div class="dt-wrap--wide k-pg__lots">${I.lotsHead(g, { note: false, title: T('What it has today', 'Lo que tiene hoy') })}${I.prods(g, {})}${I.priceNote()}</div></section>
+      <section class="dt-sec" aria-label="${esc(T('Its coffee today', 'Su café de hoy'))}"><div class="dt-wrap--wide k-pg__lots">${v.pageLots ? v.pageLots(g) : `${I.lotsHead(g, { note: false, title: T('What it has today', 'Lo que tiene hoy') })}${I.prods(g, {})}${I.priceNote()}`}</div></section>
       <section class="dt-sec k-pg__j" aria-labelledby="k-pg-j"><div class="dt-wrap--wide"><p class="dt-eyebrow">${esc(T('Journal', 'Bitácora'))}</p><h2 class="dt-title dt-title--md" id="k-pg-j">${esc(T(`News from ${g.name}`, `Lo que cuenta ${g.name}`))}</h2>
         <p class="dt-small k-pg__ex">${DT.exTag(g.real ? T('Text to confirm', 'Texto por confirmar') : T('Sample entries', 'Entradas de ejemplo'))}${esc(g.real ? T('Sample texts and photos, to be replaced by what the family sends.', 'Textos y fotos de muestra: se cambian por lo que mande la familia.') : T('Sample texts and photos, to be replaced by what the farm sends.', 'Textos y fotos de muestra: se cambian por lo que mande la finca.'))}</p>
         <div class="k-ents">${ps.map(entry).join('')}</div></div></section>

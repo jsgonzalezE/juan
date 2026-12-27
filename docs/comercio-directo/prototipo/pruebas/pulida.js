@@ -10,7 +10,7 @@ const F4 = require('./forma4');
 const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = (process.argv[3] || 'v76').split(',');
 const E = { flt: 'Buscar, precio y filtros', ov1: 'por finca', ov2: 'por sabor', who: 'por quién lo cultiva', sum: '5 fincas · 9 cafés hoy', pills: 1, strip: [160, 150], off: 0, en: { flt: 'Search, price and filters', ovs: 'By farm|By flavour' } };
 const D = { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué quieres que sepa?', who: '', sum: '9 cafés hoy, tostados o verdes', pills: 0, strip: [172, 150], off: 1, en: { flt: 'Search and filter', ovs: '|What should it taste like?' } };
-const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SAY = { v76: E, v87: D, v88: FIVE, v89: FIVE, v92: FIVE };
+const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SAY = { v76: E, v87: D, v88: FIVE, v89: FIVE, v92: Object.assign({ short: true }, FIVE) }; /* D5 shares that line with «Tostado | Verde»: it says only the answer, and on a computer the note of sample data is at the end of the list */
 (async () => {
   const b = await chromium.launch(); let fails = 0, checks = 0; const out = []; const notes = [];
   for (const w of WIDTHS) for (const id of FORMS) {
@@ -54,7 +54,7 @@ const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SA
       const strip = await ev(() => { const r = document.querySelector('.e-sec').getBoundingClientRect(); const b = document.querySelector('.e-flt').getBoundingClientRect(); const pl = [...document.querySelectorAll('.e-pill')].map((x) => x.getBoundingClientRect()); return { h: Math.round(r.height), rows: new Set(pl.map((x) => Math.round(x.top))).size, btnIn: b.left >= 0 && b.right <= innerWidth + 0.5, pillsIn: pl.every((x) => x.left >= 0 && x.right <= innerWidth + 0.5) }; });
       ok(strip.h <= say.strip[w < 1024 ? 0 : 1] + (say.off && w >= 1024 && w < 1100 ? 22 : 0) && strip.rows === say.pills && strip.btnIn && strip.pillsIn, `the strip grew or broke: ${JSON.stringify(strip)}`);
       ok(top.lens === 0, `${top.lens} button(s) without a word at the top`);
-      ok(top.sum.startsWith(say.sum) && top.ex, `the count line: «${top.sum}»`);
+      ok(top.sum.startsWith(say.sum) && (top.ex || (say.short && w >= 1000)), `the count line: «${top.sum}»`);
       let s = await small('#x-farms'); ok(!s.length, `small targets at the top: ${s}`); s = await small('#x-all'); ok(!s.length, `small targets in the list: ${s.slice(0, 5)}`);
 
       step = 'farms in sight';
@@ -64,12 +64,13 @@ const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SA
       ok(row.n === 5 && row.whole && !row.scroll && !row.clash, `the five farms are not all in sight: ${JSON.stringify(row)}`);
       ok(row.neu.join() === `la-esperanza:${say.five ? 'Café nuevo' : 'Nuevo'}` && (say.rings || !row.ring), `the new coffee is not marked with a word: ${JSON.stringify(row.neu)}`);
       const j0 = await ev(() => { document.querySelector('.d-c[data-i-farm="el-mirador"]').click(); }); await wait(700);
+      if (id === 'v89') { await p.click('.dt-layer [data-s-see]'); await wait(700); } /* D2: the photo opens the story of the farm, and the way to its coffees is there */
       ok((await F4.top(p, 'el-mirador')) < 420 && (await F4.top(p, 'el-mirador')) >= 0, `a farm circle does not take you to the farm: top ${await F4.top(p, 'el-mirador')}`);
       await toTop();
 
       step = 'coffees whole';
       const cards = await ev(() => ({ n: document.querySelectorAll('.l-card').length, open: DT.openLots().length, lines: document.querySelectorAll('.l-line').length, off: DT.lots.length - DT.openLots().length,
-        side: [...document.querySelectorAll('.l-cards')].filter((u) => u.scrollWidth > u.clientWidth + 1).length, priced: [...document.querySelectorAll('.l-card')].every((a) => /US\$\d/.test(a.innerText) && /quedan\s[\d.,]+\skg/i.test(a.innerText)) }));
+        side: [...document.querySelectorAll('.l-cards')].filter((u) => u.scrollWidth > u.clientWidth + 1).length, priced: [...document.querySelectorAll('.l-card')].every((a) => /US\$\d/.test(a.innerText) && /quedan\s+[\d.,]+\skg/i.test(a.innerText)) }));
       ok(cards.n === cards.open && cards.lines === cards.off && cards.priced, `cards and lines do not add up: ${JSON.stringify(cards)}`);
       ok(cards.side === 0 && await whole('.l-card'), `a coffee is cut off at the edge (${cards.side} sliding row(s))`);
       if (phone) ok(await ev(() => { const li = [...document.querySelectorAll('[data-x-block="los-naranjos"] .l-cards>li')]; const r = li.map((x) => x.getBoundingClientRect()); return li.length === 3 && r[2].width > r[0].width * 1.8 && r[2].top > r[0].bottom - 1; }), 'the third coffee of Los Naranjos does not get its own row');
@@ -89,7 +90,7 @@ const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SA
       });
       ok(fl.on === 'true' && fl.badge === '1' && fl.sumHidden, `after «Cítrico»: pressed ${fl.on}, badge ${fl.badge}`);
       /* the count tells apart what is for sale today from what is still to come, and both add up to what is listed */
-      ok((say.five ? new RegExp(`^${fl.want} de 9 cafés saben a cítricos${fl.soon ? ' · ' : '$'}`) : new RegExp(`· ${fl.want} cafés? hoy${fl.soon ? ` · ${fl.soon} agotados? o por llegar` : ''}$`)).test(fl.count) && fl.cards.length === fl.want && fl.lines === fl.soon && fl.cards.every((c) => c.hit), `«Cítrico» shows ${fl.cards.length} cards and ${fl.lines} lines (${fl.count}), wanted ${fl.want} and ${fl.soon}`);
+      ok((say.five ? new RegExp(`^${fl.want} de 9 cafés saben a cítricos${fl.soon && !say.short ? ' · ' : '$'}`) : new RegExp(`· ${fl.want} cafés? hoy${fl.soon ? ` · ${fl.soon} agotados? o por llegar` : ''}$`)).test(fl.count) && fl.cards.length === fl.want && fl.lines === fl.soon && fl.cards.every((c) => c.hit), `«Cítrico» shows ${fl.cards.length} cards and ${fl.lines} lines (${fl.count}), wanted ${fl.want} and ${fl.soon}`);
       ok(fl.cards.every((c) => c.first) && fl.kept && fl.clip === 0, `a card hides its citrus note or shuffles its notes: without ${fl.cards.filter((c) => !c.first).map((c) => c.id)}, kept ${fl.kept}, clipped ${fl.clip}`);
       ok(fl.compact && fl.gap !== null && fl.gap < 170, `in a search the coffee is not right under the count: compact ${fl.compact}, ${fl.gap}px`);
       /* a flavour alone is said by its dark pill and comes off with a second touch: no tag repeats it; the farms that are left keep their size */
@@ -183,7 +184,7 @@ const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SA
       await toTop(); await p.click('[data-f-toggle]'); await wait(450); await p.click('[data-f-k="vari"][data-f-v="Caturra"]'); await wait(300);
       const same = await ev(() => { const all = DT.lots.filter((l) => l.variety === 'Caturra'); return { done: document.querySelector('[data-k-fdone]').textContent.trim(), now: all.filter(DT.isOpen).length, soon: all.filter((l) => !DT.isOpen(l)).length }; });
       await p.click('[data-k-fdone]'); await wait(900); const cnt = await ev(() => document.querySelector('[data-f-count]').textContent.trim());
-      ok(same.soon > 0 && same.done === `Ver ${same.now} cafés` && (say.five ? new RegExp(`^${same.now} de 9 cafés · ${same.soon} (por llegar|agotado)`) : new RegExp(`· ${same.now} cafés hoy · ${same.soon} agotados? o por llegar$`)).test(cnt), `panel «${same.done}» against page «${cnt}» (${same.now} today, ${same.soon} to come)`);
+      ok(same.soon > 0 && same.done === `Ver ${same.now} cafés` && (say.five ? new RegExp(say.short ? `^${same.now} de 9 cafés$` : `^${same.now} de 9 cafés · ${same.soon}\\s(por\\sllegar|agotado)`) : new RegExp(`· ${same.now} cafés hoy · ${same.soon} agotados? o por llegar$`)).test(cnt), `panel «${same.done}» against page «${cnt}» (${same.now} today, ${same.soon} to come)`);
       await ev(() => document.querySelector('[data-f-clear]').click()); await wait(500);
 
       step = 'jump list';

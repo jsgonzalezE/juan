@@ -32,6 +32,7 @@ case " $FORMAS " in *" v77 "*|*" v8"[0-7]*) corre variantes-chica node variantes
 case " $FORMAS " in *" v87 "*) corre final-chica node final.js 320,360,390; corre final-grande node final.js 820,1024,1280,1440; corre pulida-v87-chica node pulida.js 320,360,390 v87; corre pulida-v87-grande node pulida.js 768,1024,1440 v87;; esac
 # las cinco versiones sobre la D final (D1 a D5): los trece arreglos y lo propio de cada una (cinco/<versión>.js)
 for v in $FORMAS; do case "$v" in v8[89]|v9[0-2]) corre "cinco-$v-chica" node cinco.js 320,390,768 "$v"; corre "cinco-$v-grande" node cinco.js 1024,1280,1920 "$v";; esac; done
+case " $FORMAS " in *" v88 "*) corre revision node revision.js 390,1280;; esac
 for v in $FORMAS; do case "$v" in v8[89]|v92) corre "pulida-$v" node pulida.js 390,1280 "$v";; esac; done
 corre teclado node teclado.js
 corre navegacion node navegacion.js 390,1280,1440 5,50

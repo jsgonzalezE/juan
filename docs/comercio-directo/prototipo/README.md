@@ -2,7 +2,7 @@
 
 Prototipo de la categoría **Comercio directo** de juanitocoffee.com. Copia la plantilla de las categorías del sitio (cabecera, hero, banners y pie de Café verde) y cambia solo el contenido: fincas, caficultores y sus lotes, que salen directo desde Colombia.
 
-La página abre en **la D final (`#v87-es`, «La D, terminada»)**: el dueño volvió a la D y pidió terminarla en una sola versión. Le siguen **diez versiones hechas sobre la E (`#v77-es` a `#v86-es`)**; cada una prueba una sola idea y se comparan entre sí con las flechas de la barra de abajo. **La E (`#v76-es`, «La D afinada»)** es la D con la sección de sabores y filtros pulida en tres rondas con compradores simulados (cuatro propuestas, luego dos, luego una) y con íconos en la barra que sigue al bajar. **La D (`#v75-es`, «Cada cosa con su nombre»)** sigue ahí para comparar; se armó con lo que mostraron compradores simulados al recorrer **las tres propuestas livianas A, B y C (`#v72-es`, `#v73-es` y `#v74-es`)**, que siguen ahí para comparar. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
+La página abre en **D1 (`#v88-es`)**, la primera de **cinco versiones hechas sobre la D final (D1 a D5, `#v88-es` a `#v92-es`)**; cada una prueba una idea grande. Les sigue **la D final (`#v87-es`, «La D, terminada»)**: el dueño volvió a la D y pidió terminarla en una sola versión. Después están **diez versiones hechas sobre la E (`#v77-es` a `#v86-es`)**; cada una prueba una sola idea y se comparan entre sí con las flechas de la barra de abajo. **La E (`#v76-es`, «La D afinada»)** es la D con la sección de sabores y filtros pulida en tres rondas con compradores simulados (cuatro propuestas, luego dos, luego una) y con íconos en la barra que sigue al bajar. **La D (`#v75-es`, «Cada cosa con su nombre»)** sigue ahí para comparar; se armó con lo que mostraron compradores simulados al recorrer **las tres propuestas livianas A, B y C (`#v72-es`, `#v73-es` y `#v74-es`)**, que siguen ahí para comparar. También quedan **la 04 afinada (`#v71-es`)**, que el dueño encontró muy cargada, **la forma 4 («Todas a la vista»)** como estaba, para comparar, y **diez versiones de ella para computadora**. De esas, la favorita es **la 4.10 («Tienda por fincas»)**, y sobre ella hay **ocho ideas de mejora, 4.10A a 4.10H**, para escoger cuáles se juntan. En el celular esas diecinueve se ven igual que la 4; cambia solo cómo se ordena la página en pantallas grandes. Además hay **cinco opciones, 4.11 a 4.15**, que juntan las herramientas de la tienda en una barra con íconos y las abren en paneles dentro de la página; esas sí cambian también en el celular. Y hay **otras cinco, 4.16 a 4.20**, que vuelven a la 4.10 con las fincas en fotos grandes y un buscador normal, más discreto; también cambian en el celular. La idea parte de la versión «Retratos de finca»:
 
 - Todas las fincas, una tras otra, cada una con su foto, su historia y los lotes que tiene hoy, y un interruptor **Fincas / Caficultores**.
 - Cada lote es una **tarjeta de producto**, como en la tienda del sitio.
@@ -257,6 +257,35 @@ El mismo día el dueño dijo que le gusta mucho pero no lo convence. Seis compra
 
 Sin hacer: el cuadro de compra conserva sus textos auditados y todavía dice «lote». Esta vez no hubo compradores simulados, ni prueba en un teléfono real.
 
+## Cinco versiones sobre la D final (D1 a D5)
+
+Construidas el 27-12 con el encargo de [`ENCARGO-D1-D5.md`](ENCARGO-D1-D5.md). La D final no cambia y queda para comparar.
+
+| | Dirección | Nombre | La idea |
+|---|---|---|---|
+| D1 | `#v88-es` | Con cara | La cara de quien cultiva va en un círculo sobre la foto de su finca, con su nombre y una frase. En **Caficultores** las dos fotos cambian de lugar. Donde no hay retrato va el sombrero dibujado, nunca una cara inventada. |
+| D2 | `#v89-es` | Historias | Cada foto redonda se abre a pantalla completa: quién es, dónde está, su frase y los cafés que tiene hoy, con precio. Se pasa de una a otra tocando, deslizando o con el teclado. |
+| D3 | `#v90-es` | Tres vistas | El sabor pasa a ser la tercera palabra: **Fincas · Caficultores · Sabores**. En Sabores la lista se agrupa por la nota principal de cada café y ninguno se repite. |
+| D4 | `#v91-es` | Limpia | Dos líneas arriba y enseguida la primera finca. Sin fotos redondas ni conteo; «Ir a finca» abre la lista de todas. |
+| D5 | `#v92-es` | Compra en dos toques | «Añadir» en cada café abre en la página el mismo cuadro de compra, con sus mismas reglas. Un interruptor cambia la lista entre **Tostado** y **Verde**. |
+
+**Lo que comparten** (`js/cinco.js`): Chocolate y Panela redibujados; un sabor a la vez en la fila; cada café dice su precio tostado y verde y lleva los dibujos de su sabor; cada finca dice cuántos cafés tiene y desde cuánto; «Comparar» pasa a la barra que sigue y respeta los filtros; «2 por llegar» se toca y los reúne; en la página del café la foto ocupa menos, se dice el envío (de ejemplo) y un botón de añadir queda fijo abajo mientras el grande no se ve; se recuerdan el formato y la molienda; un solo aviso de ejemplo por pantalla, y el botón de atrás cierra el panel abierto.
+
+Desde el borde de la página, en px. Celular de 390 × 844 y computadora de 1.280 × 800, con las cinco fincas de ejemplo:
+
+| | Primera finca, celular | Primer café, celular | Primera finca, computadora | Primer café, computadora |
+|---|---|---|---|---|
+| D final | 591 | 911 | 887 | 1.002 |
+| D1 | 576 | 981 | 887 | 1.081 |
+| D2 | 607 | 947 | 911 | 1.047 |
+| D3 | 485 | 811 | 783 | 884 |
+| D4 | 394 | 733 | 778 | 900 |
+| D5 | 603 | 944 | 897 | 1.033 |
+
+**Revisión.** Tres revisores independientes (agentes de inteligencia artificial, no personas) las recorrieron en el celular, en la computadora y con teclado y lector de pantalla. Lo que encontraron se corrigió y quedó una comprobación por cada cosa en `pruebas/revision.js`.
+
+**Lo que no resuelve el diseño:** solo Miraflores tiene retrato, así que la D1 y la D2 quedan a medias sin fotos, nombres y una frase de cada familia. Faltan también el costo real del envío y decidir si quien compra una bolsa debe ver los kilos de verde.
+
 ## Reglas de compra que cumplen todas
 
 1. **Un solo saldo de verde por lote**, en gramos, que comparten todos los formatos: verde de 1, 5 y 10 kg y tostado de 12 oz y 2 lb. Un tamaño que ya no cabe se bloquea.
@@ -282,8 +311,9 @@ Sin hacer: el cuadro de compra conserva sus textos auditados y todavía dice «l
 | `js/finca.js` | Las piezas de la 04 afinada: íconos y selector animado, filtros, comparador, próximas cosechas, bitácora y página de cada finca. |
 | `js/ligera.js` | La base de las propuestas A, B y C, de la D y de la E: panel de búsqueda, tarjetas cortas, resultados y tira de fincas. Usa las piezas de `js/finca.js`. Cada versión puede cambiar el panel, la tira, el conteo y lo que pasa al cambiar de vista. |
 | `js/pulida.js` | La base de la E y de sus diez versiones: `DT.pulida({…})` recibe solo lo que cambia (selector, sabores, filas de fincas, tarjeta, barra, estilos). |
+| `js/dfinal.js`, `js/cinco.js` | La base de la D final y, encima de ella, la de D1 a D5: `DT.cinco({…})` recibe solo la idea de cada una. |
 | `js/manifest.js` | Lista de versiones (nombre y descripción de cada una). |
-| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada, `v72` a `v74` son las propuestas A, B y C, `v75` es la D, `v76` es la E `v77` a `v86` son sus versiones E1 a E10 y `v87` es la D final. |
+| `v/vNN.js` | Una versión por archivo: `v34` es la forma 4, `v41` a `v50` son sus versiones 4.1 a 4.10, `v51` a `v58` son las ideas 4.10A a 4.10H sobre la 4.10, `v61` a `v65` son las opciones de herramientas 4.11 a 4.15, `v66` a `v70` son las opciones 4.16 a 4.20, `v71` es la 04 afinada, `v72` a `v74` son las propuestas A, B y C, `v75` es la D, `v76` es la E, `v77` a `v86` son sus versiones E1 a E10, `v87` es la D final y `v88` a `v92` son D1 a D5. |
 | `img/` | Fotos del sitio que usa la página (`img/m/` son las de teléfono). |
 | `pruebas/` | Pruebas automáticas. |
 | `pruebas/simulacion/` | El «teléfono» de los compradores simulados, sus instrucciones y sus encargos. |
@@ -314,11 +344,13 @@ node grande.js v66,v67       # 4.16 a 4.20 de 320 a 1440 px: cada función, la l
 node afinada.js              # la 04 afinada, de 320 a 1440 px en los dos idiomas: selector, filtros y sus cantidades, herramientas y páginas de finca
 node ligera.js 390 v72,v73   # las propuestas A, B y C: selector, panel, resultados, tarjetas y tira; sin datos, de 320 a 1440 px
 node ordenada.js 390 v75     # la D: nombres a la vista, fincas y cafés enteros, sabor, cambio de vista, barra, panel, comparador y 50 fincas; de 320 a 1440 px
-node pulida.js 390 v76       # la E (y la D final, con v87): la franja de sabores, la barra con íconos, un mismo número en el panel y en la página, dónde queda la página después de filtrar y la lista para saltar; de 320 a 1440 px
+node pulida.js 390 v76       # la E (y con v87 la D final, y con v88, v89 y v92 las D1, D2 y D5): la franja de sabores, la barra con íconos, un mismo número en el panel y en la página, dónde queda la página después de filtrar y la lista para saltar; de 320 a 1440 px
 node variantes.js 390,1280   # E1 a E10, con 5 y con 50 fincas: lo que comparten con la E y la idea de cada una; de 320 a 1440 px
 node acabado.js 390,1280     # la E y E1 a E10: que se lea el texto sobre las fotos (mide los píxeles de atrás), márgenes y bordes parejos
 node hallazgos.js 1,2,3,4    # una comprobación por cada fallo que confirmó la revisión del 25-12, en cuatro partes
 node final.js 390,1280       # la D final: sabores bajo las fincas, fincas que no se mueven, el regreso a la vista, la línea de «tostados o verdes» y los títulos; de 320 a 1440 px
+node cinco.js 390,1280 v88   # D1 a D5: los trece arreglos que comparten y, desde cinco/vNN.js, lo que promete cada una; de 320 a 1920 px
+node revision.js 390,1280    # D1 a D5: una comprobación por cada cosa que encontraron los tres revisores
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 

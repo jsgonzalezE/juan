@@ -20,17 +20,23 @@
   /* the flavours of a coffee in the order of its notes, so the first drawing is what it tastes of most */
   const fams = (l) => { const out = []; l.notes.en.forEach((n) => { const w = String(n).toLowerCase(); Object.keys(F.family).forEach((k) => { if (!out.includes(k) && F.family[k].some((x) => w.includes(x))) out.push(k); }); }); return out; };
   const draws = (l, cls = '') => { const xs = fams(l); return xs.length ? `<span class="c-tt${cls ? ` ${cls}` : ''}" aria-hidden="true">${xs.map((k) => K.icon(ICO[k])).join('')}</span>` : ''; };
+  const LIST = L.form({});
   const roasted = () => T('12\u00a0oz roasted bag', 'bolsa tostada de 340\u00a0g');
-  /* the two lines of money on a card: the roasted bag, and the green by the kilo with what is left of it */
+  /* the two lines of money on a card, short: what the roasted bag costs, and what the green costs by the kilo with how much is left */
   const nb = (s) => String(s).replace(/ /g, '\u00a0');
-  const greenLine = (l) => (hasGreen(l) ? [T(`Green: ${DT.money(DT.price(l, 'green', 'k1'))} a kilo`, `Verde: ${DT.money(DT.price(l, 'green', 'k1'))} el kilo`), T(`${DT.kgText(DT.avail(l))} left`, `quedan ${DT.kgText(DT.avail(l))}`)] : null);
-  const greenHtml = (l) => { const g = greenLine(l); return g ? `<span class="dt-prod__stock"><span>${e(nb(g[0]))}</span> <span>${e(nb(g[1]))}</span></span>` : ''; };
-  const counts = (all) => { const now = all.filter(DT.isOpen).length; const next = all.filter(DT.isNext).length; return { now, next, sold: all.length - now - next }; };
-  const soldText = (n) => T(`${n} sold out`, `${n} ${n === 1 ? 'agotado' : 'agotados'}`); const nextText = (n) => T(`${n} to come`, `${n} por llegar`);
+  const bagHtml = () => e(T('12\u00a0oz roasted', '340\u00a0g tostado'));
+  /* on a narrow card «quedan» is read out loud and not drawn: the kilos follow the price per kilo */
+  const greenHtml = (l) => {
+    if (!DT.isOpen(l)) return ''; if (!hasGreen(l)) return `<span class="dt-prod__stock"><span>${e(nb(T('Roasted only today', 'Hoy solo tostado')))}</span></span>`;
+    const m = DT.money(DT.price(l, 'green', 'k1')); const kg = nb(DT.kgText(DT.avail(l)));
+    return `<span class="dt-prod__stock"><span>${e(nb(T(`Green ${m}/kg`, `Verde ${m}/kg`)))}</span> <span>${T(`${e(kg)}<i class="c-left">\u00a0left</i>`, `<i class="c-left">quedan\u00a0</i>${e(kg)}`)}</span></span>`;
+  };
+  const counts = (all) => { const now = all.filter(DT.isOpen).length; const next = all.filter(DT.isNext).length; const paused = all.filter(DT.isPaused).length; return { now, next, paused, sold: all.length - now - next - paused }; };
+  const soldText = (n) => T(`${n} sold out`, `${n} ${n === 1 ? 'agotado' : 'agotados'}`); const nextText = (n) => T(`${n} to come`, `${n} por llegar`); const pausedText = (n) => T(`${n} paused`, `${n} en pausa`);
   const hasText = (lots) => { const open = lots.filter(DT.isOpen); if (!open.length) return e(T('Nothing for sale today', 'Hoy sin café a la venta')); return `<b>${e(L.coffees(open.length))}</b> · ${e(`${T('from', 'desde')} ${DT.money(Math.min(...open.map(DT.fromPrice)))}`)}`; };
 
   const C = {
-    oneTaste: true, keepPick: true, bagThumb: true,
+    oneTaste: true, keepPick: true, bagThumb: true, backLayers: true,
     flavours() { return P.TASTE().map(([val, , text]) => [val, ICO[val], text]); },
     top(v, res, view) {
       return `<h2 class="dt-sr">${e(I.headline(view))}</h2>
@@ -46,7 +52,7 @@
     /* what there is today, what is to come (one tap opens them together, each with its alert) and what ran out */
     sum() {
       const c = counts(DT.lots); const g = DT.growers.length;
-      return `<span class="c-sum"><span>${e((g > 5 ? `${L.farms(g)} · ` : '') + L.coffees(c.now))}</span>${c.next ? `<button type="button" class="c-soon" data-k-tool="crop" aria-haspopup="dialog">${e(nextText(c.next))}<span class="dt-sr">: ${e(T('see when and ask for an alert', 'ver cuándo y pedir aviso'))}</span></button>` : ''}${c.sold ? `<span>${e(soldText(c.sold))}</span>` : ''}</span><span class="e-ex">${e(T('Sample data', 'Datos de ejemplo'))}</span>`;
+      return `<span class="c-sum"><span>${e((g > 5 ? `${L.farms(g)} · ` : '') + L.coffees(c.now))}</span>${c.next ? `<button type="button" class="c-soon" data-k-tool="crop" aria-haspopup="dialog">${e(nextText(c.next))}<span class="dt-sr">: ${e(T('see when and ask for an alert', 'ver cuándo y pedir aviso'))}</span></button>` : ''}${c.paused ? `<span>${e(pausedText(c.paused))}</span>` : ''}${c.sold ? `<span>${e(soldText(c.sold))}</span>` : ''}</span><span class="e-ex">${e(T('Sample data', 'Datos de ejemplo'))}</span>`;
     },
     /* the answer in words: «6 de 9 cafés saben a fruta» */
     countLine(res) {
@@ -54,16 +60,25 @@
       const main = !c.now ? T('None for sale today', 'Hoy ninguno a la venta')
         : only ? T(`${c.now} of ${all} coffees ${c.now === 1 ? 'tastes' : 'taste'} of ${w}`, `${c.now} de ${all} cafés ${c.now === 1 ? 'sabe' : 'saben'} a ${w}`)
           : T(`${c.now} of ${all} coffees`, `${c.now} de ${all} cafés`);
-      return [main, c.next ? nextText(c.next) : '', c.sold ? soldText(c.sold) : ''].filter(Boolean).join(' · ');
+      return [main, c.next ? nextText(c.next) : '', c.paused ? pausedText(c.paused) : '', c.sold ? soldText(c.sold) : ''].filter(Boolean).map((x, i) => (i ? nb(x) : x)).join(' · ');
     },
     index(res, view) { return B.index.call(this, res, view).replace(/(<span class="d-c__new">)[^<]*/g, `$1${e(T('New coffee', 'Café nuevo'))}`); },
     /* a photo that is not of the family does not need a note; an empty portrait is never drawn */
     wait() { return ''; },
     noFace() { return ''; },
+    /* one note, at the end of the list and on the farm's page: the kilos are as much of an example as the prices */
+    note() { return `<p class="dt-small dt-lotsnote"><span class="dt-tag dt-tag--cream l-ex">${e(T('Sample prices, kilos and photos', 'Precios, kilos y fotos de ejemplo'))}</span></p>`; },
+    list(res, view) { return LIST.list.call(this, res, view).replace(/<p class="dt-small dt-lotsnote">.*?<\/p>/, () => this.note()); },
+    /* on the farm's page its coffees are the same cards as in the list */
+    pageLots(g) { return `${I.lotsHead(g, { note: false })}${this.lots({ g, lots: I.lots(g), all: I.lots(g) }, {})}${this.note()}`; },
+    /* a farm with two things to show gives the room of the third to its photo, so on a computer no column stays empty */
+    farm(r, view, i, v) { const h = P.base.farm.call(this, r, view, i, v); return F.active() || r.lots.length !== 2 ? h : h.replace('class="x-farm"', 'class="x-farm is-2"').replace(/100vw, 430px/g, '100vw, 680px'); },
+    /* in a search, on a computer, the farm keeps its photo at the left, big enough to fill its column */
+    hit(r, view, i, v) { return P.base.hit.call(this, r, view, i, v).replace(/sizes="60px"/, 'sizes="(min-width:1100px) 430px, (min-width:1000px) 300px, 60px"'); },
     has(r) { return `<p class="c-has">${hasText(r.all || r.lots)}</p>`; },
     body(r, view, i, v) {
       const g = r.g; const f = I.face(g, view); const id = e(g.id);
-      return `<header class="l-id"><div><h3 class="dt-title" id="x-t-${id}" tabindex="-1">${e(f.name)}</h3><p class="l-where">${e(view === 'grower' ? f.where : L.place(g))}</p>${v.has(r)}</div>${L.more(g, view)}</header>
+      return `<header class="l-id"><div><h3 class="dt-title" id="x-t-${id}" tabindex="-1">${e(f.name)}</h3><p class="l-where">${e(view === 'grower' ? f.where : L.place(g)).replace(/([\d.,]+(?:–[\d.,]+)?) m$/, '<span class="c-alt">$1 m</span>')}</p>${v.has(r)}</div>${L.more(g, view)}</header>
           ${v.lots(r, { eager: i < 2 })}`;
     },
     card(l, o = {}) {
@@ -71,7 +86,7 @@
       return `<a class="dt-prod l-card c-card" href="${DT.lotHref(l.id)}" data-lotcard="${e(l.id)}">
       <span class="dt-prod__media">${DT.bag(l, o)}${tag ? `<span class="dt-prod__tag">${e(tag)}</span>` : ''}</span>
       <span class="dt-prod__body"><span class="dt-prod__name">${e(DT.lotTitle(l))}</span>${draws(l)}<span class="dt-prod__notes">${e(o.notes || L.taste(l))}</span>
-        <span class="dt-prod__price">${e(DT.money(DT.fromPrice(l)))} <small>${e(roasted())}</small></span>
+        <span class="dt-prod__price">${e(DT.money(DT.fromPrice(l)))} <small>${bagHtml()}</small></span>
         ${greenHtml(l)}</span></a>`;
     },
     /* the bar that follows also compares */
@@ -81,6 +96,7 @@
 
     /* ---------- the page of a coffee ---------- */
     onLot(root, l, st, o) {
+      document.documentElement.style.scrollPaddingBottom = '';
       const ship = root.querySelector('[data-c-ship]') || (() => { const p = document.createElement('p'); p.className = 'c-ship'; p.setAttribute('data-c-ship', ''); root.querySelector('[data-pp-price]').after(p); return p; })();
       let b = root.querySelector('[data-c-bar]');
       if (!o.open) { ship.hidden = true; if (b) b.remove(); this._bar = null; return; }
@@ -102,27 +118,43 @@
     see(root) {
       const b = this._bar; const a = root.isConnected && root.querySelector('[data-pp-buy] [data-add]'); if (!b || !a) return; const vb = document.querySelector('.vb'); const low = vb ? vb.offsetHeight : 0;
       const r = a.getBoundingClientRect(); const seen = r.top < window.innerHeight - low - 12 && r.bottom > I.headH() + 48; const past = root.getBoundingClientRect().bottom < window.innerHeight * 0.6;
-      const on = I.phone() && !seen && !past; b.style.setProperty('--c-low', `${low}px`); b.classList.toggle('is-on', on); b.querySelector('[data-c-add]').tabIndex = on ? 0 : -1; b.setAttribute('aria-hidden', String(!on));
+      const on = I.phone() && !seen && !past; document.documentElement.style.scrollPaddingBottom = on ? `${b.offsetHeight + low + 16}px` : ''; b.style.setProperty('--c-low', `${low}px`); b.classList.toggle('is-on', on); b.querySelector('[data-c-add]').tabIndex = on ? 0 : -1; b.setAttribute('aria-hidden', String(!on));
     },
-    offLot() { if (this._see) { window.removeEventListener('scroll', this._see); window.removeEventListener('resize', this._see); } this._see = this._bar = null; },
+    offLot() { document.documentElement.style.scrollPaddingBottom = ''; if (this._see) { window.removeEventListener('scroll', this._see); window.removeEventListener('resize', this._see); } this._see = this._bar = null; },
 
     css: `
 /* D1 to D5: what they share */
 .V .c-sum{display:inline-flex;flex-wrap:wrap;align-items:center}
 .V .c-sum>*+*::before{content:"·";margin:0 .4em;color:var(--ink-3);text-decoration:none;display:inline-block}
 .V .c-soon{position:relative;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--copper)}
-.V .c-soon::after{content:"";position:absolute;left:0;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+/* its finger room grows downwards: above it are the flavours, with their own */
+.V .c-soon::after{content:"";position:absolute;left:-4px;right:-6px;top:-5px;height:44px}
 .V .c-has{margin-top:2px;font:400 13px/1.45 Poppins,sans-serif;color:var(--ink-2)}.V .c-has b{font-weight:600;color:var(--ink)}
 /* a coffee: its bag, its flavours drawn, what the roasted bag costs and what the green costs by the kilo */
-.V .c-tt{display:flex;gap:7px;margin-top:5px;color:var(--copper)}.V .c-tt .dt-ico{width:21px;height:21px;stroke-width:1.4}
+.V .c-tt{display:flex;gap:7px;margin-top:5px;color:var(--copper)}.V .c-tt .dt-ico{width:20px;height:20px;stroke-width:1.4}
 .V .c-card .dt-prod__notes{margin-top:2px}
-.V .c-card .dt-prod__price{margin-top:6px}.V .c-card .dt-prod__price small{display:block;margin-top:1px;font:400 12.5px/1.45 Poppins,sans-serif;color:var(--ink-2)}
-.V .c-card .dt-prod__stock{margin-top:1px;font-size:12.5px;line-height:1.45;color:var(--ink-3)}.V .c-card .dt-prod__stock>span{display:block}
-@media (min-width:1200px){.V .c-card .dt-prod__stock>span{display:inline}.V .c-card .dt-prod__stock>span+span::before{content:"· "}}
+.V .c-card .dt-prod__price small{font:400 12.5px/1.45 Poppins,sans-serif;color:var(--ink-2);white-space:nowrap}
+.V .c-card .dt-prod__stock{margin-top:1px;font-size:12.5px;line-height:1.5;color:var(--ink-3)}.V .c-card .dt-prod__stock>span{white-space:nowrap}.V .c-card .dt-prod__stock>span+span::before{content:"· "}.V .c-left{font-style:normal}.V .c-alt{white-space:nowrap}
+/* cards side by side: their prices at the same height, however long the notes of each one */
+.V .l-cards>li{display:flex;flex-direction:column}.V .l-cards>li>.l-card{flex:1 0 auto}
+.V .c-card{display:flex;flex-direction:column}.V .c-card .dt-prod__body{flex:1 0 auto;display:flex;flex-direction:column}.V .c-card .dt-prod__price{margin-top:auto;padding-top:6px}
+/* lying down, the words start level with the photo */
+.V .l-cards--1 .c-card,.V .l-cards>li:last-child:nth-child(odd) .c-card{align-items:start}
+@media (max-width:999px){.V .c-left{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:359px){.V .c-card .dt-prod__price small{letter-spacing:-.02em}.V .c-card .dt-prod__stock{font-size:12px;letter-spacing:-.02em}.V .c-card .dt-prod__stock>span{display:block}.V .c-card .dt-prod__stock>span+span::before{content:none}}
 .V .d-c .d-c__new{white-space:nowrap;letter-spacing:.05em;padding:0 8px}
 /* the bar that follows: comparing beside the filters */
 .V .c-cmp{margin-left:auto;background:none;color:var(--ink)}.V .c-cmp .dt-ico{width:21px;height:21px}.V .c-cmp+.d-find{margin-left:0}
 .V .k-only{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:12px;padding:8px 14px;border-radius:12px;background:var(--cream);color:var(--brown)}.V .k-only .dt-link{min-height:44px;font-size:13px}
+/* the bar that follows on a phone: the whole name of the farm. Where it does not fit beside its photo, the photo leaves */
+@media (max-width:767px){.V .d-bar .x-minin{gap:10px}.V .d-pick__b{gap:6px;padding-right:8px;letter-spacing:-.01em}}
+@media (min-width:340px) and (max-width:389px){.V .d-pick__b .dt-photo{display:none}.V .d-pick__b{padding-left:14px}}
+/* a coffee to come, on a phone: its name and, under it, when */
+@media (max-width:767px){.V .l-line.is-next small{display:block}.V .l-line.is-next small::before{content:none}}
+/* the farm's page: three facts that fit, and its coffees as in the list */
+.V .k-facts dt{white-space:normal}.V .k-pg__lots .l-lots{margin-top:18px}
+/* who grows it, on the page of a coffee: the two faces whole */
+.V .pp-farm__ph img[src*="family-miraflores"]{object-position:50% 24%}
 /* the farm's page without a portrait: its words, not an empty frame */
 .V .k-pg__ph:empty{display:none}.V .k-pg__who:has(.k-pg__ph:empty){grid-template-columns:minmax(0,1fr)}
 /* the page of a coffee: shipping, and on a phone the way to buy at hand */
@@ -140,21 +172,32 @@
   .V .c-buy .pp-btn{flex:none;width:auto;min-width:0;height:48px;padding:0 20px;white-space:nowrap}
 }
 @media (max-width:767px) and (prefers-reduced-motion:no-preference){.V .c-buy{transition:transform .2s ease,opacity .2s ease,visibility 0s linear .2s}.V .c-buy.is-on{transition:transform .2s ease,opacity .2s ease,visibility 0s}}
-/* computer: every card the same size, however many coffees the farm has; what is not for sale today takes the room beside them */
+/* computer: every card the same size, however many coffees the farm has and with any filter; what is not for sale today takes the room beside them */
 @media (min-width:1000px){
-  .V .x-farm:not(.d-hit) .l-lots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
-  .V .x-farm:not(.d-hit) .l-cards{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0}
-  .V .x-farm:not(.d-hit) .l-cards--1{grid-column:span 1;grid-template-columns:minmax(0,1fr)}.V .x-farm:not(.d-hit) .l-cards--2{grid-column:span 2;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .V .x-farm:not(.d-hit) .l-lines{grid-column:1/-1;margin:0;border-top:0}
-  .V .x-farm:not(.d-hit) .l-cards--1+.l-lines{grid-column:2/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.V .x-farm:not(.d-hit) .l-cards--2+.l-lines{grid-column:3/-1;display:grid;gap:20px}
+  .V .x-farm .l-lots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+  .V .x-farm .l-cards{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0}
+  .V .x-farm .l-cards--1{grid-column:span 1;grid-template-columns:minmax(0,1fr)}.V .x-farm .l-cards--2{grid-column:span 2;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .V .x-farm .l-lines{grid-column:1/-1;margin:0;border-top:0}.V .x-farm .dt-cut{grid-column:1/-1}
+  .V .x-farm .l-cards--1+.l-lines{grid-column:2/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.V .x-farm .l-cards--2+.l-lines{grid-column:3/-1;display:grid;gap:20px}
   /* a coffee to come is drawn as one more card, empty for now */
-  .V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line{display:block;padding:0;border:0}
-  .V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line>.dt-ico:first-child{display:block;width:100%;height:auto;aspect-ratio:1;padding:38%;border-radius:16px;background:var(--cream);color:var(--copper);stroke-width:1.3}
-  .V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line>.dt-ico:last-child{display:none}
-  .V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line>span{display:block;margin-top:12px}.V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line b{display:block;font:600 16px/1.35 Inter,Poppins,sans-serif;color:var(--ink-2)}.V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line small{display:block;margin-top:4px}.V .x-farm:not(.d-hit) :is(.l-cards--1,.l-cards--2)+.l-lines .l-line small::before{content:none}
-  .V .x-farm:not(.d-hit) .l-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}.V .x-farm:not(.d-hit) .l-card .dt-prod__media{aspect-ratio:1}
-}`
+  .V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line{display:block;padding:0;border:0}
+  .V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line>.dt-ico:first-child{display:block;width:100%;height:auto;aspect-ratio:1;padding:38%;border-radius:16px;background:var(--cream);color:var(--copper);stroke-width:1.3}
+  .V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line>.dt-ico:last-child{display:none}
+  .V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line>span{display:block;margin-top:12px}.V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line b{display:block;font:600 16px/1.35 Inter,Poppins,sans-serif;color:var(--ink-2)}.V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line small{display:block;margin-top:4px}.V .x-farm :is(.l-cards--1,.l-cards--2)+.l-lines .l-line small::before{content:none}
+  .V .x-farm .l-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}.V .x-farm .l-card .dt-prod__media{aspect-ratio:1}
+  /* the words of a farm start level with its photo, and the photo does not grow past them */
+  .V .x-farm .a-body{align-content:start}.V .x-farm:not(.d-hit)>.x-cover{max-height:540px}
+  /* two things to show: the photo takes the third column and the cards keep their size */
+  .V .x-farm.is-2{grid-template-columns:minmax(0,1fr) calc((100% - 372px)*2/3 + 20px)}.V .x-farm.is-2 .l-lots{grid-template-columns:repeat(2,minmax(0,1fr))}.V .x-farm.is-2 .l-cards--1+.l-lines{grid-column:2;grid-template-columns:minmax(0,1fr)}
+  /* a search keeps the same two columns: the farm at the left and what answers at the right */
+  .V .x-farm.d-hit{grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px 32px;align-items:start}
+  .V .d-hit__h{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px}.V .d-hit__ph{grid-column:1/-1;width:100%;height:auto;aspect-ratio:16/9;border-radius:20px}.V .d-hit__ph>img[src*="family-miraflores"]{object-position:50% 14%}
+  /* the coffees on the farm's page, four in a row */
+  .V .k-pg__lots .l-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.V .k-pg__lots .l-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}.V .k-pg__lots .l-card .dt-prod__media{aspect-ratio:1}.V .k-pg__lots .l-lines{max-width:560px}
+}
+@media (min-width:1100px){.V .x-farm.is-2{grid-template-columns:minmax(0,1fr) calc((100% - 518px)*2/3 + 20px)}.V .x-farm.d-hit{grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:26px 48px}}
+`
   };
   DT.cinco = (def) => DT.dfinal(Object.assign({}, C, def, { css: C.css + (def.css || '') }));
-  Object.assign(DT.cinco, { base: C, ICO, SAY, or, fams, draws, hasGreen, greenLine, greenHtml, nb, roasted, counts, hasText, soldText, nextText });
+  Object.assign(DT.cinco, { base: C, ICO, SAY, or, fams, draws, hasGreen, greenHtml, bagHtml, nb, roasted, counts, hasText, soldText, nextText, pausedText });
 })();
