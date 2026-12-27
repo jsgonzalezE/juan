@@ -259,30 +259,30 @@ Sin hacer: el cuadro de compra conserva sus textos auditados y todavía dice «l
 
 ## Cinco versiones sobre la D final (D1 a D5)
 
-Construidas el 27-12 con el encargo de [`ENCARGO-D1-D5.md`](ENCARGO-D1-D5.md). La D final no cambia y queda para comparar.
+Construidas el 27-12 con el encargo de [`ENCARGO-D1-D5.md`](ENCARGO-D1-D5.md). La D final queda igual, para comparar. Lo único que cambia en las anteriores: en la ficha de la finca «Suele confirmar en» pasó a «Confirma en», porque el texto largo hacía que la página se moviera 5 px de lado en el celular (de la 04 afinada en adelante).
 
 | | Dirección | Nombre | La idea |
 |---|---|---|---|
-| D1 | `#v88-es` | Con cara | La cara de quien cultiva va en un círculo sobre la foto de su finca, con su nombre y una frase. En **Caficultores** las dos fotos cambian de lugar. Donde no hay retrato va el sombrero dibujado, nunca una cara inventada. |
+| D1 | `#v88-es` | Con cara | La cara de quien cultiva va en un círculo sobre la foto de su finca, con su nombre y una frase; al tocarla se llega a «Quién la trabaja», en la página de la finca. En **Caficultores** las dos fotos cambian de lugar. Donde no hay retrato va el sombrero dibujado, nunca una cara inventada. |
 | D2 | `#v89-es` | Historias | Cada foto redonda se abre a pantalla completa: quién es, dónde está, su frase y los cafés que tiene hoy, con precio. Se pasa de una a otra tocando, deslizando o con el teclado. |
-| D3 | `#v90-es` | Tres vistas | El sabor pasa a ser la tercera palabra: **Fincas · Caficultores · Sabores**. En Sabores la lista se agrupa por la nota principal de cada café y ninguno se repite. |
+| D3 | `#v90-es` | Tres vistas | El sabor pasa a ser la tercera palabra: **Fincas · Caficultores · Sabores**. En Sabores cada sabor es una fila con todos los cafés de hoy que saben a eso, primero los que más; «Ver los N» muestra los que no caben. Un café con dos sabores sale en dos filas. En una búsqueda hay una sola fila, sin repetidos. |
 | D4 | `#v91-es` | Limpia | Dos líneas arriba y enseguida la primera finca. Sin fotos redondas ni conteo; «Ir a finca» abre la lista de todas. |
-| D5 | `#v92-es` | Compra en dos toques | «Añadir» en cada café abre en la página el mismo cuadro de compra, con sus mismas reglas. Un interruptor cambia la lista entre **Tostado** y **Verde**. |
+| D5 | `#v92-es` | Compra en dos toques | «Añadir» en cada café abre en la página el mismo cuadro de compra, con sus mismas reglas. Un interruptor cambia la lista entre **Tostado** y **Verde**, y el tope de precio del filtro pregunta por la bolsa o por el kilo según el caso. |
 
-**Lo que comparten** (`js/cinco.js`): Chocolate y Panela redibujados; un sabor a la vez en la fila; cada café dice su precio tostado y verde y lleva los dibujos de su sabor; cada finca dice cuántos cafés tiene y desde cuánto; «Comparar» pasa a la barra que sigue y respeta los filtros; «2 por llegar» se toca y los reúne; en la página del café la foto ocupa menos, se dice el envío (de ejemplo) y un botón de añadir queda fijo abajo mientras el grande no se ve; se recuerdan el formato y la molienda; un solo aviso de ejemplo por pantalla, y el botón de atrás cierra el panel abierto.
+**Lo que comparten** (`js/cinco.js`): Chocolate y Panela redibujados; un sabor a la vez en la fila; cada café dice su precio tostado y verde y lleva los dibujos de su sabor; cada finca dice cuántos cafés tiene y desde cuánto; «Comparar» pasa a la barra que sigue y respeta los filtros; «2 por llegar» se toca y los reúne; en la página del café la foto ocupa menos, se dice el envío (de ejemplo) y un botón de añadir queda fijo abajo mientras el grande no se ve; se recuerdan el formato y la molienda; un solo aviso de ejemplo por pantalla; tocar la foto grande abre la finca, y el botón de atrás cierra lo que esté abierto (un panel, el carrito o la lista de fincas de la barra).
 
 Desde el borde de la página, en px. Celular de 390 × 844 y computadora de 1.280 × 800, con las cinco fincas de ejemplo:
 
 | | Primera finca, celular | Primer café, celular | Primera finca, computadora | Primer café, computadora |
 |---|---|---|---|---|
 | D final | 591 | 911 | 887 | 1.002 |
-| D1 | 576 | 981 | 887 | 1.081 |
+| D1 | 576 | 986 | 887 | 1.085 |
 | D2 | 607 | 947 | 911 | 1.047 |
 | D3 | 485 | 811 | 783 | 884 |
 | D4 | 394 | 733 | 778 | 900 |
 | D5 | 603 | 944 | 897 | 1.033 |
 
-**Revisión.** Tres revisores independientes (agentes de inteligencia artificial, no personas) las recorrieron en el celular, en la computadora y con teclado y lector de pantalla. Lo que encontraron se corrigió y quedó una comprobación por cada cosa en `pruebas/revision.js`.
+**Revisión.** Tres revisores independientes (agentes de inteligencia artificial, no personas) las recorrieron en el celular, en la computadora y con teclado y lector de pantalla. Ya corregidas, otros dos las volvieron a mirar en el celular y en la computadora. Lo que encontraron se corrigió y quedó en las pruebas, sobre todo en `pruebas/revision.js`.
 
 **Lo que no resuelve el diseño:** solo Miraflores tiene retrato, así que la D1 y la D2 quedan a medias sin fotos, nombres y una frase de cada familia. Faltan también el costo real del envío y decidir si quien compra una bolsa debe ver los kilos de verde.
 
@@ -350,7 +350,7 @@ node acabado.js 390,1280     # la E y E1 a E10: que se lea el texto sobre las fo
 node hallazgos.js 1,2,3,4    # una comprobación por cada fallo que confirmó la revisión del 25-12, en cuatro partes
 node final.js 390,1280       # la D final: sabores bajo las fincas, fincas que no se mueven, el regreso a la vista, la línea de «tostados o verdes» y los títulos; de 320 a 1440 px
 node cinco.js 390,1280 v88   # D1 a D5: los trece arreglos que comparten y, desde cinco/vNN.js, lo que promete cada una; de 320 a 1920 px
-node revision.js 390,1280    # D1 a D5: una comprobación por cada cosa que encontraron los tres revisores
+node revision.js 390,1280    # D1 a D5: lo que encontraron los cinco revisores, para que no vuelva
 bash todas.sh                # todas; deja el resumen en salida/resumen.txt
 ```
 

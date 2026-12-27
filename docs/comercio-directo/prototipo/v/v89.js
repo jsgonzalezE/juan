@@ -25,6 +25,7 @@
     idea: { es: 'La D donde cada foto redonda se abre a pantalla completa: quién es, dónde está y qué café tiene hoy.', en: 'D where each round photo opens full screen: who they are, where, and which coffee they have today.' },
 
     /* ---------- the round photos ---------- */
+    outOpens: true, /* with a flavour chosen the farms that do not have it fade, and their story opens all the same */
     index(res, view) {
       const h = C.base.index.call(this, res, view); if (!h) return h;
       const label = e(view === 'grower' ? T('Stories of the growers', 'Historias de los caficultores') : T('Stories of the farms', 'Historias de las fincas'));
@@ -51,7 +52,7 @@
 
     /* ---------- a story ---------- */
     story(root, from) {
-      const v = this; const view = I.view(v); const bs = circles(root); const ids = bs.map((b) => b.getAttribute('data-i-farm')); let at = ids.indexOf(from.getAttribute('data-i-farm')); if (at < 0) return;
+      const v = this; const view = I.view(v); const out = from.classList.contains('is-out'); const bs = circles(root).filter((b) => out || !b.classList.contains('is-out')); /* in a search the stories are those of what was found; a faded one brings them all */ const ids = bs.map((b) => b.getAttribute('data-i-farm')); let at = ids.indexOf(from.getAttribute('data-i-farm')); if (at < 0) return;
       I.focus(from); /* Safari does not give the focus to a button that is touched, and it has to come back to it */
       const btn = (d, text) => `<button type="button" class="s-ar${d < 0 ? ' s-ar--p' : ''}" data-s-step="${d}" aria-label="${e(text)}" title="${e(text)}">${DT.icon('chev')}</button>`;
       const el = DT.layer(`<div class="s-ph" data-s-ph></div><div class="s-shade" aria-hidden="true"></div>

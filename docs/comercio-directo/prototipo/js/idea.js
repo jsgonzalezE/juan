@@ -126,8 +126,10 @@
   F.family = FAMILY;
   F.tastes = (l) => { const n = l.notes.en.join(' ').toLowerCase(); return Object.keys(FAMILY).filter((k) => FAMILY[k].some((w) => n.includes(w))); };
   F.band = (l) => { if (!DT.isOpen(l)) return ''; const p = DT.fromPrice(l); return p <= 20 ? 'a' : p <= 25 ? 'b' : 'c'; };
+  /* a ceiling is about the roasted bag («20») or, in a version that shows the green, about its kilo («g26») */
+  const under = (l, m) => DT.isOpen(l) && (m[0] === 'g' ? !!l.green && DT.data.formats.green.sizes.some((s) => DT.gramsOf('green', s.id) <= DT.avail(l)) && DT.price(l, 'green', 'k1') <= Number(m.slice(1)) : DT.fromPrice(l) <= Number(m));
   const okLot = (l, f) => (!f.proc.length || f.proc.includes(DT.norm(l.process.en))) && (!f.vari.length || f.vari.includes(l.variety))
-    && (!f.taste.length || F.tastes(l).some((x) => f.taste.includes(x))) && (!f.price.length || f.price.includes(F.band(l))) && (!f.max.length || (DT.isOpen(l) && DT.fromPrice(l) <= Math.max(...f.max.map(Number)))) && (!f.now.length || DT.isOpen(l));
+    && (!f.taste.length || F.tastes(l).some((x) => f.taste.includes(x))) && (!f.price.length || f.price.includes(F.band(l))) && (!f.max.length || f.max.some((m) => under(l, m))) && (!f.now.length || DT.isOpen(l));
   const lotKeys = ['proc', 'vari', 'taste', 'price', 'max', 'now'];
   /* the farms that answer the search, each with the lots that answer it.
      r.lots = what to show, r.found = the lots that answer, r.all = every lot of the farm, r.hit = how many answer, r.cut = some are left out */

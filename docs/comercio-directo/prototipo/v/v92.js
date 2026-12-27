@@ -9,6 +9,7 @@
   const DT = window.DT; if (!DT || !DT.cinco) return;
   const C = DT.cinco; const B = C.base; const P = DT.pulida; const L = DT.ligera; const I = DT.idea; const F = I.F; const e = DT.esc; const T = (en, es) => DT.t({ en, es });
   const ID = 'v92'; const sr = (s) => `<span class="dt-sr">: ${e(s)}</span>`;
+  const LIST = L.form({}); const GCEIL = [22, 26, 32]; /* a kilo of green, in dollars */
   const isGreen = () => DT.lastPick().format === 'green';
   const kilo = (l) => DT.money(DT.price(l, 'green', 'k1'));
   const fits = (l) => DT.data.formats.green.sizes.some((s) => DT.gramsOf('green', s.id) <= DT.freeGrams(l));
@@ -23,7 +24,7 @@
   const addHtml = (l) => { const g = isGreen() && C.hasGreen(l); return `${DT.icon('plus')}<span>${e(T('Add', 'Añadir'))}</span>${sr(`${DT.lotTitle(l)}, ${g ? T(`a kilo of green coffee, ${kilo(l)}`, `un kilo de café verde, ${kilo(l)}`) : `${C.roasted()}, ${DT.money(DT.fromPrice(l))}`}`)}`; };
   const bellHtml = (l) => `${DT.icon(DT.hasAlert(l.id) ? 'check' : 'bell')}<span>${e(DT.alertLabel(l.id))}</span>${sr(DT.lotTitle(l))}`;
   const btn = (l, html, cls = '') => `<button type="button" class="q-add${cls}" data-q-add="${e(l.id)}" aria-haspopup="dialog">${html}</button>`;
-  const since = (lots) => { const x = lots.filter(C.hasGreen).map((l) => DT.price(l, 'green', 'k1')); return x.length ? T(`from ${DT.money(Math.min(...x))} a kilo`, `desde ${DT.money(Math.min(...x))} el kilo`) : T('roasted only', 'solo tostado'); };
+  const since = (lots) => { const x = lots.filter(C.hasGreen).map((l) => DT.price(l, 'green', 'k1')); return x.length ? T(`from ${DT.money(Math.min(...x))}/kg`, `desde ${DT.money(Math.min(...x))}/kg`) : T('roasted only', 'solo tostado'); };
   const hasHtml = (lots) => { const n = lots.filter(DT.isOpen).length; return !isGreen() || !n ? C.hasText(lots) : `<b>${e(L.coffees(n))}</b> · ${e(since(lots))}`; };
   const swHtml = () => `<div class="q-sw" role="group" aria-label="${e(T('Roasted or green coffee', 'Café tostado o verde'))}">${['roasted', 'green'].map((f) => `<button type="button" data-q-fmt="${f}" aria-pressed="${(f === 'green') === isGreen()}">${e(DT.t(DT.data.formats[f].label))}</button>`).join('')}</div>`;
 
@@ -45,11 +46,19 @@
     /* on the farm's page its coffees speak in the same format and are added the same way */
     mountFarm(root, D, g, post) { const f = DT.dfinal.base.mountFarm; if (f) f.call(this, root, D, g, post); this.adds(root); },
     adds(root) { root.addEventListener('click', (ev) => { const a = ev.target.closest('[data-q-add]'); if (a) { I.focus(a); /* a phone does not give the focus to the button it taps, and the sheet returns it there */ this.quick(DT.lot(a.getAttribute('data-q-add'))); } }); },
+    /* with many farms the switch leaves room for what can be bought and what is to come; the rest is said in the list */
+    sum() { const h = B.sum.call(this); return DT.growers.length > 5 ? h.replace(/(<\/button>)(?:<span>[^<]*<\/span>)+/, '$1') : h; },
     /* beside the switch, only the answer: what is to come or sold out is said in the list */
     countLine(res) { const t = B.countLine.call(this, res); return res.some((r) => r.found.some(DT.isOpen)) ? t.split(' · ')[0] : t; },
     has(r) { return `<p class="c-has">${hasHtml(r.all || r.lots)}</p>`; },
-    /* a filter by price is always about the bag: in Verde its tag says so */
-    word(k, val) { return k === 'max' && isGreen() ? T(`Bag up to ${DT.money(+val)}`, `Bolsa hasta ${DT.money(+val)}`) : P.base.word(k, val); },
+    /* the ceiling of price asks for what the cards show: the bag, or the green kilo. Turned over, the one of the other format goes away */
+    capGroup(grp) { this._grp = grp; return `<div data-q-cap>${this.capHtml()}</div>`; },
+    capHtml() {
+      if (!isGreen()) return this._grp('max', T('Up to how much for a 12 oz bag?', '¿Hasta cuánto por la bolsa de 340 g?'), 'd-max', true);
+      const ks = DT.openLots().filter(C.hasGreen).map((l) => DT.price(l, 'green', 'k1')); return this._grp('max', T('Up to how much for a kilo of green?', '¿Hasta cuánto por el kilo verde?'), 'd-max q-max', true, GCEIL.filter((c) => ks.some((k) => k <= c)).map((c) => [`g${c}`]));
+    },
+    trim() { const f = F.f(); const x = f.max.filter((m) => (m[0] === 'g') === isGreen()); if (x.length === f.max.length) return false; f.max = x; DT.keep('flt', f); F.reset(); return true; },
+    render() { this.trim(); return LIST.render.call(this); },
     card(l, o) { return `${cut(B.card(l, o))[0]}<span class="q-pr" data-q-pr>${priceHtml(l)}</span>${END}${btn(l, addHtml(l))}`; },
     lots(r, o) { return r.lots.filter(DT.isNext).reduce((h, l) => h.replace(L.line(l), (x) => x + btn(l, bellHtml(l), ' q-add--bell')), P.base.lots.call(this, r, o)); },
     /* the menu of farms says its prices in the same format */
@@ -61,7 +70,8 @@
       root.querySelectorAll('[data-q-add]').forEach((x) => { const l = DT.lot(x.getAttribute('data-q-add')); x.innerHTML = DT.isNext(l) ? bellHtml(l) : addHtml(l); });
       root.querySelectorAll('[data-x-block]').forEach((x) => { const h = x.querySelector('.c-has'); if (h) h.innerHTML = hasHtml(DT.lotsOf(x.getAttribute('data-x-block'))); });
       if (!root.querySelector('[data-q-fmt]')) return; /* the farm's page has no list to follow */
-      this.extra(root); F.sync(root, this);
+      const cap = root.querySelector('[data-q-cap]'); if (cap) cap.innerHTML = this.capHtml(); if (this.trim()) this.fill(root); else this.extra(root);
+      F.sync(root, this);
     },
     wire(root) {
       this.adds(root);
@@ -103,7 +113,8 @@
       /* if the page was drawn again under the sheet, its button is another one: the focus looks for it by its coffee */
       const a = document.activeElement; if (!document.querySelector('.dt-layer.is-in') && (!a || a === document.body || a.closest('.dt-layer'))) I.focus(root.querySelector(`[data-q-add="${CSS.escape(l.id)}"]`) || root.querySelector(`[data-lotcard="${CSS.escape(l.id)}"]`));
       if (!o.added) return; const s = o.added; const size = DT.sizeLabel(s.format, s.size).replace(/\s*\(.*\)$/, ''); const how = s.format === 'green' ? DT.data.formats.green.label : DT.data.formats.roasted.grinds.find((x) => x.id === s.grind);
-      DT.toast(`${T('Added to your cart', 'Añadido al carrito')}: ${C.nb(DT.lotTitle(l))}, ${C.nb(`${s.qty > 1 ? `${s.qty} × ` : ''}${size}, ${P.low(DT.t(how))}`)}`);
+      DT.toast(`${T('Added to your cart', 'Añadido al carrito')}: ${C.nb(DT.lotTitle(l))}, ${C.nb(`${s.qty > 1 ? `${s.qty} × ` : ''}${size}, ${P.low(DT.t(how))}`)}`, 7000,
+        { text: T('See cart', 'Ver carrito'), run: () => { I.focus(document.querySelector(`#dt-main [data-q-add="${CSS.escape(l.id)}"]`)); DT.cart.open(); } });
     },
     onLot(root, l, st, o) {
       B.onLot.call(this, root, l, st, o); if (this._pg === root) return; this._pg = root; if (this._mode === undefined || this._mode === null) { this._mode = isGreen() ? 'green' : 'roasted'; this._had = DT.cart.count(); }
@@ -160,7 +171,8 @@
 @media (min-width:768px) and (max-width:1099px){.V .q-info{margin-top:0}}
 @media (max-width:374px){.V .q-info{gap:8px;margin-top:4px}.V .q-info .d-sum,.V .q-info .c-sum,.V .q-info .e-ex,.V .q-info .e-cnt{font-size:12px;letter-spacing:-.01em}.V .q-sw>button{padding:0 7px;font-size:12px}}
 /* what was added is said in one or two whole lines */
-body:has(#dt-main[data-v="v92"]) .dt-toast{width:max-content;text-wrap:balance}
+body:has(#dt-main[data-v="v92"]) .dt-toast{width:max-content}body:has(#dt-main[data-v="v92"]) .dt-toast>span{text-wrap:balance}
+.V .q-max{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* the short sheet: one strong thing in it, the button that adds */
 .V .dt-lot--quick{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:22px 24px 14px}
 .V .q-h{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:14px}.V .q-h .dt-title,.V .q-h h2+p{padding-right:44px}

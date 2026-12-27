@@ -62,11 +62,11 @@
       const up = Math.max(0, Math.min(want - room, b.getBoundingClientRect().top - I.headH() - 12)); if (up) window.scrollBy({ top: up, behavior: move() });
       /* when there are more farms than it can hold, the last row in sight is cut in half: there is more under it */
       let h = Math.max(140, Math.min(430, room + up)); const row = m.querySelector('li').offsetHeight; if (m.scrollHeight > h + 2) h = (Math.floor(h / row - 0.6) + 0.5) * row + 8;
-      m.style.maxHeight = `${h}px`; I.focus(m.querySelector('button'));
+      m.style.maxHeight = `${h}px`; I.focus(m.querySelector('button')); DT.holdBack(this._nBack = () => { this.shutGo(root); I.focus(b); });
     },
     shutGo(root, back) {
       const m = root.querySelector('[data-n-menu]'); if (!m || m.hidden) return; const b = root.querySelector('[data-n-go]'); const into = m.contains(document.activeElement);
-      m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (back && into) I.focus(b);
+      m.hidden = true; b.setAttribute('aria-expanded', 'false'); DT.holdBack(null, this._nBack); if (back && into) I.focus(b);
     },
     wire(root) {
       const menu = () => root.querySelector('[data-n-menu]');
@@ -107,7 +107,7 @@
 .V .n-line .f-t[aria-pressed=true]{font-weight:500;-webkit-text-stroke:.3px currentColor}
 .V .n-line .n-flt{margin-left:0;gap:9px;min-height:48px;padding:0 0 3px;font:500 15px/1.2 Poppins,sans-serif}
 .V .n-line .n-flt .dt-ico{width:24px;height:24px;stroke-width:1.5;color:var(--ink)}
-.V .n-line .n-flt .dt-find__n{position:absolute;top:4px;left:13px;min-width:17px;height:17px;padding:0 4px;font-size:11px;line-height:17px;box-shadow:0 0 0 2px #fff}
+.V .n-line .n-flt .dt-find__n{position:absolute;top:2px;right:-15px;min-width:18px;height:18px;padding:0 4px;font-size:11.5px;line-height:18px}
 .V .n-line :is(.f-t,.n-flt):focus-visible{border-radius:8px;outline-offset:3px}
 /* the answer, over what it found; nothing there until something is asked */
 .V .n-ans{display:none}.V .n-sec.is-on .n-ans{display:block;padding-top:16px}
@@ -138,7 +138,7 @@
   .V .n-line .n-flt .dt-ico{width:28px;height:28px;stroke-width:1.3}
   .V .n-line .n-flt::before{content:"";position:absolute;left:0;top:8px;height:34px;width:1px;background:var(--line)}
   .V .n-flt__more{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .V .n-line .n-flt .dt-find__n{top:1px;left:50%;margin-left:5px}
+  .V .n-line .n-flt .dt-find__n{top:-3px;right:auto;left:50%;margin-left:12px;min-width:17px;height:17px;padding:0 4px;font-size:11px;line-height:17px}
   .V .n-line :is(.f-t,.n-flt):focus-visible{outline-offset:-2px}
   .V .n-sec.is-on .n-ans{padding-top:12px}
   .V .x-farm:first-child{padding-top:16px}.V .x-farm.d-hit:first-child{padding-top:26px}

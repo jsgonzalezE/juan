@@ -9,13 +9,13 @@ module.exports = async ({ p, ev, ok, wait, go, w, phone, page, over, taste, clea
   /* what each farm says in the list, as it is seen */
   const read = () => ev(() => [...document.querySelectorAll('[data-x-block]')].map((x) => {
     const g = DT.grower(x.getAttribute('data-x-block')); const one = (s) => { const y = x.querySelector(s); return y && y.getClientRects().length ? y.innerText.trim() : ''; }; const file = (s) => { const y = x.querySelector(s); return y ? y.getAttribute('src').replace(/.*\/|\.jpg/g, '') : ''; };
-    const o = x.querySelector('.q-o'); const r = o ? o.getBoundingClientRect() : { width: 0, height: 0 };
+    const seen = (y) => y && y.getClientRects().length; const o = x.querySelector('.q-o'); const c = seen(o) ? o : x.querySelector('.d-hit__ph'); /* on a phone, in a search, the one circle there is */ const r = c ? c.getBoundingClientRect() : { width: 0, height: 0 };
     return { id: g.id, real: !!g.real, portrait: g.portrait, cover: g.cover || g.photo, farm: g.name, person: DT.t(g.person), title: x.querySelector('.dt-title').textContent.trim(), small: one('.q-who>span'), miss: one('.q-who small'), say: one('.q-say p').replace(/\s+/g, ' '), quote: DT.t(g.quote), says: [...x.querySelectorAll('.q-say')].filter((y) => y.getClientRects().length).length,
-      big: file('.x-cover>img'), round: file('.q-o>img'), alt: ((o && o.querySelector('img')) || { alt: '' }).alt, hat: !!o && !!o.querySelector('svg .k-hat') && !!o.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), first: Math.round(x.querySelector('[data-lotcard]').getBoundingClientRect().top - x.getBoundingClientRect().top) };
+      big: file('.x-cover>img,.d-hit__ph>img'), round: file('.q-o>img'), alt: ((o && o.querySelector('img')) || { alt: '' }).alt, hat: !!o && !!o.querySelector('svg .k-hat') && !!o.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), first: Math.round(x.querySelector('[data-lotcard]').getBoundingClientRect().top - x.getBoundingClientRect().top) };
   }));
 
   step('D1 who grows it'); await to('farm'); await drawn(); const farm = await read();
-  ok(farm.length === 5 && farm.every((x) => x.title === x.farm && (x.real ? x.small === x.person : /^(Finca familiar|Asociación de 6 fincas)$/.test(x.small)) && x.say.includes(x.quote) && x.says === 1 && x.w >= (phone && x.hat ? 60 : 70) && x.w === x.h), `a farm does not say who grows it, or its line: ${JSON.stringify(farm.filter((x) => x.title !== x.farm || !x.small || !x.say.includes(x.quote) || x.says !== 1 || x.w < 70)[0])}`);
+  ok(farm.length === 5 && farm.every((x) => x.title === x.farm && x.small === (x.real ? x.person : /^Finca /.test(x.farm) ? 'La trabaja una familia' : 'Asociación de 6 fincas') && x.say.includes(x.quote) && x.says === 1 && x.w >= (phone && x.hat ? 60 : 70) && x.w === x.h), `a farm does not say who grows it, or its line: ${JSON.stringify(farm.filter((x) => x.title !== x.farm || !x.small || !x.say.includes(x.quote) || x.says !== 1 || x.w < 70)[0])}`);
   ok(farm.every((x) => (x.portrait ? x.round === x.portrait && x.big === x.cover && x.alt : x.hat && !x.round)), 'the round piece is neither their photo nor the drawn hat');
   /* on a computer it is set on a corner, part of it out of the photo; on a phone, inside it, on the sky, where it is seen before anyone moves the page. Always with its white ring and over no word */
   const seat = () => ev(() => [...document.querySelectorAll('.q-farm')].map((x) => { const r = (s) => x.querySelector(s).getBoundingClientRect(); const o = r('.q-o'); const c = r('.x-cover'); const cx = (o.left + o.right) / 2; const cy = (o.top + o.bottom) / 2; const R = o.width / 2;
@@ -34,7 +34,7 @@ module.exports = async ({ p, ev, ok, wait, go, w, phone, page, over, taste, clea
       faces[key].forEach(([name, l, t, r, d]) => { for (let a = 0; a <= 4; a++) for (let c = 0; c <= 4; c++) {
         const x = b.left + (ox + (l + (r - l) * a / 4) * i.naturalWidth * k) * z; const y = b.top + (oy + (t + (d - t) * c / 4) * i.naturalHeight * k) * z;
         const inside = small ? Math.hypot(x - (box.left + box.right) / 2, y - (box.top + box.bottom) / 2) <= box.width / 2 + 1 : x >= box.left && x <= box.right && y >= box.top && y <= box.bottom; const edge = small && (a === 0 || a === 4) && (c === 0 || c === 4); /* a face is round: its corners are air */
-        const top = document.elementFromPoint(x, y); if (!(inside || edge) || (inside && top !== i && !(top && top.closest('.vb,header,.x-mini')))) bad.push(`${view} ${small ? 'round' : 'big'} ${name} ${a},${c}: ${inside ? (top && (top.className || top.tagName)) : 'cut'}`); } });
+        const top = document.elementsFromPoint(x, y).find((e) => !e.matches('.c-door,.q-o,.d-hit__ph')); /* the way to the farm lies over the photo and is not drawn */ if (!(inside || edge) || (inside && top !== i && !(top && top.closest('.vb,header,.x-mini')))) bad.push(`${view} ${small ? 'round' : 'big'} ${name} ${a},${c}: ${inside ? (top && (top.className || top.tagName)) : 'cut'}`); } });
     }
     scrollTo({ top: 0, behavior: 'instant' }); return { n: photos.length, bad };
   }, [FACES, view]);
@@ -42,7 +42,7 @@ module.exports = async ({ p, ev, ok, wait, go, w, phone, page, over, taste, clea
 
   /* the two views, understood on one farm: the two photos and the two names change places */
   step('D1 the swap'); await to('grower'); await drawn(); const who = await read();
-  ok(who.length === 5 && who.every((x, i) => x.title === x.person && x.small === (x.real ? farm[i].title : farm[i].small)), 'the two names do not change places, or one is said twice');
+  ok(who.length === 5 && who.every((x, i) => x.title === x.person && x.small === farm[i].title), 'the two names do not change places, or one is said twice');
   ok(who.filter((x) => x.portrait).every((x, i) => { const f = farm.filter((y) => y.portrait)[i]; return x.big === f.round && x.round === f.big && x.alt; }), `the two photos do not change places: ${JSON.stringify(who.filter((x) => x.portrait).map((x) => [x.big, x.round]))}`);
   ok(who.filter((x) => !x.portrait).every((x) => x.hat && x.big === x.cover), 'a family without a photo does not say so');
   ok(who.every((x, i) => Math.abs(x.first - farm[i].first) <= 4), `the coffees jump when the view changes: ${who.map((x, i) => x.first - farm[i].first)}`);
@@ -61,7 +61,7 @@ module.exports = async ({ p, ev, ok, wait, go, w, phone, page, over, taste, clea
   /* with a filter, the short heading keeps the portrait, the name and the line */
   step('D1 filter'); await go(); await taste('fruit'); for (const view of ['farm', 'grower']) {
     await to(view); const hit = await read(); const heads = await ev(() => document.querySelectorAll('.d-hit').length);
-    ok(hit.length > 2 && heads === hit.length && hit.every((x) => (x.portrait ? x.round === x.portrait : x.hat) && x.say.includes(x.quote) && x.title === (view === 'farm' ? x.farm : x.person) && !!x.small && x.small !== x.title && x.w >= 52 && x.w === x.h), `${view}: the short heading loses who grows it: ${JSON.stringify(hit[0])}`);
+    ok(hit.length > 2 && heads === hit.length && hit.every((x) => (x.portrait ? (view === 'grower' ? [x.big, x.round] : [x.round]).includes(x.portrait) : x.hat) && x.say.includes(x.quote) && x.title === (view === 'farm' ? x.farm : x.person) && !!x.small && x.small !== x.title && x.w >= 52 && x.w === x.h), `${view}: the short heading loses who grows it: ${JSON.stringify(hit[0])}`);
     ok((await over()) <= 0 && !(await small('#x-all')).length, `${view}: overflow or small targets in the search`);
   }
   await to('farm'); await clear();

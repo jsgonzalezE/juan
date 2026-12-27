@@ -267,10 +267,13 @@ DT.norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u
 
 /* ---------------- toast ---------------- */
 let toastEl, toastT;
-DT.toast = (msg, ms = 3200) => {
+/* act = { text, run }: a way on from the notice. It waits while the pointer or the focus is on it, and leaves when something opens over the page */
+DT.toast = (msg, ms = 3200, act = null) => {
   if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'dt-toast'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite'); document.body.appendChild(toastEl); }
-  toastEl.textContent = msg; toastEl.classList.add('is-in');
-  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('is-in'), ms);
+  toastEl.textContent = act ? '' : msg; toastEl.classList.toggle('has-act', !!act);
+  if (act) { const s = document.createElement('span'); s.textContent = msg; const b = document.createElement('button'); b.type = 'button'; b.textContent = act.text; b.addEventListener('click', () => { toastEl.classList.remove('is-in'); act.run(); }); toastEl.append(s, b); }
+  toastEl.classList.add('is-in'); clearTimeout(toastT);
+  const off = () => { if (act && toastEl.matches(':hover,:focus-within')) { toastT = setTimeout(off, 1500); return; } toastEl.classList.remove('is-in'); }; toastT = setTimeout(off, ms);
 };
 
 /* ---------------- layers (sheet / drawer) ---------------- */
@@ -282,10 +285,12 @@ const mine = () => { try { return !!(history.state && history.state.dtLayer); } 
 const hold = () => { if (!current || !current.backLayers || mine()) return; try { history.scrollRestoration = 'manual'; history.pushState({ dtLayer: 1 }, '', location.href); } catch (e) {} };
 const letGo = () => setTimeout(() => { if (!layer && !panelShut && mine()) history.back(); }, 0);
 /* the same for a panel that lives inside the page: fn closes it; null when it was closed */
-DT.holdBack = (fn) => { panelShut = fn || null; if (fn) hold(); else letGo(); };
+DT.holdBack = (fn, was) => { if (!fn && was && panelShut !== was) return; panelShut = fn || null; if (fn) hold(); else letGo(); }; /* was: only if it is still the one that holds it */
 window.addEventListener('popstate', () => { if (mine()) return; try { history.scrollRestoration = 'auto'; } catch (e) {} if (layer) DT.closeLayer(); else if (panelShut) { const f = panelShut; panelShut = null; f(); } });
 /* the control of a coffee's card, where the focus goes when the card was drawn again */
-const cardOf = (id) => { const c = document.querySelector(`#dt-main [data-lotcard="${id}"]`) || document.querySelector(`#dt-main [data-dt-lot="${id}"]`); return c && !c.matches('button,a[href],input,select') ? c.querySelector('button:not([disabled]),a[href]') || c : c; };
+/* a coffee can stand in several places of a page (a shelf per flavour): the one that was opened if it is in sight, another in sight, or the first that is drawn */
+let cameFrom = null; document.addEventListener('click', (ev) => { const c = ev.target.closest && ev.target.closest('[data-lotcard]'); if (c) { const b = c.closest('[data-x-block]'); cameFrom = b && b.getAttribute('data-x-block'); } }, true);
+const cardOf = (id) => { const xs = [...document.querySelectorAll(`#dt-main [data-lotcard="${id}"]`)]; const near = (x) => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight; }; const c = (xs.length > 1 && (xs.find((x) => near(x) && cameFrom && x.closest(`[data-x-block="${CSS.escape(cameFrom)}"]`)) || xs.find(near) || xs.find((x) => x.getClientRects().length))) || xs[0] || document.querySelector(`#dt-main [data-dt-lot="${id}"]`); return c && !c.matches('button,a[href],input,select') ? c.querySelector('button:not([disabled]),a[href]') || c : c; };
 const focusOn = (el) => { if (!el) return; if (!el.matches('button,a[href],input,select,textarea') && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); try { el.focus({ preventScroll: true }); } catch (e) {} };
 DT.closeLayer = () => {
   if (!layer) return;
@@ -309,6 +314,7 @@ DT.closeLayer = () => {
 };
 DT.layer = (html, o = {}) => {
   if (layer) { if (layer._onClose) try { layer._onClose(); } catch (e) {} layer.remove(); layer = null; } else lastFocus = document.activeElement;
+  if (toastEl && toastEl.classList.contains('has-act')) toastEl.classList.remove('is-in');
   const el = document.createElement('div');
   el.className = 'dtv dt-layer' + (o.side ? ' dt-layer--right' : '');
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');

@@ -42,7 +42,7 @@
     ownSum: true,
     hero: { img: 'harvest-pair', alt: { en: 'Two people picking ripe coffee in a coffee field', es: 'Dos personas recogen café maduro en un cafetal' }, pretitle: { en: 'Meet who grows your coffee', es: 'Conoce a quien cultiva tu café' }, btn: { en: 'See the coffees', es: 'Ver los cafés' } },
     noun: (n) => T(n === 1 ? 'coffee' : 'coffees', n === 1 ? 'café' : 'cafés'),
-    word: (k, val) => (k === 'taste' ? (TASTE().find((x) => x[0] === val) || [])[2] : ''),
+    word: (k, val) => (k === 'taste' ? (TASTE().find((x) => x[0] === val) || [])[2] : k === 'max' && val[0] === 'g' ? T(`Green kilo up to ${DT.money(+val.slice(1))}`, `Kilo verde hasta ${DT.money(+val.slice(1))}`) : ''),
     /* what a search found: the coffees you can buy today, and apart the ones sold out or still to come */
     foundText(res) { const all = res.reduce((a, r) => a.concat(r.found), []); const now = all.filter(DT.isOpen).length; const soon = all.length - now; return [now || !soon ? L.coffees(now) : '', soon ? T(`${soon} sold out or still to come`, `${soon} ${soon === 1 ? 'agotado' : 'agotados'} o por llegar`) : ''].filter(Boolean).join(' · '); },
     chips(res, view, cur) { return res.map((r) => `<button type="button" class="x-chip${r.g.id === cur ? ' is-on' : ''}" data-i-farm="${e(r.g.id)}" data-x-chip${r.g.id === cur ? ' aria-current="true"' : ''}><span class="dt-photo">${face(r.g, view, { sizes: '40px', sm: true })}</span><span>${e(brief(r.g, view))}</span></button>`).join(''); },
@@ -231,7 +231,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
       const f = F.f(); const o = F.opts(); const q = F.q();
       const sr = '<span class="l-n" data-k-n aria-hidden="true"></span><span class="dt-sr" data-k-ns></span>';
       const chip = (k, [val, text], one) => `<button type="button" class="dt-chipf" data-f-k="${k}" data-f-v="${e(val)}"${one ? ' data-f-one' : ''} aria-pressed="${f[k].includes(val)}"><span>${e(text)}</span>${sr}</button>`;
-      const grp = (k, label, cls, one) => `<fieldset class="dt-find__g"><legend>${e(label)}</legend><div class="${cls || 'dt-find__opts'}">${o[k].map((x) => chip(k, one ? [x[0], DT.money(Number(x[0]))] : x, one)).join('')}</div></fieldset>`;
+      const grp = (k, label, cls, one, opts) => `<fieldset class="dt-find__g"><legend>${e(label)}</legend><div class="${cls || 'dt-find__opts'}">${(opts || o[k]).map((x) => chip(k, one ? [x[0], DT.money(Number(x[0].replace('g', '')))] : x, one)).join('')}</div></fieldset>`;
       const tool = (k, ico, t, d) => `<li><button type="button" class="l-tool" data-k-tool="${k}">${K.icon(ico)}<span><b>${e(t)}</b><small>${e(d)}</small></span>${DT.icon('arrow')}</button></li>`;
       return `<div class="k-dim" data-k-fclose hidden></div>
       <div class="l-sheet" id="dt-find-p" role="dialog" aria-modal="true" aria-labelledby="l-sheet-t" hidden>
@@ -241,7 +241,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
             <input type="search" id="dt-find-q" class="dt-find__in" data-f-q value="${e(q)}" placeholder="${e(T('Farm, town or variety', 'Finca, municipio o variedad'))}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
             <button type="button" class="dt-find__x" data-f-qx aria-label="${e(T('Clear the search', 'Borrar la búsqueda'))}"${q ? '' : ' hidden'}>${DT.icon('x')}</button></div>
           <fieldset class="dt-find__g"><legend>${e(T('What should it taste like?', '¿A qué quieres que sepa?'))}</legend><div class="l-tastes">${flavours(this).map(([val, ico, text]) => `<button type="button" class="l-taste" data-f-k="taste" data-f-v="${val}" aria-pressed="${f.taste.includes(val)}"><span class="l-taste__i">${K.icon(ico)}</span><span>${e(text)}</span>${sr}</button>`).join('')}</div></fieldset>
-          ${grp('max', T('Up to how much for a 12 oz bag?', '¿Hasta cuánto por la bolsa de 340 g?'), 'd-max', true)}
+          ${this.capGroup ? this.capGroup(grp) : grp('max', T('Up to how much for a 12 oz bag?', '¿Hasta cuánto por la bolsa de 340 g?'), 'd-max', true)}
           ${grp('proc', T('Process', 'Proceso'))}${grp('vari', T('Variety', 'Variedad'))}${grp('town', T('Town', 'Municipio'))}
           <ul class="l-tools" aria-label="${e(T('Compare', 'Comparar'))}">
             ${tool('farm', 'cfarm', T('Compare farms', 'Comparar fincas'), T('Price, kilos and altitude', 'Precio, kilos y altura'))}
@@ -274,8 +274,10 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
       return `<div class="l-lots${open.length ? '' : ' l-lots--off'}" data-i-lots="${e(g.id)}">
         ${open.length ? `<ul class="l-cards l-cards--${Math.min(open.length, 3)}" aria-label="${e(T(`Coffees of ${g.name}`, `Cafés de ${g.name}`))}">${open.map((l) => `<li>${this.card(l, { eager: o.eager, notes: this.taste(l) })}</li>`).join('')}</ul>` : ''}
         ${off.length ? `<ul class="l-lines" aria-label="${e(T('Not for sale today', 'Hoy no están a la venta'))}">${off.map((l) => `<li>${L.line(l)}</li>`).join('')}</ul>` : ''}
-        ${r.cut ? `<p class="dt-small dt-cut">${e(T(`Showing ${r.lots.length} of this farm's ${r.all.length} coffees.`, `Mostramos ${r.lots.length} de los ${r.all.length} cafés de esta finca.`))} <button type="button" class="dt-link" data-f-full="${e(g.id)}">${e(T('See them all', 'Ver todos'))}</button></p>` : ''}</div>`;
+        ${r.cut ? `<p class="dt-small dt-cut">${this.cutText(r).map((x, i) => (i ? `<button type="button" class="dt-link" data-f-full="${e(g.id)}">${e(x)}</button>` : e(x))).join(' ')}</p>` : ''}</div>`;
     },
+    /* what the farm has besides what the search found, and the word that brings it */
+    cutText(r) { return [T(`Showing ${r.lots.length} of this farm's ${r.all.length} coffees.`, `Mostramos ${r.lots.length} de los ${r.all.length} cafés de esta finca.`), T('See them all', 'Ver todos')]; },
     farm(r, view, i, v) {
       const g = r.g; const id = e(g.id);
       if (F.active()) return v.hit(r, view, i, v);
@@ -313,7 +315,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
       if (m && b) { const r = b.getBoundingClientRect(); m.classList.toggle('is-dup', on && r.top >= head + m.offsetHeight - 6 && r.bottom <= window.innerHeight); }
       return on;
     },
-    shut(root, focus) { const m = root.querySelector('[data-d-menu]'); const b = root.querySelector('[data-d-pick]'); if (!m || m.hidden) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (focus) I.focus(b); },
+    shut(root, focus) { const m = root.querySelector('[data-d-menu]'); const b = root.querySelector('[data-d-pick]'); if (!m || m.hidden) return; m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (this.backLayers) DT.holdBack(null, this._dBack); if (focus) I.focus(b); },
     /* switched from the bar, half way down the list: the farm being read comes to the top, so its new name and photo are what you see */
     onView(root, to, el, read) {
       this.shut(root); if (!el || !el.closest || !el.closest('[data-d-tabs]')) return; const head = I.headH();
@@ -352,7 +354,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
       this._dClick = (ev) => {
         const t = ev.target; if (!t || !t.closest) return; const m = root.querySelector('[data-d-menu]'); if (!m) return;
         const b = t.closest('[data-d-pick]');
-        if (b && root.contains(b)) { if (m.hidden) { m.hidden = false; b.setAttribute('aria-expanded', 'true'); m.scrollTop = 0; I.focus(m.querySelector('[aria-current]') || m.querySelector('button')); } else this.shut(root, true); return; }
+        if (b && root.contains(b)) { if (m.hidden) { m.hidden = false; b.setAttribute('aria-expanded', 'true'); m.scrollTop = 0; if (this.backLayers) DT.holdBack(this._dBack = () => this.shut(root, true)); I.focus(m.querySelector('[aria-current]') || m.querySelector('button')); } else this.shut(root, true); return; }
         if (!m.hidden && !(t.closest('[data-d-menu]') && !t.closest('[data-i-farm]'))) this.shut(root);
       };
       this._dKey = (ev) => { const m = root.querySelector('[data-d-menu]'); if (ev.key === 'Escape' && m && !m.hidden) { ev.stopPropagation(); this.shut(root, true); } };

@@ -35,8 +35,8 @@
     index(res, view) {
       if (DT.growers.length > 5) return P.base.index.call(this, res, view);
       const hit = new Set(res.map((r) => r.g.id)); const gs = I.order();
-      return `<div class="d-row" style="--n:${gs.length}" role="group" aria-label="${e(view === 'grower' ? T('Go to a grower', 'Ir a un caficultor') : T('Go to a farm', 'Ir a una finca'))}">${gs.map((g) => { const on = hit.has(g.id);
-        return `<${on ? `button type="button" data-i-farm="${e(g.id)}"` : 'span aria-hidden="true"'} class="d-c${on ? '' : ' is-out'}"><span class="dt-photo d-c__ph">${P.face(g, view, { sizes: '110px', sm: true, eager: true })}</span>${I.isNew(g) ? `<span class="d-c__new">${e(T('New', 'Nuevo'))}</span>` : ''}<span class="d-c__t">${P.circle(g, view)}</span></${on ? 'button' : 'span'}>`; }).join('')}</div>`;
+      return `<div class="d-row" style="--n:${gs.length}" role="group" aria-label="${e(view === 'grower' ? T('Go to a grower', 'Ir a un caficultor') : T('Go to a farm', 'Ir a una finca'))}">${gs.map((g) => { const has = hit.has(g.id); const on = has || !!this.outOpens; /* a version may keep the faded ones open */
+        return `<${on ? `button type="button" data-i-farm="${e(g.id)}"` : 'span aria-hidden="true"'} class="d-c${has ? '' : ' is-out'}"><span class="dt-photo d-c__ph">${P.face(g, view, { sizes: '110px', sm: true, eager: true })}</span>${I.isNew(g) ? `<span class="d-c__new">${e(T('New', 'Nuevo'))}</span>` : ''}<span class="d-c__t">${P.circle(g, view)}</span></${on ? 'button' : 'span'}>`; }).join('')}</div>`;
     },
     /* back from the filters: on a phone the flavours stop right under the bar; on a computer the block goes whole, from the two views down */
     sumOff(root) { if (!wide()) return P.base.sumOff.call(this, root); return root.querySelector('[data-f-sum]').getBoundingClientRect().top - root.querySelector('.d-top').getBoundingClientRect().top + 14; },

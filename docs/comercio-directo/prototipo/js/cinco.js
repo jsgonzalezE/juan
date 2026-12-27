@@ -25,7 +25,7 @@
   /* the two lines of money on a card, short: what the roasted bag costs, and what the green costs by the kilo with how much is left */
   const nb = (s) => String(s).replace(/ /g, '\u00a0');
   const bagHtml = () => e(T('12\u00a0oz roasted', '340\u00a0g tostado'));
-  /* on a narrow card «quedan» is read out loud and not drawn: the kilos follow the price per kilo */
+  /* on a narrow card each says its own line: the price of the kilo, and under it how many are left */
   const greenHtml = (l) => {
     if (!DT.isOpen(l)) return ''; if (!hasGreen(l)) return `<span class="dt-prod__stock"><span>${e(nb(T('Roasted only today', 'Hoy solo tostado')))}</span></span>`;
     const m = DT.money(DT.price(l, 'green', 'k1')); const kg = nb(DT.kgText(DT.avail(l)));
@@ -38,6 +38,11 @@
   const C = {
     oneTaste: true, keepPick: true, bagThumb: true, backLayers: true,
     flavours() { return P.TASTE().map(([val, , text]) => [val, ICO[val], text]); },
+    /* after a search on a phone, the row of farms ends up behind the bar that follows: with it in sight by a pixel, the bar would not come */
+    sumOff(root) {
+      const n = B.sumOff.call(this, root); const r = I.phone() && root.querySelector(this.barFrom); const m = root.querySelector('[data-x-mini]'); if (!r || !m || !r.getClientRects().length) return n;
+      const d = root.querySelector('[data-f-sum]').getBoundingClientRect().top - r.getBoundingClientRect().bottom; return d >= 0 && d < 24 ? Math.min(n, Math.floor(d) + m.offsetHeight - 2) : n;
+    },
     top(v, res, view) {
       return `<h2 class="dt-sr">${e(I.headline(view))}</h2>
       <div class="d-top">${v.sel(view)}</div>
@@ -72,9 +77,22 @@
     /* on the farm's page its coffees are the same cards as in the list */
     pageLots(g) { return `${I.lotsHead(g, { note: false })}${this.lots({ g, lots: I.lots(g), all: I.lots(g) }, {})}${this.note()}`; },
     /* a farm with two things to show gives the room of the third to its photo, so on a computer no column stays empty */
-    farm(r, view, i, v) { const h = P.base.farm.call(this, r, view, i, v); return F.active() || r.lots.length !== 2 ? h : h.replace('class="x-farm"', 'class="x-farm is-2"').replace(/100vw, 430px/g, '100vw, 680px'); },
+    /* its big photo opens the farm too, for whoever touches it; for the rest, the link with words beside it does */
+    farm(r, view, i, v) { const h = P.base.farm.call(this, r, view, i, v).replace('</figure>', `${C.door(r.g)}</figure>`); return F.active() || r.lots.length !== 2 ? h : h.replace('class="x-farm"', 'class="x-farm is-2"').replace(/100vw, 430px/g, '100vw, 680px'); },
     /* in a search, on a computer, the farm keeps its photo at the left, big enough to fill its column */
-    hit(r, view, i, v) { return P.base.hit.call(this, r, view, i, v).replace(/sizes="60px"/, 'sizes="(min-width:1100px) 430px, (min-width:1000px) 300px, 60px"'); },
+    hit(r, view, i, v) { return P.base.hit.call(this, r, view, i, v).replace(/sizes="60px"/, 'sizes="(min-width:1100px) 430px, (min-width:1000px) 300px, 60px"').replace(/(<span class="dt-photo d-hit__ph">.*?)<\/span>/, (m, a) => `${a}${C.door(r.g)}</span>`); },
+    /* in a search, what the farm has besides: counted like everywhere else, today's apart from what is to come */
+    cutText(r) {
+      const now = r.lots.filter(DT.isOpen).length; const all = r.all.filter(DT.isOpen).length; const c = counts(r.all.filter((l) => !r.lots.includes(l))); const see = T('See it', 'Ver'); const them = T('See them', 'Ver');
+      if (all > now) return [now ? T(`Showing ${now} of its ${all} coffees today.`, `Mostramos ${now} de sus ${all} cafés de hoy.`) : T(`It has ${all} other ${all === 1 ? 'coffee' : 'coffees'} for sale today.`, `Hoy tiene ${all === 1 ? 'otro café' : `otros ${all} cafés`} a la venta.`), T('See them all', 'Ver todos')];
+      const rest = [c.next ? nextText(c.next) : '', c.paused ? pausedText(c.paused) : '', c.sold ? soldText(c.sold) : ''].filter(Boolean).join(T(' and ', ' y ')); return [T(`It also has ${rest}.`, `También tiene ${rest}.`), c.next + c.paused + c.sold === 1 ? see : them];
+    },
+    door(g, post) { return `<a class="c-door" href="${DT.farmHref(g.id, post)}" tabindex="-1" aria-hidden="true"></a>`; },
+    /* «quien» lands on who works the farm */
+    landFarm(root, D, post, focus) {
+      const w = post === 'quien' && root.querySelector('.k-pg__who'); if (!w) { K.land(root, post, focus); return; }
+      const bar = root.querySelector('.f-back'); DT.jump(w.getBoundingClientRect().top + window.scrollY - I.headH() - (bar ? bar.offsetHeight : 0) - 14); const h = w.querySelector('h2'); h.setAttribute('tabindex', '-1'); I.focus(h);
+    },
     has(r) { return `<p class="c-has">${hasText(r.all || r.lots)}</p>`; },
     body(r, view, i, v) {
       const g = r.g; const f = I.face(g, view); const id = e(g.id);
@@ -126,6 +144,7 @@
 /* D1 to D5: what they share */
 .V .c-sum{display:inline-flex;flex-wrap:wrap;align-items:center}
 .V .c-sum>*+*::before{content:"·";margin:0 .4em;color:var(--ink-3);text-decoration:none;display:inline-block}
+.V .c-door{position:absolute;inset:0;z-index:2;border-radius:inherit}
 .V .c-soon{position:relative;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--copper)}
 /* its finger room grows downwards: above it are the flavours, with their own */
 .V .c-soon::after{content:"";position:absolute;left:-4px;right:-6px;top:-5px;height:44px}
@@ -140,21 +159,23 @@
 .V .c-card{display:flex;flex-direction:column}.V .c-card .dt-prod__body{flex:1 0 auto;display:flex;flex-direction:column}.V .c-card .dt-prod__price{margin-top:auto;padding-top:6px}
 /* lying down, the words start level with the photo */
 .V .l-cards--1 .c-card,.V .l-cards>li:last-child:nth-child(odd) .c-card{align-items:start}
-@media (max-width:999px){.V .c-left{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media (max-width:359px){.V .c-card .dt-prod__price small{letter-spacing:-.02em}.V .c-card .dt-prod__stock{font-size:12px;letter-spacing:-.02em}.V .c-card .dt-prod__stock>span{display:block}.V .c-card .dt-prod__stock>span+span::before{content:none}}
+@media (max-width:999px){.V .c-card .dt-prod__stock{min-height:3em}.V .c-card .dt-prod__stock>span{display:block}.V .c-card .dt-prod__stock>span+span::before{content:none}}
+@media (max-width:359px){.V .c-card .dt-prod__price small{letter-spacing:-.02em}.V .c-card .dt-prod__stock{font-size:12px;letter-spacing:-.02em}}
 .V .d-c .d-c__new{white-space:nowrap;letter-spacing:.05em;padding:0 8px}
 /* the bar that follows: comparing beside the filters */
-.V .c-cmp{margin-left:auto;background:none;color:var(--ink)}.V .c-cmp .dt-ico{width:21px;height:21px}.V .c-cmp+.d-find{margin-left:0}
+.V .c-cmp{margin-left:auto;background:none;color:var(--ink)}.V .c-cmp .dt-ico{width:21px;height:21px}.V .c-cmp+.d-find{margin-left:0}.V .x-mini.is-dup .d-find{display:none}
 .V .k-only{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:12px;padding:8px 14px;border-radius:12px;background:var(--cream);color:var(--brown)}.V .k-only .dt-link{min-height:44px;font-size:13px}
 /* the bar that follows on a phone: the whole name of the farm. Where it does not fit beside its photo, the photo leaves */
 @media (max-width:767px){.V .d-bar .x-minin{gap:10px}.V .d-pick__b{gap:6px;padding-right:8px;letter-spacing:-.01em}}
-@media (min-width:340px) and (max-width:389px){.V .d-pick__b .dt-photo{display:none}.V .d-pick__b{padding-left:14px}}
+@media (min-width:340px) and (max-width:389px){.V .d-pick__b .dt-photo{display:none}.V .d-bar .x-minin{gap:6px}.V .d-pick__b{gap:4px;padding-left:12px;padding-right:6px}}
 /* a coffee to come, on a phone: its name and, under it, when */
 @media (max-width:767px){.V .l-line.is-next small{display:block}.V .l-line.is-next small::before{content:none}}
 /* the farm's page: three facts that fit, and its coffees as in the list */
 .V .k-facts dt{white-space:normal}.V .k-pg__lots .l-lots{margin-top:18px}
 /* who grows it, on the page of a coffee: the two faces whole */
 .V .pp-farm__ph img[src*="family-miraflores"]{object-position:50% 24%}
+/* the farm's page on a phone: its photo a little taller, so a name of two lines and the place over it stay under the header */
+@media (max-width:767px){body:has(.V .k-pg) .dt-hero .banner-media img{min-height:330px}body:has(.V .k-pg) .dt-hero .banner-title:focus,.V .k-pg__t h2:focus{outline:none}}
 /* the farm's page without a portrait: its words, not an empty frame */
 .V .k-pg__ph:empty{display:none}.V .k-pg__who:has(.k-pg__ph:empty){grid-template-columns:minmax(0,1fr)}
 /* the page of a coffee: shipping, and on a phone the way to buy at hand */
@@ -187,6 +208,8 @@
   .V .x-farm .l-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}.V .x-farm .l-card .dt-prod__media{aspect-ratio:1}
   /* the words of a farm start level with its photo, and the photo does not grow past them */
   .V .x-farm .a-body{align-content:start}.V .x-farm:not(.d-hit)>.x-cover{max-height:540px}
+  /* it is as tall as what it stands beside: a standing portrait does not stretch it */
+  .V .x-farm:not(.d-hit) .x-cover>img{position:absolute;inset:0;width:100%;height:100%}
   /* two things to show: the photo takes the third column and the cards keep their size */
   .V .x-farm.is-2{grid-template-columns:minmax(0,1fr) calc((100% - 372px)*2/3 + 20px)}.V .x-farm.is-2 .l-lots{grid-template-columns:repeat(2,minmax(0,1fr))}.V .x-farm.is-2 .l-cards--1+.l-lines{grid-column:2;grid-template-columns:minmax(0,1fr)}
   /* a search keeps the same two columns: the farm at the left and what answers at the right */
