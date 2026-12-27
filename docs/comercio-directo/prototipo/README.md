@@ -253,6 +253,8 @@ Se apoya en `js/pulida.js`, así que trae lo que se corrigió en la E y en E1 a 
 
 Con la letra del celular al 130 % caben el selector, la pregunta, los sabores y el botón, a 320 y 390 px; al 200 %, a 390 px, se sale «Caficultores».
 
+El mismo día el dueño dijo que le gusta mucho pero no lo convence. Seis compradores simulados (agentes de inteligencia artificial, no personas) la recorrieron en el celular: los seis lograron su encargo y ningún toque falló, pero ninguno sintió que conoció a quien cultiva, cada uno usó una sola de las entradas de arriba y comprar les dio una vuelta de más. Lo que mostraron y el encargo de cinco versiones (D1 a D5) están en [`ENCARGO-D1-D5.md`](ENCARGO-D1-D5.md).
+
 Sin hacer: el cuadro de compra conserva sus textos auditados y todavía dice «lote». Esta vez no hubo compradores simulados, ni prueba en un teléfono real.
 
 ## Reglas de compra que cumplen todas
