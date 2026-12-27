@@ -31,6 +31,9 @@
     cup: '<path d="M4.5 9h12v4.5a5 5 0 01-5 5h-2a5 5 0 01-5-5z"/><path d="M16.5 10.5h1.2a2.3 2.3 0 010 4.6h-1.6"/><path d="M8 3.5c-.8 1 .8 2 0 3M12 3.5c-.8 1 .8 2 0 3"/>',
     sweet: '<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M12 4.5v15M4.5 12h15"/>',
     panela: '<path d="M5 16.5l1.8-7h10.4l1.8 7z"/><path d="M4 16.5h16v2.6H4z"/><path d="M9.4 9.5l-.6 7M14.6 9.5l.6 7"/>',
+    /* a bar with a bitten corner, and the block of panela as it is sold (D1 to D5) */
+    bar: '<g transform="rotate(-14 12 12)"><path d="M6 3.6h6.6l-.7 2 2.2.7-.5 2.1 2.3.4 2.1-.2v11.8H6z"/><path d="M6 8.6h7.6M6 12.6h12M6 16.6h12M12 8.6v11.8"/></g>',
+    block: '<ellipse cx="10.6" cy="8.2" rx="5.4" ry="2.1"/><path d="M5.2 8.2L3.2 16c0 1.7 3.3 3 7.4 3 1 0 2-.1 2.9-.2"/><path d="M16 8.2l1 4"/><path d="M14.8 14.2l3.6-1.6 3 2.4-.8 4-4.4.8-2.4-2.2z"/><path d="M14.8 14.2l2.6 1.8 4-1M17.4 16l-1.2 3.8"/>',
     citrus: '<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="5.6"/><path d="M12 6.4v11.2M7.2 9.2l9.6 5.6M16.8 9.2l-9.6 5.6"/>',
     fruit: '<path d="M12 8.2c-1.6-1.2-6.8-1.4-6.8 4.6 0 4 2.8 7 4.8 7 .9 0 1.2-.4 2-.4s1.1.4 2 .4c2 0 4.8-3 4.8-7 0-6-5.2-5.8-6.8-4.6z"/><path d="M12 8c0-2.2 1-3.8 3-4.4"/>',
     flower: '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-2.6-1.6-2.6-5.6 0-6 2.6.4 2.6 4.4 0 6zM12 14.2c2.6 1.6 2.6 5.6 0 6-2.6-.4-2.6-4.4 0-6zM9.8 12c-1.6 2.6-5.6 2.6-6 0 .4-2.6 4.4-2.6 6 0zM14.2 12c1.6-2.6 5.6-2.6 6 0-.4 2.6-4.4 2.6-6 0z"/>',
@@ -146,7 +149,10 @@
   };
   const list = (xs) => [...new Set(xs)].join(', ');
   const low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
+  /* v.cmpOnly(kind) narrows the list to what the buyer filtered (null = everything); v.cmpSub(kind, x) is the second line of a row */
   K.compare = (v, o = {}) => {
+    let all = false; const only = (kind) => (!all && v && v.cmpOnly ? v.cmpOnly(kind) : null); const pool = (kind) => { const ids = only(kind); return ids ? itemsOf(kind).filter((x) => ids.has(x.id)) : itemsOf(kind); };
+    const subOf = (kind, x, f) => (v && v.cmpSub && v.cmpSub(kind, x)) || f.sub;
     const st = stOf(); if (o.kind) st.kind = o.kind; let side = false; let msg = '';
     if (o.add && !st[st.kind].includes(o.add)) st[st.kind] = [o.add];
     const save = () => DT.keep('kcmp', st); save();
@@ -156,13 +162,15 @@
     const metric = () => { const ms = K.metrics(st.kind); return ms.find((m) => m.k === st.m[st.kind]) || ms[0]; };
     const sorted = (m, xs) => xs.map((x, i) => [x, i, m.get(x)]).sort((a, b) => ((a[2] == null) - (b[2] == null)) || (a[2] == null ? 0 : (b[2] - a[2]) * m.dir) || (a[1] - b[1])).map((x) => x[0]);
     const rows = () => {
-      const m = metric(); const xs = sorted(m, itemsOf(st.kind)); const s = scale(m, xs); const win = new Set(winners(m, xs).map((x) => x.id)); const sel = st[st.kind];
+      const m = metric(); const xs = sorted(m, pool(st.kind)); const s = scale(m, xs); const win = new Set(winners(m, xs).map((x) => x.id)); const sel = st[st.kind];
       const axis = m.viz !== 'bar' && s ? `<p class="k-axis" aria-hidden="true"><span>${esc(m.fmt(s.a))}</span><span>${esc(m.fmt(s.b))}</span></p>` : '';
-      return `<p class="dt-small k-hint">${esc(m.hint)}</p>${axis}<ol class="k-rows">${xs.map((x) => {
+      const few = only(st.kind); const total = itemsOf(st.kind).length;
+      const cut = few && xs.length < total ? `<p class="dt-small k-only">${esc(st.kind === 'lot' ? T(`Only the ${xs.length} coffees of your search.`, xs.length === 1 ? 'Solo el café de tu búsqueda.' : `Solo los ${xs.length} cafés de tu búsqueda.`) : T(`Only the ${xs.length} farms of your search.`, xs.length === 1 ? 'Solo la finca de tu búsqueda.' : `Solo las ${xs.length} fincas de tu búsqueda.`))} <button type="button" class="dt-link" data-k-all>${esc(st.kind === 'lot' ? T(`Compare all ${total}`, `Comparar los ${total}`) : T(`Compare all ${total}`, `Comparar las ${total}`))}</button></p>` : '';
+      return `${cut}<p class="dt-small k-hint">${esc(m.hint)}</p>${axis}<ol class="k-rows">${xs.map((x) => {
         const f = faceOf(st.kind, x); const val = m.get(x); const on = sel.includes(x.id);
         return `<li data-k-row="${esc(x.id)}"><button type="button" class="k-row" data-k-pick="${esc(x.id)}" aria-pressed="${on}">
           <span class="k-ck" aria-hidden="true">${DT.icon('check')}</span><span class="dt-photo k-row__ph">${f.pic}</span>
-          <span class="k-row__t"><b>${esc(f.name)}</b><small>${esc(f.sub)}</small></span>
+          <span class="k-row__t"><b>${esc(f.name)}</b><small>${esc(subOf(st.kind, x, f))}</small></span>
           <span class="k-row__v"><b>${val == null ? '—' : esc(m.fmt(val, st.kind === 'farm' ? x : null))}</b>${win.has(x.id) ? `<small class="k-win">${esc(m.win)}</small>` : val == null ? `<small>${esc(T('No coffee today', 'Sin café hoy'))}</small>` : ''}</span>
           ${viz(m, x, s)}</button></li>`;
       }).join('')}</ol>`;
@@ -214,7 +222,8 @@
     const swap = (cls) => { const b = $('[data-k-body]'); b.innerHTML = body(); b.scrollTop = 0; const ft = $('[data-k-foot]'); ft.hidden = side; ft.innerHTML = foot(); b.classList.remove('k-in', 'k-in--l'); void b.offsetWidth; b.classList.add(cls || 'k-in'); };
     draw();
     panel.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-k-kind],[data-k-m],[data-k-pick],[data-k-side],[data-k-back],[data-k-go]'); if (!t || t.disabled) return;
+      const t = e.target.closest('[data-k-kind],[data-k-m],[data-k-pick],[data-k-side],[data-k-back],[data-k-go],[data-k-all]'); if (!t || t.disabled) return;
+      if (t.hasAttribute('data-k-all')) { all = true; $('[data-k-list]').innerHTML = rows(); I.focus($('[data-k-pick]')); return; }
       const a = (n) => t.getAttribute(n); msg = '';
       if (a('data-k-kind')) { if (a('data-k-kind') === st.kind) return; st.kind = a('data-k-kind'); side = false; save(); K.swTo($('[data-k-sw]'), 'data-k-kind', st.kind); swap(); return; }
       if (a('data-k-m')) { st.m[st.kind] = a('data-k-m'); save(); panel.querySelectorAll('[data-k-m]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); reorder(); t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: I.reduced() ? 'auto' : 'smooth' }); return; }
@@ -347,7 +356,7 @@
     const rest = I.order().filter((x) => x.id !== g.id).slice(0, 6);
     const body = `<section class="dt-sec k-pg"><div class="dt-wrap--wide">
         <a class="dt-link k-pg__back" href="${home}">${DT.icon('arrow')}${esc(T('All the farms', 'Todas las fincas'))}</a>
-        <div class="k-pg__who"><span class="dt-photo k-pg__ph">${f.img ? DT.pic(f.img, f.alt, { eager: true, sizes: '(max-width:767px) 100vw, 380px' }) : I.nopic(g)}</span>
+        <div class="k-pg__who"><span class="dt-photo k-pg__ph">${f.img ? DT.pic(f.img, f.alt, { eager: true, sizes: '(max-width:767px) 100vw, 380px' }) : v.noFace ? v.noFace(g) : I.nopic(g)}</span>
           <div class="k-pg__t"><p class="dt-label">${esc(DT.t(g.who))}</p><h2 class="dt-title dt-title--md">${esc(T('Who works it', 'Quién la trabaja'))}</h2><p class="dt-text">${esc(DT.t(g.story))}</p>${I.quote(g)}${I.storyNote(g)}${K.facts(g)}${I.follow(g, 'dt-btn dt-btn--sm')}</div></div>
       </div></section>
       <section class="dt-sec" aria-label="${esc(T('Its coffee today', 'Su café de hoy'))}"><div class="dt-wrap--wide k-pg__lots">${I.lotsHead(g, { note: false, title: T('What it has today', 'Lo que tiene hoy') })}${I.prods(g, {})}${I.priceNote()}</div></section>

@@ -1,5 +1,6 @@
 // node pulida.js [widths=390] [forms=v76] : what is special about form E, D polished in three rounds with simulated buyers.
-// v87 (D, finished) stands on the same base and goes through the same checks with its own words (SAY).
+// v87 (D, finished) stands on the same base and goes through the same checks with its own words (SAY); so do v88, v89 and v92 (D1, D2, D5),
+// where comparing lives in the bar, the answer is said in words and no portrait is ever announced (five).
 // The strip between the farms and the list (each row with its name, the flavours as words, one button to search, set a
 // price and filter), the bar that follows with icons for the two views, and what those buyers found: one number on the
 // panel and on the page, the page stopping under the bar after a filter, the family with its farm in the list to jump.
@@ -8,7 +9,8 @@ const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\
 const F4 = require('./forma4');
 const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = (process.argv[3] || 'v76').split(',');
 const E = { flt: 'Buscar, precio y filtros', ov1: 'por finca', ov2: 'por sabor', who: 'por quién lo cultiva', sum: '5 fincas · 9 cafés hoy', pills: 1, strip: [160, 150], off: 0, en: { flt: 'Search, price and filters', ovs: 'By farm|By flavour' } };
-const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué quieres que sepa?', who: '', sum: '9 cafés hoy, tostados o verdes', pills: 0, strip: [172, 150], off: 1, en: { flt: 'Search and filter', ovs: '|What should it taste like?' } } };
+const D = { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué quieres que sepa?', who: '', sum: '9 cafés hoy, tostados o verdes', pills: 0, strip: [172, 150], off: 1, en: { flt: 'Search and filter', ovs: '|What should it taste like?' } };
+const FIVE = Object.assign({}, D, { sum: '9 cafés hoy', five: true }); const SAY = { v76: E, v87: D, v88: FIVE, v89: FIVE, v92: FIVE };
 (async () => {
   const b = await chromium.launch(); let fails = 0, checks = 0; const out = []; const notes = [];
   for (const w of WIDTHS) for (const id of FORMS) {
@@ -45,7 +47,7 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
           sum: txt(q('[data-d-sum]')), ex: /ejemplo/i.test(txt(q('[data-d-sum]'))) };
       });
       ok(top.words.join('|') === 'FINCAS|CAFICULTORES' && top.wordsIn && top.icons, `the two views are not both there as words: ${JSON.stringify(top.words)} whole ${top.wordsIn}`);
-      ok(top.cmpShown && /Comparar/.test(top.cmpName) && (w < 340 || /Comparar/.test(top.cmp)), `«Comparar» is not in sight by its name: «${top.cmp}»`);
+      if (!say.five) ok(top.cmpShown && /Comparar/.test(top.cmpName) && (w < 340 || /Comparar/.test(top.cmp)), `«Comparar» is not in sight by its name: «${top.cmp}»`);
       ok(top.fltShown && top.flt === say.flt, `«${say.flt}» is not in sight by its name: «${top.flt}»`);
       ok(top.ov1.toLowerCase() === say.ov1 && top.ask.toLowerCase() === say.ov2.toLowerCase() && top.tiles.join('|') === 'Chocolate|Panela|Fruta|Cítrico|Floral', `the two rows do not carry their names: «${top.ov1}», «${top.ask}», ${JSON.stringify(top.tiles)}`);
       /* the strip is low: on a phone it leaves the first farm in the first screen and a half */
@@ -60,14 +62,14 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
         return { n: c.length, whole: r.every((x) => x.left >= 0 && x.right <= innerWidth), scroll: !!document.querySelector('.d-row.x-row'), clash: t.some((a, i) => t.some((z, j) => j > i && a.left < z.right - 0.5 && z.left < a.right - 0.5 && a.top < z.bottom && z.top < a.bottom)),
           neu: [...document.querySelectorAll('.d-c__new')].map((x) => x.closest('.d-c').getAttribute('data-i-farm') + ':' + x.textContent), ring: c.some((x) => x.classList.contains('is-new')) }; });
       ok(row.n === 5 && row.whole && !row.scroll && !row.clash, `the five farms are not all in sight: ${JSON.stringify(row)}`);
-      ok(row.neu.join() === 'la-esperanza:Nuevo' && !row.ring, `the new coffee is not marked with a word: ${JSON.stringify(row.neu)}`);
+      ok(row.neu.join() === `la-esperanza:${say.five ? 'Café nuevo' : 'Nuevo'}` && (say.rings || !row.ring), `the new coffee is not marked with a word: ${JSON.stringify(row.neu)}`);
       const j0 = await ev(() => { document.querySelector('.d-c[data-i-farm="el-mirador"]').click(); }); await wait(700);
       ok((await F4.top(p, 'el-mirador')) < 420 && (await F4.top(p, 'el-mirador')) >= 0, `a farm circle does not take you to the farm: top ${await F4.top(p, 'el-mirador')}`);
       await toTop();
 
       step = 'coffees whole';
       const cards = await ev(() => ({ n: document.querySelectorAll('.l-card').length, open: DT.openLots().length, lines: document.querySelectorAll('.l-line').length, off: DT.lots.length - DT.openLots().length,
-        side: [...document.querySelectorAll('.l-cards')].filter((u) => u.scrollWidth > u.clientWidth + 1).length, priced: [...document.querySelectorAll('.l-card')].every((a) => /US\$\d/.test(a.innerText) && /Quedan [\d.,]+ kg/.test(a.innerText)) }));
+        side: [...document.querySelectorAll('.l-cards')].filter((u) => u.scrollWidth > u.clientWidth + 1).length, priced: [...document.querySelectorAll('.l-card')].every((a) => /US\$\d/.test(a.innerText) && /quedan\s[\d.,]+\skg/i.test(a.innerText)) }));
       ok(cards.n === cards.open && cards.lines === cards.off && cards.priced, `cards and lines do not add up: ${JSON.stringify(cards)}`);
       ok(cards.side === 0 && await whole('.l-card'), `a coffee is cut off at the edge (${cards.side} sliding row(s))`);
       if (phone) ok(await ev(() => { const li = [...document.querySelectorAll('[data-x-block="los-naranjos"] .l-cards>li')]; const r = li.map((x) => x.getBoundingClientRect()); return li.length === 3 && r[2].width > r[0].width * 1.8 && r[2].top > r[0].bottom - 1; }), 'the third coffee of Los Naranjos does not get its own row');
@@ -87,7 +89,7 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
       });
       ok(fl.on === 'true' && fl.badge === '1' && fl.sumHidden, `after «Cítrico»: pressed ${fl.on}, badge ${fl.badge}`);
       /* the count tells apart what is for sale today from what is still to come, and both add up to what is listed */
-      ok(new RegExp(`· ${fl.want} cafés? hoy${fl.soon ? ` · ${fl.soon} agotados? o por llegar` : ''}$`).test(fl.count) && fl.cards.length === fl.want && fl.lines === fl.soon && fl.cards.every((c) => c.hit), `«Cítrico» shows ${fl.cards.length} cards and ${fl.lines} lines (${fl.count}), wanted ${fl.want} and ${fl.soon}`);
+      ok((say.five ? new RegExp(`^${fl.want} de 9 cafés saben a cítricos${fl.soon ? ' · ' : '$'}`) : new RegExp(`· ${fl.want} cafés? hoy${fl.soon ? ` · ${fl.soon} agotados? o por llegar` : ''}$`)).test(fl.count) && fl.cards.length === fl.want && fl.lines === fl.soon && fl.cards.every((c) => c.hit), `«Cítrico» shows ${fl.cards.length} cards and ${fl.lines} lines (${fl.count}), wanted ${fl.want} and ${fl.soon}`);
       ok(fl.cards.every((c) => c.first) && fl.kept && fl.clip === 0, `a card hides its citrus note or shuffles its notes: without ${fl.cards.filter((c) => !c.first).map((c) => c.id)}, kept ${fl.kept}, clipped ${fl.clip}`);
       ok(fl.compact && fl.gap !== null && fl.gap < 170, `in a search the coffee is not right under the count: compact ${fl.compact}, ${fl.gap}px`);
       /* a flavour alone is said by its dark pill and comes off with a second touch: no tag repeats it; the farms that are left keep their size */
@@ -111,7 +113,7 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
           wait: document.querySelectorAll('.d-wait').length, want: DT.growers.filter((g) => !g.portrait).length, pics: [...document.querySelectorAll('.x-cover img')].every((i) => i.getAttribute('src') || i.getAttribute('srcset')) }; });
       ok(gr.v === 'grower' && gr.on && gr.h !== h0 && gr.lab !== lab0, `after the switch ${JSON.stringify({ v: gr.v, on: gr.on, h: gr.h })}`);
       ok(gr.sum.startsWith(say.sum) && (await ev(() => { const x = document.querySelector('[data-e-ov1]'); return x ? x.innerText.trim() : ''; })).toLowerCase() === say.who, `the growers view: count «${gr.sum}»`);
-      ok(gr.empty === 0 && gr.wait === gr.want && gr.pics, `faces to come: ${gr.empty} empty face(s), ${gr.wait} «Retrato por subir» of ${gr.want}`);
+      ok(gr.empty === 0 && gr.wait === (say.five ? 0 : gr.want) && gr.pics, `faces to come: ${gr.empty} empty face(s), ${gr.wait} «Retrato por subir» of ${gr.want}`);
       ok((await over()) <= 0 && await whole('.d-c'), `overflow in the growers view ${await over()}`);
       s = await small('#x-farms'); ok(!s.length, `small targets at the top, growers: ${s}`);
       await p.locator('.a-words [data-i-view="farm"]').click(); await wait(1200); ok((await ev(() => document.querySelector('[data-x-block] .dt-title').textContent)) === h0, 'the switch does not go back');
@@ -181,7 +183,7 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
       await toTop(); await p.click('[data-f-toggle]'); await wait(450); await p.click('[data-f-k="vari"][data-f-v="Caturra"]'); await wait(300);
       const same = await ev(() => { const all = DT.lots.filter((l) => l.variety === 'Caturra'); return { done: document.querySelector('[data-k-fdone]').textContent.trim(), now: all.filter(DT.isOpen).length, soon: all.filter((l) => !DT.isOpen(l)).length }; });
       await p.click('[data-k-fdone]'); await wait(900); const cnt = await ev(() => document.querySelector('[data-f-count]').textContent.trim());
-      ok(same.soon > 0 && same.done === `Ver ${same.now} cafés` && new RegExp(`· ${same.now} cafés hoy · ${same.soon} agotados? o por llegar$`).test(cnt), `panel «${same.done}» against page «${cnt}» (${same.now} today, ${same.soon} to come)`);
+      ok(same.soon > 0 && same.done === `Ver ${same.now} cafés` && (say.five ? new RegExp(`^${same.now} de 9 cafés · ${same.soon} (por llegar|agotado)`) : new RegExp(`· ${same.now} cafés hoy · ${same.soon} agotados? o por llegar$`)).test(cnt), `panel «${same.done}» against page «${cnt}» (${same.now} today, ${same.soon} to come)`);
       await ev(() => document.querySelector('[data-f-clear]').click()); await wait(500);
 
       step = 'jump list';
@@ -197,10 +199,11 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
       }
 
       step = 'compare';
-      await toTop(); await p.click('.d-cmp'); await p.waitForSelector('.dt-layer.is-in'); await wait(350);
+      await toTop(); if (say.five) { await ev(() => { const x = document.querySelectorAll('[data-x-block]')[2]; scrollTo({ top: x.getBoundingClientRect().top + scrollY - 170, behavior: 'instant' }); }); await wait(500); }
+      const cmp = say.five ? '.c-cmp' : '.d-cmp'; await p.click(cmp); await p.waitForSelector('.dt-layer.is-in'); await wait(350); if (say.five) { await p.click('.dt-layer [data-k-kind="farm"]'); await wait(250); }
       const cm = await ev(() => ({ t: document.querySelector('.dt-layer').innerText.slice(0, 600), kinds: [...document.querySelectorAll('.dt-layer [data-k-kind]')].map((x) => x.innerText.trim()).join('|'), act: document.querySelector('.dt-layer').contains(document.activeElement), rows: document.querySelectorAll('.dt-layer [data-k-pick]').length }));
       ok(/COMPARAR/i.test(cm.t) && cm.kinds === 'Fincas|Cafés' && cm.act && cm.rows === 5, `«Comparar» opened as ${JSON.stringify({ kinds: cm.kinds, act: cm.act, rows: cm.rows })}`);
-      await p.keyboard.press('Escape'); await wait(450); ok(!(await p.$('.dt-layer.is-in')) && await ev(() => getComputedStyle(document.documentElement).overflowY !== 'hidden' && document.activeElement.classList.contains('d-cmp')), '«Comparar» does not close, leaves the page locked or loses the place');
+      await p.keyboard.press('Escape'); await wait(450); ok(!(await p.$('.dt-layer.is-in')) && await ev(() => getComputedStyle(document.documentElement).overflowY !== 'hidden' && document.activeElement.matches('.d-cmp,.c-cmp')), '«Comparar» does not close, leaves the page locked or loses the place');
 
       step = 'coffee page';
       await ev(() => { const a = document.querySelector('.l-card'); a.scrollIntoView({ block: 'center' }); a.click(); }); await p.waitForSelector('.pp-pay'); await wait(300);
@@ -208,7 +211,7 @@ const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué qu
       await p.goBack(); await F4.ready(p); await wait(500); ok(await ev(() => !!document.querySelector('.a-words')), 'back from the coffee does not return to the list');
 
       step = 'english'; await ev(() => DT.setLang('en')); await wait(500);
-      const en = await ev(() => ({ words: [...document.querySelectorAll('.a-words [data-i-view]')].map((x) => x.innerText.trim()).join('|'), cmp: document.querySelector('.d-cmp').textContent.trim(), flt: document.querySelector('.e-flt span').textContent.trim(), ovs: [document.querySelector('[data-e-ov1]'), document.querySelector('#e-ov2')].map((x) => (x ? x.textContent.trim() : '')).join('|'), tabs: [...document.querySelectorAll('[data-d-tabs] [data-i-view]')].map((x) => x.getAttribute('aria-label')).join('|'), tiles: [...document.querySelectorAll('[data-d-tile]')].map((x) => x.innerText.trim()).join('|'),
+      const en = await ev(() => ({ words: [...document.querySelectorAll('.a-words [data-i-view]')].map((x) => x.innerText.trim()).join('|'), cmp: (document.querySelector('.d-cmp') || { textContent: (document.querySelector('.c-cmp') || { title: '' }).title.replace(/ coffees$/, '') }).textContent.trim(), flt: document.querySelector('.e-flt span').textContent.trim(), ovs: [document.querySelector('[data-e-ov1]'), document.querySelector('#e-ov2')].map((x) => (x ? x.textContent.trim() : '')).join('|'), tabs: [...document.querySelectorAll('[data-d-tabs] [data-i-view]')].map((x) => x.getAttribute('aria-label')).join('|'), tiles: [...document.querySelectorAll('[data-d-tile]')].map((x) => x.innerText.trim()).join('|'),
         all: document.querySelector('#x-farms').innerText + document.querySelector('#x-all').innerText + document.querySelector('#dt-find-p').textContent }));
       const left = (en.all.match(/\b(finca[s]?(?! (Miraflores|Villa|El|La))|caficultor\w*|quedan|cafés|sepa|buscar|filtrar|comparar|hasta|retrato|nuevo|últimos|cosecha|municipio|variedad|proceso)\b/gi) || []).slice(0, 6);
       ok(en.words === 'FARMS|GROWERS' && en.cmp === 'Compare' && en.flt === say.en.flt && en.ovs === say.en.ovs && en.tabs === 'Farms|Growers' && en.tiles === 'Chocolate|Caramel|Fruit|Citrus|Floral', `in English: ${JSON.stringify({ words: en.words, cmp: en.cmp, flt: en.flt, ovs: en.ovs, tabs: en.tabs, tiles: en.tiles })}`);

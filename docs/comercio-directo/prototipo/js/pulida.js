@@ -11,6 +11,8 @@
   const DT = window.DT; if (!DT || !DT.ligera) return;
   const L = DT.ligera; const I = DT.idea; const F = I.F; const K = DT.finca; const e = DT.esc; const T = L.T;
   const TASTE = () => [['choco', 'sweet', T('Chocolate', 'Chocolate')], ['caramel', 'panela', T('Caramel', 'Panela')], ['fruit', 'fruit', T('Fruit', 'Fruta')], ['citrus', 'citrus', T('Citrus', 'Cítrico')], ['flower', 'flower', T('Floral', 'Floral')]];
+  /* a version may draw the flavours its own way: v.flavours() gives the same list with other drawings */
+  const flavours = (v) => (v && v.flavours ? v.flavours() : TASTE());
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1); const low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
   const who = (g) => DT.t(g.person).replace(DT.lang === 'es' ? /^La\s+/ : /^The\s+/, '').replace(/^./, (c) => c.toUpperCase());
   /* no portrait yet: the farm itself, in focus, and a line that says so. Never an empty face */
@@ -28,7 +30,7 @@
   /* in the circles the growers take two short lines (Familia / Villa Betulia) instead of three ragged ones */
   const parts = (g) => { const w = who(g); const m = DT.lang === 'es' ? /^(\S+) de (.+)$/.exec(w) : /^(.+) (\S+)$/.exec(w); return m ? (DT.lang === 'es' ? [m[1], m[2]] : [m[2].replace(/^./, (c) => c.toUpperCase()), m[1]]) : ['', w]; };
   const circle = (g, view) => { if (view !== 'grower') return e(L.short(g)); const [a, b] = parts(g); return `${a ? `<small>${e(a)}</small> ` : ''}${e(b)}`; };
-  const tastes = (cls, draw) => { const f = F.f(); return TASTE().map(([val, ico, text]) => `<button type="button" class="${cls}" data-f-k="taste" data-f-v="${val}" data-d-tile aria-pressed="${f.taste.includes(val)}">${draw(ico, text)}</button>`).join(''); };
+  const tastes = (cls, draw, v) => { const f = F.f(); return flavours(v).map(([val, ico, text]) => `<button type="button" class="${cls}" data-f-k="taste" data-f-v="${val}"${v && v.oneTaste ? ' data-f-one' : ''} data-d-tile aria-pressed="${f.taste.includes(val)}">${draw(ico, text)}</button>`).join(''); };
   const info = (v, cls = '') => `<div class="e-info${cls ? ' ' + cls : ''}"><p class="d-sum" data-d-sum${F.active() ? ' hidden' : ''}></p><p class="dt-find__count e-cnt" role="status" data-f-count>${e(F.countText(v))}</p></div>`;
   const chips = (v) => `<div class="dt-find__chips e-chips" data-f-chips>${F.chipsHtml(v)}</div>`;
   /* the strip between the farms and the list: a small word says these are flavours, the flavours as plain words, the way to search at the right */
@@ -238,7 +240,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
           <div class="dt-find__q"><label class="dt-sr" for="dt-find-q">${e(T('Search a farm or a coffee', 'Buscar una finca o un café'))}</label>${DT.icon('search')}
             <input type="search" id="dt-find-q" class="dt-find__in" data-f-q value="${e(q)}" placeholder="${e(T('Farm, town or variety', 'Finca, municipio o variedad'))}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
             <button type="button" class="dt-find__x" data-f-qx aria-label="${e(T('Clear the search', 'Borrar la búsqueda'))}"${q ? '' : ' hidden'}>${DT.icon('x')}</button></div>
-          <fieldset class="dt-find__g"><legend>${e(T('What should it taste like?', '¿A qué quieres que sepa?'))}</legend><div class="l-tastes">${TASTE().map(([val, ico, text]) => `<button type="button" class="l-taste" data-f-k="taste" data-f-v="${val}" aria-pressed="${f.taste.includes(val)}"><span class="l-taste__i">${K.icon(ico)}</span><span>${e(text)}</span>${sr}</button>`).join('')}</div></fieldset>
+          <fieldset class="dt-find__g"><legend>${e(T('What should it taste like?', '¿A qué quieres que sepa?'))}</legend><div class="l-tastes">${flavours(this).map(([val, ico, text]) => `<button type="button" class="l-taste" data-f-k="taste" data-f-v="${val}" aria-pressed="${f.taste.includes(val)}"><span class="l-taste__i">${K.icon(ico)}</span><span>${e(text)}</span>${sr}</button>`).join('')}</div></fieldset>
           ${grp('max', T('Up to how much for a 12 oz bag?', '¿Hasta cuánto por la bolsa de 340 g?'), 'd-max', true)}
           ${grp('proc', T('Process', 'Proceso'))}${grp('vari', T('Variety', 'Variedad'))}${grp('town', T('Town', 'Municipio'))}
           <ul class="l-tools" aria-label="${e(T('Compare', 'Comparar'))}">
@@ -284,6 +286,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
       </article>`;
     },
     photo(g, view, i) { return face(g, view, { alt: true, eager: i < 2, sizes: '(max-width:767px) 100vw, 430px' }); },
+    /* what a big photo says when there is no portrait yet */
     wait() { return `<figcaption class="d-wait">${e(T('Portrait to come', 'Retrato por subir'))}</figcaption>`; },
     /* a farm in a search: its name and only the coffees that answer */
     hit(r, view, i, v) {

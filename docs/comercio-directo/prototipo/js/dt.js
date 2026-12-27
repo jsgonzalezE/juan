@@ -328,13 +328,22 @@ const alertBlock = (l, g) => {
       : `<form class="dt-alert__form" data-dt-alert="${l.id}" novalidate><label class="dt-field"><span>${DT.esc(DT.t({ en: 'Your email', es: 'Tu correo' }))}</span><input class="dt-input" type="email" name="email" autocomplete="email" inputmode="email" required placeholder="${DT.esc(DT.t({ en: 'you@email.com', es: 'tu@correo.com' }))}"></label><button class="dt-btn" type="submit" data-dt-autofocus>${DT.icon('bell')}${DT.esc(DT.t({ en: 'Notify me', es: 'Avísame' }))}</button><p class="dt-small dt-err" role="alert" hidden></p></form>`}
     <p class="dt-small">${DT.esc(DT.t({ en: 'No payment, no card, no reservation. Unsubscribe in one click.', es: 'Sin pago, sin tarjeta y sin reserva. Te das de baja con un clic.' }))}</p></div>`;
 };
+/* what the buyer picked on each coffee, for as long as the tab is open: going to see the farm and coming back finds the coffee as it was left.
+   picks._ is the last choice on any coffee; only the versions with v.keepPick start the next coffee from it */
+let picks = store.get('picks', {}) || {};
+const savePick = (st) => { picks[st.lot] = { format: st.format, size: st.size, grind: st.grind }; picks._ = { format: st.format, grind: st.grind }; store.set('picks', picks); };
+DT.lastPick = () => Object.assign({ format: 'roasted', grind: 'whole' }, picks._);
+DT.keepFormat = (f) => { picks._ = Object.assign({ grind: 'whole' }, picks._, { format: f === 'green' ? 'green' : 'roasted' }); Object.keys(picks).forEach((k) => { if (k !== '_') { delete picks[k].format; delete picks[k].size; } }); store.set('picks', picks); };
+/* o.quick = { head(l), foot(l), done(st) }: the short sheet to buy from a list. Same purchase box, same rules; it does not touch the address,
+   remembers what was picked, and calls done() once it is in the cart */
 DT.openLot = (id, o = {}) => {
+  const quick = o.quick || null; const mark = (x) => { if (!quick) setHash(x); };
   const l = L[id]; if (!l) return;
   const g = G[l.grower]; const town = D.towns[g.town];
   const st = { lot: l.id, format: o.format === 'green' ? 'green' : 'roasted', size: o.size || '', grind: o.grind === 'ground' ? 'ground' : 'whole', qty: Math.max(1, Math.min(20, Number(o.qty) || 1)) };
   const sizesOf = (f) => (f === 'green' ? GS.sizes : RS.sizes);
   if (!sizesOf(st.format).some((x) => x.id === st.size)) st.size = st.format === 'green' ? 'k1' : 's12';
-  let notice = '';
+  let notice = o.notice || '';
   if (o.fromLink && !DT.isOpen(l)) notice = DT.isNext(l) ? DT.t({ en: 'You opened a purchase link, but this lot is from a coming harvest: it only takes alerts.', es: 'Abriste un enlace de compra, pero este lote es de una próxima cosecha: solo admite avisos.' }) : DT.t({ en: 'You opened a purchase link, but this lot is sold out.', es: 'Abriste un enlace de compra, pero este lote se agotó.' });
   const facts = () => [
     [DT.t({ en: 'Variety', es: 'Variedad' }), l.variety],
@@ -344,7 +353,7 @@ DT.openLot = (id, o = {}) => {
     [DT.t({ en: 'Harvest', es: 'Cosecha' }), DT.t(l.harvest)],
     [DT.t({ en: 'Green available', es: 'Verde disponible' }), DT.isNext(l) ? DT.t({ en: 'Not picked yet', es: 'Aún sin recoger' }) : kgOf(DT.avail(l))]
   ];
-  const html = `${closeBtn()}<div class="dt-lot">
+  const html = quick ? `${closeBtn()}<div class="dt-lot dt-lot--quick">${quick.head(l)}<div data-dt-buy></div>${quick.foot ? quick.foot(l) : ''}</div>` : `${closeBtn()}<div class="dt-lot">
     <div class="dt-lot__img">${DT.pic(g.cover, DT.t(g.coverAlt), { eager: true, sizes: '(max-width:767px) 100vw, 400px' })}</div>
     <div class="dt-lot__body">
       <div><p class="dt-eyebrow">${DT.esc(g.name)}<span class="dt-dot">·</span>${DT.esc(town.name)}, Huila</p>
@@ -356,16 +365,16 @@ DT.openLot = (id, o = {}) => {
       ${DT.promise()}
       <p style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><a href="#" class="dt-link" data-dt-grower="${g.id}">${DT.esc(DT.t({ en: `All lots from ${g.name}`, es: `Todos los lotes de ${g.name}` }))}</a>${DT.sampleNote()}</p>
     </div></div>`;
-  const el = DT.layer(html, { label: DT.lotTitle(l), onClose: () => { DT.sheet = null; setHash(''); } });
-  el._sheet = true;
+  const el = DT.layer(html, { label: DT.lotTitle(l), onClose: () => { DT.sheet = null; mark(''); } });
+  el._sheet = !quick;
   const buy = el.querySelector('[data-dt-buy]');
   const draw = () => {
-    el.querySelector('[data-dt-facts]').innerHTML = facts().map((f) => `<div><dt>${DT.esc(f[0])}</dt><dd>${DT.esc(f[1])}</dd></div>`).join('');
-    el.querySelector('[data-dt-stock]').innerHTML = DT.isNext(l) ? '' : `${DT.meter(l)}<p class="dt-left">${DT.esc(DT.statusText(l))}${DT.isOpen(l) && l.updated ? `<span class="dt-upd"> · ${DT.esc(DT.updatedText(l))} ${DT.esc(DT.t({ en: '(Colombia time)', es: '(hora de Colombia)' }))}</span>` : ''}</p>${DT.isOpen(l) && DT.isStale(l) ? `<p class="dt-small">${DT.esc(DT.staleText(l))}</p>` : ''}`;
+    if (!quick) el.querySelector('[data-dt-facts]').innerHTML = facts().map((f) => `<div><dt>${DT.esc(f[0])}</dt><dd>${DT.esc(f[1])}</dd></div>`).join('');
+    if (!quick) el.querySelector('[data-dt-stock]').innerHTML = DT.isNext(l) ? '' : `${DT.meter(l)}<p class="dt-left">${DT.esc(DT.statusText(l))}${DT.isOpen(l) && l.updated ? `<span class="dt-upd"> · ${DT.esc(DT.updatedText(l))} ${DT.esc(DT.t({ en: '(Colombia time)', es: '(hora de Colombia)' }))}</span>` : ''}</p>${DT.isOpen(l) && DT.isStale(l) ? `<p class="dt-small">${DT.esc(DT.staleText(l))}</p>` : ''}`;
     const warnP = () => (notice ? `<p class="dt-warn" role="status">${DT.icon('info')}<span>${DT.esc(notice)}</span></p>` : '');
     const note = warnP();
     if (!DT.isOpen(l)) {
-      DT.sheet = null; setHash('');
+      DT.sheet = null; mark('');
       if (DT.isNext(l)) { buy.innerHTML = note + alertBlock(l, g); return; }
       buy.innerHTML = `${note}<div class="dt-card dt-card--tight" style="display:grid;gap:10px"><p class="dt-text"><b style="color:var(--ink)">${DT.esc(DT.isPaused(l) ? DT.t({ en: 'This lot is paused while the farm checks its balance.', es: 'Este lote está en pausa mientras la finca revisa su saldo.' }) : DT.t({ en: 'This lot is sold out.', es: 'Este lote se agotó.' }))}</b> ${DT.esc(DT.t({ en: `Follow ${g.name} and we will tell you when they open the next one.`, es: `Sigue a ${g.name} y te avisamos cuando abra el siguiente.` }))}</p><button type="button" class="dt-btn" data-dt-follow="${g.id}">${DT.icon('bell')}${DT.esc(DT.isFollowing(g.id) ? DT.t({ en: 'Following', es: 'Siguiendo' }) : DT.t({ en: `Follow ${g.name}`, es: `Seguir a ${g.name}` }))}</button></div>`;
       return;
@@ -409,14 +418,14 @@ DT.openLot = (id, o = {}) => {
       <div class="dt-buy"><div class="dt-stepper"><button type="button" data-q="-1" aria-label="${DT.esc(DT.t({ en: 'One less', es: 'Uno menos' }))}"${st.qty <= 1 ? ' disabled' : ''}>${DT.icon('minus')}</button><output aria-live="polite">${st.qty}</output><button type="button" data-q="1" aria-label="${DT.esc(DT.t({ en: 'One more', es: 'Uno más' }))}"${(st.qty + 1) * need > free || st.qty >= 20 ? ' disabled' : ''}>${DT.icon('plus')}</button></div>
       <button type="button" class="dt-btn" data-add data-dt-autofocus${can ? '' : ' disabled'}>${DT.esc(DT.t({ en: 'Add to cart', es: 'Añadir al carrito' }))} · ${DT.money(total)}</button></div>
       <p class="dt-small">${DT.exTag(DT.t({ en: 'Example prices', es: 'Precios de ejemplo' }))} ${DT.esc(DT.t({ en: 'Each lot is paid separately; you see shipping and the total before authorizing.', es: 'Cada lote se paga aparte; ves el envío y el total antes de autorizar.' }))}</p></div>`;
-    DT.sheet = Object.assign({}, st); setHash(sheetHash(st));
-    const again = () => { notice = ''; draw(); };
+    if (!quick) { DT.sheet = Object.assign({}, st); setHash(sheetHash(st)); }
+    const again = () => { notice = ''; if (quick) savePick(st); const f = document.activeElement; const k = f && buy.contains(f) ? ['fmt', 'size', 'grind', 'q'].find((x) => f.hasAttribute(`data-${x}`)) : ''; const q = k ? `[data-${k}="${f.getAttribute(`data-${k}`)}"]` : ''; draw(); if (quick && q) { const b = buy.querySelector(`${q}:not([disabled])`) || buy.querySelector('[data-add]'); if (b) b.focus({ preventScroll: true }); } };
     buy.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => { if (st.format === b.dataset.fmt) return; st.format = b.dataset.fmt; st.size = st.format === 'green' ? 'k1' : 's12'; st.qty = 1; again(); }));
     buy.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => { st.size = b.dataset.size; st.qty = 1; again(); }));
     buy.querySelectorAll('[data-grind]').forEach((b) => b.addEventListener('click', () => { st.grind = b.dataset.grind; again(); }));
     buy.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { st.qty = Math.max(1, Math.min(20, st.qty + Number(b.dataset.q))); again(); }));
     const add = buy.querySelector('[data-add]');
-    if (add) add.addEventListener('click', () => { DT.cart.add({ lot: l.id, format: st.format, size: st.size, grind: st.format === 'roasted' ? st.grind : '', qty: st.qty }); });
+    if (add) add.addEventListener('click', () => { DT.cart.add({ lot: l.id, format: st.format, size: st.size, grind: st.format === 'roasted' ? st.grind : '', qty: st.qty }); if (quick && quick.done) quick.done(Object.assign({}, st)); });
   };
   el.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-dt-alert]'); if (!f) return;
@@ -465,9 +474,12 @@ const renderLot = (v, h) => {
   const T = (en, es) => DT.t({ en, es }); const E = DT.esc;
   const same = !!page && page.lot === l.id;
   const sizesOf = (f) => (f === 'green' ? GS.sizes : RS.sizes);
-  const st = { lot: l.id, format: h.format === 'green' ? 'green' : 'roasted', size: h.size || '', grind: same ? page.grind : 'whole', qty: same ? page.qty : 1 };
+  const was = picks[l.id] || {}; const last = (v.keepPick && picks._) || {}; const asked = h.format || last.format || '';
+  const st = { lot: l.id, format: asked === 'green' ? 'green' : 'roasted', size: h.size || (v.keepPick && was.format === (asked || 'roasted') ? was.size : '') || '', grind: same ? page.grind : (last.grind || was.grind) === 'ground' ? 'ground' : 'whole', qty: same ? page.qty : 1 };
   if (!sizesOf(st.format).some((x) => x.id === st.size)) st.size = st.format === 'green' ? 'k1' : 's12';
   let notice = '';
+  /* the format came from another coffee and this one has no green left to sell: roasted, and it says so */
+  if (!h.format && st.format === 'green' && DT.isOpen(l) && !GS.sizes.some((x) => gramsOf('green', x.id) <= DT.freeGrams(l))) { st.format = 'roasted'; st.size = 's12'; notice = T('There is not enough green of this coffee today: we show it roasted.', 'Hoy no alcanza el verde de este café: te lo mostramos tostado.'); }
   if (h.format && !same && !DT.isOpen(l)) notice = DT.isNext(l) ? T('You opened a purchase link, but this lot is from a coming harvest: it only takes alerts.', 'Abriste un enlace de compra, pero este lote es de una próxima cosecha: solo admite avisos.') : T('You opened a purchase link, but this lot is sold out.', 'Abriste un enlace de compra, pero este lote se agotó.');
   page = st;
   DT.keep('sel', g.id); // going back lands on this lot's farm
@@ -525,7 +537,7 @@ const renderLot = (v, h) => {
       priceEl.textContent = DT.isNext(l) ? T('Price when it opens', 'Precio al abrir') : DT.isPaused(l) ? T('Paused', 'En pausa') : T('Sold out', 'Agotado');
       buy.innerHTML = warnP() + (DT.isNext(l) ? alertBlock(l, g)
         : `<div class="dt-card dt-card--tight" style="display:grid;gap:10px"><p class="dt-text"><b style="color:var(--ink)">${E(DT.isPaused(l) ? T('This lot is paused while the farm checks its balance.', 'Este lote está en pausa mientras la finca revisa su saldo.') : T('This lot is sold out.', 'Este lote se agotó.'))}</b> ${E(T(`Follow ${g.name} and we will tell you when they open the next one.`, `Sigue a ${g.name} y te avisamos cuando abra el siguiente.`))}</p>${DT.followBtn(g.id, 'dt-btn')}</div>`);
-      reback(); setPageHash(); return;
+      reback(); setPageHash(); if (v.onLot) v.onLot(root, l, st, { open: false }); return;
     }
     const free = DT.freeGrams(l); const sizes = sizesOf(st.format);
     const fitsSize = (sid) => gramsOf(st.format, sid) <= free;
@@ -551,17 +563,19 @@ const renderLot = (v, h) => {
       <div class="pp-add"><div class="dt-stepper"><button type="button" data-q="-1" aria-label="${E(T('One less', 'Uno menos'))}"${st.qty <= 1 ? ' disabled' : ''}>${DT.icon('minus')}</button><output aria-live="polite">${st.qty}</output><button type="button" data-q="1" aria-label="${E(T('One more', 'Uno más'))}"${(st.qty + 1) * need > free || st.qty >= 20 ? ' disabled' : ''}>${DT.icon('plus')}</button></div>
         <button type="button" class="pp-btn" data-add${can ? '' : ' disabled'} aria-label="${E(T(`Add to cart: ${what}`, `Añadir al carrito: ${what}`))}">${E(T('Add to cart', 'Añadir al carrito'))} · ${DT.money(total)}</button></div>
       <p class="pp-pay">${DT.icon('shield')}<span>${DT.exTag(T('Example prices', 'Precios de ejemplo'))}${E(T('Each lot is paid separately. You are charged only if the farm confirms.', 'Cada lote se paga aparte. Se cobra solo si la finca confirma.'))} ${E(T('You see the shipping cost before you pay; to the US it takes about 6 to 10 business days.', 'El envío se ve antes de pagar; a Estados Unidos llega en 6 a 10 días hábiles, aprox.'))}</span></p>`;
-    setPageHash(); reback();
+    setPageHash(); reback(); if (v.onLot) v.onLot(root, l, st, { open: true, can, total });
     if (had) { const n = key && buy.querySelector(key); const f = (n && !n.disabled ? n : null) || buy.querySelector('[data-add]:not([disabled]),[data-size][aria-pressed="true"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   };
   buy.addEventListener('click', (e) => {
     const b = e.target.closest('[data-fmt],[data-size],[data-grind],[data-q],[data-add]'); if (!b || b.disabled) return;
     const d = b.dataset; notice = '';
+    const saved = () => { if (d.fmt || d.size || d.grind) savePick(st); };
     if (d.fmt) { if (st.format !== d.fmt) { st.format = d.fmt; st.size = st.format === 'green' ? 'k1' : 's12'; st.qty = 1; } draw(`[data-fmt="${d.fmt}"]`); }
     else if (d.size) { st.size = d.size; st.qty = 1; draw(`[data-size="${d.size}"]`); }
     else if (d.grind) { st.grind = d.grind; draw(`[data-grind="${d.grind}"]`); }
     else if (d.q) { st.qty = Math.max(1, Math.min(20, st.qty + Number(d.q))); draw(`[data-q="${d.q}"]`); }
     else if ('add' in d) DT.cart.add({ lot: l.id, format: st.format, size: st.size, grind: st.format === 'roasted' ? st.grind : '', qty: st.qty });
+    saved();
   });
   root.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-dt-alert]'); if (!f) return;
@@ -580,7 +594,7 @@ const renderLot = (v, h) => {
   });
   const onCart = () => { if (root.isConnected) draw(); };
   document.addEventListener('dt:cart', onCart);
-  pageOff = () => document.removeEventListener('dt:cart', onCart);
+  pageOff = () => { document.removeEventListener('dt:cart', onCart); if (v.offLot) v.offLot(); };
   draw();
   document.dispatchEvent(new CustomEvent('dt:render', { detail: { id: v.id, lang: DT.lang, lot: l.id } }));
 };
@@ -723,7 +737,7 @@ cart.open = (justAdded) => {
   const panel = el.querySelector('.dt-panel');
   const group = (id) => {
     const l = L[id]; const g = G[l.grower]; const c = cart.check(id);
-    const rows = cart.linesOf(id).map((i) => { const k = keyOf(i); return `<li class="dt-line${k === justAdded ? ' is-new' : ''}">${DT.pic(g.cover, '', { sizes: '64px' })}
+    const rows = cart.linesOf(id).map((i) => { const k = keyOf(i); return `<li class="dt-line${k === justAdded ? ' is-new' : ''}">${current && current.bagThumb ? DT.bag(L[i.lot]) : DT.pic(g.cover, '', { sizes: '64px' })}
       <div><p class="dt-line__t">${DT.esc(lineDesc(i))}</p><p class="dt-small">${DT.esc(DT.t({ en: `${DT.money(DT.price(l, i.format, i.size))} each · ${DT.n(gramsOf(i.format, i.size))} g of green`, es: `${DT.money(DT.price(l, i.format, i.size))} c/u · ${DT.n(gramsOf(i.format, i.size))} g de verde` }))}</p>
       <div class="dt-stepper dt-stepper--sm"><button type="button" data-cq="-1" data-k="${DT.esc(k)}" aria-label="${DT.esc(DT.t({ en: 'One less', es: 'Uno menos' }))}">${DT.icon('minus')}</button><output aria-live="polite">${i.qty}</output><button type="button" data-cq="1" data-k="${DT.esc(k)}" aria-label="${DT.esc(DT.t({ en: 'One more', es: 'Uno más' }))}"${DT.fits(l, i.format, i.size, i.qty + 1, k) ? '' : ' disabled'}>${DT.icon('plus')}</button></div></div>
       <p class="dt-price">${DT.money(DT.price(l, i.format, i.size) * i.qty)}</p></li>`; }).join('');
@@ -765,6 +779,8 @@ cart.open = (justAdded) => {
 };
 
 /* ---------------- pay one lot: who does what, destination, costs, dates, then authorize ---------------- */
+/* one sum for the shipping, wherever it is shown */
+const shipSum = (d, kg) => Math.round(d.ship.base + d.ship.perKg * Math.max(1, kg));
 const orderKg = (lines) => lines.reduce((a, i) => a + (i.format === 'green' ? GS.sizes.find((x) => x.id === i.size).kg : RS.sizes.find((x) => x.id === i.size).net / 1000 + 0.06) * i.qty, 0);
 const quote = (id, destId) => {
   const l = L[id]; const lines = cart.linesOf(id);
@@ -774,10 +790,12 @@ const quote = (id, destId) => {
   const hasGreen = lines.some((i) => i.format === 'green');
   const block = d.closed ? DT.t({ en: 'We do not ship to this destination yet.', es: 'Todavía no enviamos a este destino.' })
     : d.noGreen && hasGreen ? DT.t({ en: `Green coffee cannot be shipped to ${DT.t(d).split(' · ').pop()}. Roasted coffee can: change the format or remove the green.`, es: `El café verde no puede enviarse a ${DT.t(d).split(' · ').pop()}. El tostado sí: cambia el formato o quita el verde.` }) : '';
-  const ship = d.closed ? 0 : Math.round(d.ship.base + d.ship.perKg * Math.max(1, kg));
+  const ship = d.closed ? 0 : shipSum(d, kg);
   const tax = d.closed ? 0 : Math.round(product * d.taxRate * 100) / 100;
   return { l, lines, d, product, ship, tax, total: Math.round((product + ship + tax) * 100) / 100, kg, block };
 };
+/* what it costs to send one line of a coffee to a destination, as the payment will say it */
+DT.shipOf = (o, destId) => { const x = D.destinations.find((y) => y.id === destId) || D.destinations[0]; return { cost: x.closed ? 0 : shipSum(x, orderKg([o])), days: x.days, no: !!x.closed || (o.format === 'green' && !!x.noGreen) }; };
 DT.openCheckout = (id, o = {}) => {
   const l = L[id]; if (!l || !cart.linesOf(id).length) return;
   const g = G[l.grower]; const town = D.towns[g.town];
@@ -886,7 +904,7 @@ DT.sim = {
   otherBuyer(id, grams) { ledger.orders.push({ id: `EXT-${++ledger.seq}`, lot: id, grams, status: 'held', external: true, lines: [], amounts: { total: 0 } }); saveLedger(); },
   external(id, deltaGrams) { ledger.adj[id] = (ledger.adj[id] || 0) + deltaGrams; saveLedger(); },
   price(id, pct) { ledger.price[id] = pct; saveLedger(); },
-  reset() { Object.assign(ledger, freshLedger()); cart.items = []; cart.save(); DT.alerts.clear(); store.lset('alerts', []); saveLedger(); }
+  reset() { Object.assign(ledger, freshLedger()); cart.items = []; cart.save(); DT.alerts.clear(); store.lset('alerts', []); picks = {}; store.set('picks', picks); saveLedger(); }
 };
 
 /* ---------------- grower sign-up (discreet) ---------------- */
