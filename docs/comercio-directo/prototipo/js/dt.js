@@ -506,7 +506,7 @@ const renderLot = (v, h) => {
         <p class="pp-text">${E(DT.t(g.story))}</p>
         <p class="pp-farm__act"><a class="pp-link" href="${v.farmPage ? DT.farmHref(g.id) : home}">${E(v.farmPage ? T('Meet the farm', 'Conocer la finca') : T('See the farm and its lots', 'Ver la finca y sus lotes'))}</a>${DT.followBtn(g.id)}</p></div>
     </section>
-    <section class="pdp__recent"><h2 class="pdp__recent-title">${E(others.length ? T(`More lots from ${g.name}`, `Más lotes de ${g.name}`) : T('Other lots available today', 'Otros lotes disponibles hoy'))}</h2><ul class="pdp__recent-list">${more.map(mini).join('')}</ul></section>
+    <section class="pdp__recent"><h2 class="pdp__recent-title">${E(v.cafe ? (others.length ? T(`More coffees from ${g.name}`, `Más cafés de ${g.name}`) : T('Other coffees for today', 'Otros cafés para hoy')) : others.length ? T(`More lots from ${g.name}`, `Más lotes de ${g.name}`) : T('Other lots available today', 'Otros lotes disponibles hoy'))}</h2><ul class="pdp__recent-list">${more.map(mini).join('')}</ul></section>
   </div></div>`;
   const root = slot().querySelector('.dt-pp');
   const buy = $('[data-pp-buy]', root); const priceEl = $('[data-pp-price]', root); const stockEl = $('[data-pp-stock]', root);

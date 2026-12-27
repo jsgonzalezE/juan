@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
 const WIDTHS = (process.argv[2] || '390,1280').split(',').map(Number);
-const ALL = ['v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v85', 'v86'];
+const ALL = ['v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v85', 'v86', 'v87'];
 const IDS = (process.env.DT_FORMS ? process.env.DT_FORMS.split(',') : ALL).filter((x) => ALL.includes(x));
 (async () => {
   const b = await chromium.launch(); let checks = 0, fails = 0; const out = [];

@@ -28,6 +28,8 @@ case " $FORMAS " in *" v75 "*) corre ordenada-chica node ordenada.js 320,360,390
 case " $FORMAS " in *" v76 "*) corre pulida-chica node pulida.js 320,360,390; corre pulida-grande node pulida.js 768,1024,1440;; esac
 # las diez versiones sobre la E (E1 a E10)
 case " $FORMAS " in *" v77 "*|*" v8"*) corre variantes-chica node variantes.js 320,390,768; corre variantes-grande node variantes.js 360,1024,1280,1440; corre acabado node acabado.js; corre hallazgos node hallazgos.js;; esac
+# la D final (v87): las pruebas de su base con sus propias palabras y las suyas
+case " $FORMAS " in *" v87 "*) corre final-chica node final.js 320,360,390; corre final-grande node final.js 820,1024,1280,1440; corre pulida-v87-chica node pulida.js 320,360,390 v87; corre pulida-v87-grande node pulida.js 768,1024,1440 v87;; esac
 corre teclado node teclado.js
 corre navegacion node navegacion.js 390,1280,1440 5,50
 corre cabecera-y-menus node cabecera-y-menus.js

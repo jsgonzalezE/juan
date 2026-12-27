@@ -1,4 +1,5 @@
 // node pulida.js [widths=390] [forms=v76] : what is special about form E, D polished in three rounds with simulated buyers.
+// v87 (D, finished) stands on the same base and goes through the same checks with its own words (SAY).
 // The strip between the farms and the list (each row with its name, the flavours as words, one button to search, set a
 // price and filter), the bar that follows with icons for the two views, and what those buyers found: one number on the
 // panel and on the page, the page stopping under the bar after a filter, the family with its farm in the list to jump.
@@ -6,10 +7,12 @@ const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
 const F4 = require('./forma4');
 const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = (process.argv[3] || 'v76').split(',');
+const E = { flt: 'Buscar, precio y filtros', ov1: 'por finca', ov2: 'por sabor', who: 'por quién lo cultiva', sum: '5 fincas · 9 cafés hoy', pills: 1, strip: [160, 150], off: 0, en: { flt: 'Search, price and filters', ovs: 'By farm|By flavour' } };
+const SAY = { v76: E, v87: { flt: 'Buscar y filtrar', ov1: '', ov2: '¿A qué quieres que sepa?', who: '', sum: '9 cafés hoy, tostados o verdes', pills: 0, strip: [172, 150], off: 1, en: { flt: 'Search and filter', ovs: '|What should it taste like?' } } };
 (async () => {
   const b = await chromium.launch(); let fails = 0, checks = 0; const out = []; const notes = [];
   for (const w of WIDTHS) for (const id of FORMS) {
-    const tag = `${id}@${w}`; const phone = w < 768; let step = 'open';
+    const tag = `${id}@${w}`; const say = SAY[id] || E; const phone = w < 768; let step = 'open';
     const ok = (c, m) => { checks++; if (!c) { fails++; out.push(`FAIL ${tag} [${step}] ${m}`); } };
     const mk = async (reduce) => {
       const ctx = await b.newContext({ viewport: { width: w, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, reducedMotion: reduce ? 'reduce' : 'no-preference' });
@@ -43,13 +46,13 @@ const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = 
       });
       ok(top.words.join('|') === 'FINCAS|CAFICULTORES' && top.wordsIn && top.icons, `the two views are not both there as words: ${JSON.stringify(top.words)} whole ${top.wordsIn}`);
       ok(top.cmpShown && /Comparar/.test(top.cmpName) && (w < 340 || /Comparar/.test(top.cmp)), `«Comparar» is not in sight by its name: «${top.cmp}»`);
-      ok(top.fltShown && /^Buscar, precio y filtros$/.test(top.flt), `«Buscar, precio y filtros» is not in sight by its name: «${top.flt}»`);
-      ok(/^por finca$/i.test(top.ov1) && /^por sabor$/i.test(top.ask) && top.tiles.join('|') === 'Chocolate|Panela|Fruta|Cítrico|Floral', `the two rows do not carry their names: «${top.ov1}», «${top.ask}», ${JSON.stringify(top.tiles)}`);
+      ok(top.fltShown && top.flt === say.flt, `«${say.flt}» is not in sight by its name: «${top.flt}»`);
+      ok(top.ov1.toLowerCase() === say.ov1 && top.ask.toLowerCase() === say.ov2.toLowerCase() && top.tiles.join('|') === 'Chocolate|Panela|Fruta|Cítrico|Floral', `the two rows do not carry their names: «${top.ov1}», «${top.ask}», ${JSON.stringify(top.tiles)}`);
       /* the strip is low: on a phone it leaves the first farm in the first screen and a half */
       const strip = await ev(() => { const r = document.querySelector('.e-sec').getBoundingClientRect(); const b = document.querySelector('.e-flt').getBoundingClientRect(); const pl = [...document.querySelectorAll('.e-pill')].map((x) => x.getBoundingClientRect()); return { h: Math.round(r.height), rows: new Set(pl.map((x) => Math.round(x.top))).size, btnIn: b.left >= 0 && b.right <= innerWidth + 0.5, pillsIn: pl.every((x) => x.left >= 0 && x.right <= innerWidth + 0.5) }; });
-      ok(strip.h <= (w < 1024 ? 160 : 150) && strip.rows === 1 && strip.btnIn && strip.pillsIn, `the strip grew or broke: ${JSON.stringify(strip)}`);
+      ok(strip.h <= say.strip[w < 1024 ? 0 : 1] + (say.off && w >= 1024 && w < 1100 ? 22 : 0) && strip.rows === say.pills && strip.btnIn && strip.pillsIn, `the strip grew or broke: ${JSON.stringify(strip)}`);
       ok(top.lens === 0, `${top.lens} button(s) without a word at the top`);
-      ok(/^5 fincas · 9 cafés hoy/.test(top.sum) && top.ex, `the count line: «${top.sum}»`);
+      ok(top.sum.startsWith(say.sum) && top.ex, `the count line: «${top.sum}»`);
       let s = await small('#x-farms'); ok(!s.length, `small targets at the top: ${s}`); s = await small('#x-all'); ok(!s.length, `small targets in the list: ${s.slice(0, 5)}`);
 
       step = 'farms in sight';
@@ -107,7 +110,7 @@ const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = 
           lab: [...document.querySelectorAll('.d-c__t')].map((x) => x.textContent).join('|'), sum: q('[data-d-sum]').innerText.trim(), empty: [...document.querySelectorAll('#dt-main .dt-nopic')].filter(vis).length,
           wait: document.querySelectorAll('.d-wait').length, want: DT.growers.filter((g) => !g.portrait).length, pics: [...document.querySelectorAll('.x-cover img')].every((i) => i.getAttribute('src') || i.getAttribute('srcset')) }; });
       ok(gr.v === 'grower' && gr.on && gr.h !== h0 && gr.lab !== lab0, `after the switch ${JSON.stringify({ v: gr.v, on: gr.on, h: gr.h })}`);
-      ok(/^5 fincas · 9 cafés hoy/.test(gr.sum) && /^por quién lo cultiva$/i.test(await ev(() => document.querySelector('[data-e-ov1]').innerText.trim())), `the growers view: count «${gr.sum}»`);
+      ok(gr.sum.startsWith(say.sum) && (await ev(() => { const x = document.querySelector('[data-e-ov1]'); return x ? x.innerText.trim() : ''; })).toLowerCase() === say.who, `the growers view: count «${gr.sum}»`);
       ok(gr.empty === 0 && gr.wait === gr.want && gr.pics, `faces to come: ${gr.empty} empty face(s), ${gr.wait} «Retrato por subir» of ${gr.want}`);
       ok((await over()) <= 0 && await whole('.d-c'), `overflow in the growers view ${await over()}`);
       s = await small('#x-farms'); ok(!s.length, `small targets at the top, growers: ${s}`);
@@ -141,7 +144,7 @@ const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = 
       const pn = await ev(() => { const x = document.querySelector('#dt-find-p'); const b = x.querySelector('.l-sheet__b'); const g = (k) => [...x.querySelectorAll(`[data-f-k="${k}"]`)];
         return { title: x.querySelector('#l-sheet-t').textContent.trim(), q: !!x.querySelector('[data-f-q]'), side: b.scrollWidth <= b.clientWidth + 1, taste: g('taste').length, tasteNs: g('taste').every((t) => t.querySelector('svg') && /, \d+ cafés?$/.test(t.querySelector('[data-k-ns]').textContent)),
           max: g('max').map((t) => t.querySelector('span').textContent.trim()).join('|'), maxAsk: g('max')[0].closest('fieldset').querySelector('legend').textContent, maxFit: g('max').every((t) => t.scrollWidth <= t.clientWidth + 1), groups: ['proc', 'vari', 'town'].map((k) => g(k).filter((t) => t.getClientRects().length).length), folded: x.querySelectorAll('details').length, tools: [...x.querySelectorAll('[data-k-tool]')].map((t) => t.getAttribute('data-k-tool')).join(), done: x.querySelector('[data-k-fdone]').textContent.trim() }; });
-      ok(pn.title === 'Buscar, precio y filtros' && pn.q && pn.side && pn.taste === 5 && pn.tasteNs, `the panel: ${JSON.stringify({ title: pn.title, q: pn.q, side: pn.side, taste: pn.taste, ns: pn.tasteNs })}`);
+      ok(pn.title === say.flt && pn.q && pn.side && pn.taste === 5 && pn.tasteNs, `the panel: ${JSON.stringify({ title: pn.title, q: pn.q, side: pn.side, taste: pn.taste, ns: pn.tasteNs })}`);
       ok(pn.max === 'US$18|US$20|US$22|US$25' && /Hasta cuánto/.test(pn.maxAsk) && pn.maxFit, `the price ceilings: ${pn.max} under «${pn.maxAsk}», each in its place: ${pn.maxFit}`);
       ok(pn.groups.every((n) => n >= 3) && pn.folded === 0 && pn.tools === 'farm,lot,crop', `process, variety and town are not all open: ${JSON.stringify(pn.groups)}, ${pn.folded} folded, tools ${pn.tools}`);
       ok(/^Ver (los|9) cafés$/.test(pn.done), `the button says «${pn.done}»`);
@@ -153,8 +156,9 @@ const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = 
       const pr = await ev(() => ({ prices: [...document.querySelectorAll('.l-card .dt-prod__price')].map((x) => Number((x.textContent.match(/US\$(\d+)/) || [])[1])), chip: [...document.querySelectorAll('.e-chips [data-f-rm]')].map((x) => x.textContent.trim()).join('|'), lines: [...document.querySelectorAll('.l-line')].filter((x) => x.getClientRects().length).length }));
       ok(!(await open()).on && pr.prices.length === mx.want && pr.prices.every((n) => n <= 22) && /Hasta US\$22/.test(pr.chip), `«Hasta US$22» shows ${JSON.stringify(pr)}`);
       /* back from the panel the strip is whole under what is fixed at the top, and both buttons say one filter */
-      const land = await ev(() => { const s = document.querySelector('.e-sec').getBoundingClientRect(); const m = document.querySelector('[data-x-mini]'); const mb = m.classList.contains('is-shown') ? m.getBoundingClientRect().bottom : DT.idea.headH(); const n = (x) => { const e = document.querySelector(x); return e && !e.hidden ? e.textContent.trim() : ''; };
-        return { gap: Math.round(s.top - mb), first: Math.round((document.querySelector('.l-card') || document.body).getBoundingClientRect().top), H: innerHeight, page: n('[data-f-n]'), bar: n('[data-e-nb]') }; });
+      /* (in v87, on a computer, farms and flavours are one row: what stops under the header is the whole block, from the two views down) */
+      const land = await ev((row) => { const s = document.querySelector(row && innerWidth >= 1100 ? '.d-top' : '.e-sec').getBoundingClientRect(); const m = document.querySelector('[data-x-mini]'); const mb = m.classList.contains('is-shown') ? m.getBoundingClientRect().bottom : DT.idea.headH(); const n = (x) => { const e = document.querySelector(x); return e && !e.hidden ? e.textContent.trim() : ''; };
+        return { gap: Math.round(s.top - mb), first: Math.round((document.querySelector('.l-card') || document.body).getBoundingClientRect().top), H: innerHeight, page: n('[data-f-n]'), bar: n('[data-e-nb]') }; }, say.off);
       ok(land.gap >= 0 && land.gap <= 40 && land.first < land.H, `after «Ver N cafés» the strip is at ${land.gap}px from the bar and the first coffee at ${land.first}`);
       ok(land.page === '1' && land.bar === '1', `the number of filters: page «${land.page}», bar «${land.bar}»`);
       const two = async () => ev(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; const m = document.querySelector('[data-x-mini]'); const b = document.querySelector('.e-flt').getBoundingClientRect(); const pageIn = b.top >= m.getBoundingClientRect().bottom - 6 && b.bottom <= innerHeight; return { bar: m.classList.contains('is-shown') && vis(m.querySelector('[data-x-find]')), page: pageIn }; });
@@ -204,10 +208,10 @@ const WIDTHS = (process.argv[2] || '390').split(',').map(Number); const FORMS = 
       await p.goBack(); await F4.ready(p); await wait(500); ok(await ev(() => !!document.querySelector('.a-words')), 'back from the coffee does not return to the list');
 
       step = 'english'; await ev(() => DT.setLang('en')); await wait(500);
-      const en = await ev(() => ({ words: [...document.querySelectorAll('.a-words [data-i-view]')].map((x) => x.innerText.trim()).join('|'), cmp: document.querySelector('.d-cmp').textContent.trim(), flt: document.querySelector('.e-flt span').textContent.trim(), ovs: [document.querySelector('[data-e-ov1]'), document.querySelector('#e-ov2')].map((x) => x.textContent.trim()).join('|'), tabs: [...document.querySelectorAll('[data-d-tabs] [data-i-view]')].map((x) => x.getAttribute('aria-label')).join('|'), tiles: [...document.querySelectorAll('[data-d-tile]')].map((x) => x.innerText.trim()).join('|'),
+      const en = await ev(() => ({ words: [...document.querySelectorAll('.a-words [data-i-view]')].map((x) => x.innerText.trim()).join('|'), cmp: document.querySelector('.d-cmp').textContent.trim(), flt: document.querySelector('.e-flt span').textContent.trim(), ovs: [document.querySelector('[data-e-ov1]'), document.querySelector('#e-ov2')].map((x) => (x ? x.textContent.trim() : '')).join('|'), tabs: [...document.querySelectorAll('[data-d-tabs] [data-i-view]')].map((x) => x.getAttribute('aria-label')).join('|'), tiles: [...document.querySelectorAll('[data-d-tile]')].map((x) => x.innerText.trim()).join('|'),
         all: document.querySelector('#x-farms').innerText + document.querySelector('#x-all').innerText + document.querySelector('#dt-find-p').textContent }));
       const left = (en.all.match(/\b(finca[s]?(?! (Miraflores|Villa|El|La))|caficultor\w*|quedan|cafés|sepa|buscar|filtrar|comparar|hasta|retrato|nuevo|últimos|cosecha|municipio|variedad|proceso)\b/gi) || []).slice(0, 6);
-      ok(en.words === 'FARMS|GROWERS' && en.cmp === 'Compare' && en.flt === 'Search, price and filters' && en.ovs === 'By farm|By flavour' && en.tabs === 'Farms|Growers' && en.tiles === 'Chocolate|Caramel|Fruit|Citrus|Floral', `in English: ${JSON.stringify({ words: en.words, cmp: en.cmp, flt: en.flt, ovs: en.ovs, tabs: en.tabs, tiles: en.tiles })}`);
+      ok(en.words === 'FARMS|GROWERS' && en.cmp === 'Compare' && en.flt === say.en.flt && en.ovs === say.en.ovs && en.tabs === 'Farms|Growers' && en.tiles === 'Chocolate|Caramel|Fruit|Citrus|Floral', `in English: ${JSON.stringify({ words: en.words, cmp: en.cmp, flt: en.flt, ovs: en.ovs, tabs: en.tabs, tiles: en.tiles })}`);
       ok(!left.length, `Spanish left in the English page: ${left}`); ok((await over()) <= 0, `overflow in English ${await over()}`);
       ok(!errs.length, `console: ${errs.slice(0, 3)}`);
 

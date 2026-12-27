@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const BASE = (process.env.DT_BASE || 'http://127.0.0.1:8765').replace(/\/(index\.html)?$/, '') + '/index.html';
 const PARTS = (process.argv[2] || '1,2,3,4').split(',').map(Number);
-const ALL = ['v76', 'v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v85', 'v86'];
+const ALL = ['v76', 'v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v85', 'v86', 'v87'];
 (async () => {
   const b = await chromium.launch(); let checks = 0; let fails = 0; const out = [];
   /* open(version, width, height, options) and a small box of tools around the page */
@@ -35,7 +35,7 @@ const ALL = ['v76', 'v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v85
       const n = () => ev(() => { const x = document.querySelector('[data-e2-ans]') || document.querySelector('[data-f-count]'); return x.textContent.match(/\d+(?= caf)/)[0]; });
       const a = await n(); if (await p.$('[data-f-full]')) { await ev(() => document.querySelector('[data-f-full]').click()); await wait(); ok((await n()) === a, `"Ver todos" changes the count from ${a} to ${await n()}`); }
       /* nothing found: no label over an empty space */
-      await set({ taste: [] }, 'zzzz'); ok(await ev(() => { const o = document.querySelector('[data-e-ov1]'); return !o.getClientRects().length || !!document.querySelector('[data-x-idx]').firstElementChild; }), 'with no results the label stays over nothing');
+      await set({ taste: [] }, 'zzzz'); ok(await ev(() => { const o = document.querySelector('[data-e-ov1]'); return !o || !o.getClientRects().length || !!document.querySelector('[data-x-idx]').firstElementChild; }), 'with no results the label stays over nothing');
       await set({}, '');
       /* the count is there for a screen reader before the first search */
       ok(await ev(() => getComputedStyle(document.querySelector('[data-f-count]')).display !== 'none'), 'the live count is not there until the first search');

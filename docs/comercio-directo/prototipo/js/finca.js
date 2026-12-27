@@ -341,7 +341,7 @@
   /* ---------- the farm's own page ---------- */
   K.page = (v, g, post) => {
     const view = I.view(v); const home = `#${v.id}-${DT.lang}`; const town = DT.town(g.town).name; const ps = K.posts(g); const f = I.face(g, 'grower');
-    const hero = DT.hero({ img: g.cover || g.photo, alt: g.coverAlt, pretitle: { en: `${town}, Huila · ${DT.galt(g)}`, es: `${town}, Huila · ${DT.galt(g)}` } }).replace(/<h1 class="banner-title">[^<]*<\/h1>/, () => `<h1 class="banner-title" id="k-pg-t" tabindex="-1">${esc(g.name)}</h1>`);
+    const hero = DT.hero({ img: g.cover || g.photo, alt: g.coverAlt, pretitle: { en: `${town}, Huila · ${DT.galt(g)}`, es: `${town}, Huila · ${DT.galt(g)}` }, btn: v.cafe ? { en: 'See its coffees', es: 'Ver sus cafés' } : null }).replace(/<h1 class="banner-title">[^<]*<\/h1>/, () => `<h1 class="banner-title" id="k-pg-t" tabindex="-1">${esc(g.name)}</h1>`);
     const entry = (p) => `<article class="k-ent" id="k-p-${esc(p.id)}" aria-labelledby="k-p-${esc(p.id)}-t"><span class="dt-photo k-ent__ph">${DT.pic(p.img, '', { sizes: '(max-width:767px) 100vw, 420px' })}</span><div class="k-ent__t"><p class="k-ent__m">${kindTag(p)}<time datetime="${esc(p.d)}">${esc(day(p.d, { year: 'numeric' }))}</time></p><h3 class="dt-title dt-title--sm" id="k-p-${esc(p.id)}-t" tabindex="-1">${esc(DT.t(p.t))}</h3><p class="dt-text">${esc(DT.t(p.lead))}</p>
       <details class="k-ent__d"${p.id === post ? ' open' : ''}><summary><span class="k-ent__a">${esc(T('Keep reading', 'Seguir leyendo'))}</span><span class="k-ent__b">${esc(T('Read less', 'Leer menos'))}</span>${DT.icon('chevd')}</summary><div>${DT.t(p.body).map((x) => `<p class="dt-text">${esc(x)}</p>`).join('')}</div></details></div></article>`;
     const rest = I.order().filter((x) => x.id !== g.id).slice(0, 6);
@@ -492,6 +492,7 @@
 .V .k-seg{position:absolute;top:0;height:6px;border-radius:4px;background:rgba(156,91,59,.42)}
 .V .k-pt{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--copper);box-shadow:0 0 0 2px #fff}
 .V .k-ex{margin-top:16px}
+.V .k-pg__j .dt-eyebrow{margin-bottom:8px}
 .V .k-back{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 .V .k-back .dt-ico{width:16px;height:16px;transform:rotate(180deg)}
 .V .k-tr{display:grid;grid-template-columns:150px repeat(var(--c),minmax(0,1fr));gap:0 12px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}

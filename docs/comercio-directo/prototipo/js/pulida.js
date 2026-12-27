@@ -23,8 +23,8 @@
   const BASE = L.form({});
   const fbtn = (inner, cls = '') => `<button type="button" class="e-flt${cls ? ' ' + cls : ''}" data-f-toggle aria-expanded="false" aria-controls="dt-find-p" aria-haspopup="dialog">${inner}<span class="dt-find__n" data-f-n hidden></span></button>`;
   /* one name for the button and for its panel: half the buyers looked for a price, half for a name, and each half missed its word */
-  const FT = () => T('Search, price and filters', 'Buscar, precio y filtros');
-  const fword = () => `${DT.icon('filter')}<span>${e(FT())}</span>`;
+  const FT = (v) => (v && v.findWord ? v.findWord() : T('Search, price and filters', 'Buscar, precio y filtros'));
+  const fword = (v) => `${DT.icon('filter')}<span>${e(FT(v))}</span>`;
   /* in the circles the growers take two short lines (Familia / Villa Betulia) instead of three ragged ones */
   const parts = (g) => { const w = who(g); const m = DT.lang === 'es' ? /^(\S+) de (.+)$/.exec(w) : /^(.+) (\S+)$/.exec(w); return m ? (DT.lang === 'es' ? [m[1], m[2]] : [m[2].replace(/^./, (c) => c.toUpperCase()), m[1]]) : ['', w]; };
   const circle = (g, view) => { if (view !== 'grower') return e(L.short(g)); const [a, b] = parts(g); return `${a ? `<small>${e(a)}</small> ` : ''}${e(b)}`; };
@@ -33,7 +33,7 @@
   const chips = (v) => `<div class="dt-find__chips e-chips" data-f-chips>${F.chipsHtml(v)}</div>`;
   /* the strip between the farms and the list: a small word says these are flavours, the flavours as plain words, the way to search at the right */
   const sec = (v) => `<div class="e-sec" data-f-sum><div class="e-row"><p class="e-ov" id="e-ov2">${e(T('By flavour', 'Por sabor'))}</p>
-        <div class="e-pills" role="group" aria-labelledby="e-ov2">${tastes('e-pill', (ico, text) => `<span>${e(text)}</span>`)}</div>${fbtn(fword())}</div>
+        <div class="e-pills" role="group" aria-labelledby="e-ov2">${tastes('e-pill', (ico, text) => `<span>${e(text)}</span>`)}</div>${fbtn(fword(v))}</div>
       ${info(v)}${chips(v)}</div>`;
 
   const P = {
@@ -233,7 +233,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
       const tool = (k, ico, t, d) => `<li><button type="button" class="l-tool" data-k-tool="${k}">${K.icon(ico)}<span><b>${e(t)}</b><small>${e(d)}</small></span>${DT.icon('arrow')}</button></li>`;
       return `<div class="k-dim" data-k-fclose hidden></div>
       <div class="l-sheet" id="dt-find-p" role="dialog" aria-modal="true" aria-labelledby="l-sheet-t" hidden>
-        <div class="l-sheet__h"><h3 class="dt-title dt-title--sm" id="l-sheet-t" tabindex="-1">${e(FT())}</h3><button type="button" class="k-x" data-k-fclose aria-label="${e(T('Close', 'Cerrar'))}">${DT.icon('x')}</button></div>
+        <div class="l-sheet__h"><h3 class="dt-title dt-title--sm" id="l-sheet-t" tabindex="-1">${e(FT(this))}</h3><button type="button" class="k-x" data-k-fclose aria-label="${e(T('Close', 'Cerrar'))}">${DT.icon('x')}</button></div>
         <div class="l-sheet__b">
           <div class="dt-find__q"><label class="dt-sr" for="dt-find-q">${e(T('Search a farm or a coffee', 'Buscar una finca o un café'))}</label>${DT.icon('search')}
             <input type="search" id="dt-find-q" class="dt-find__in" data-f-q value="${e(q)}" placeholder="${e(T('Farm, town or variety', 'Finca, municipio o variedad'))}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
@@ -254,7 +254,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
         ${v.tabs(view)}
         <div class="d-pick"><button type="button" class="d-pick__b" data-d-pick aria-expanded="false" aria-controls="d-menu"><span class="dt-photo" data-d-ph></span><span data-d-cur></span>${DT.icon('chevd')}<span class="dt-sr">: ${e(T('go to another farm', 'ir a otra finca'))}</span></button></div>
         <div class="x-minirow" data-x-chips>${v.chips(res, view, v._cur || I.sel())}</div>
-        <button type="button" class="x-find d-find" data-x-find aria-label="${e(FT())}">${DT.icon('filter')}<span class="dt-find__n" data-e-nb hidden></span></button>
+        <button type="button" class="x-find d-find" data-x-find aria-label="${e(FT(v))}">${DT.icon('filter')}<span class="dt-find__n" data-e-nb hidden></span></button>
         <div class="d-menu" id="d-menu" role="group" aria-label="${e(T('Go to a farm', 'Ir a una finca'))}" data-d-menu hidden></div>
       </div></nav>`;
     },
@@ -301,7 +301,7 @@ html:has(.V .x-mini){scroll-padding:150px 0 90px}
     /* the bar has its own row of farms from 768 px: it waits until it can cover the one of the page, so there are never two at once.
        On a phone it names one farm only, and comes in as soon as the two words are behind */
     shown(root, head, blocks, list) {
-      const m = root.querySelector('[data-x-mini]'); const row = this.barFrom || !I.phone(); const t = root.querySelector(row ? '[data-x-idx]' : '.d-top');
+      const m = root.querySelector('[data-x-mini]'); const row = this.barFrom || !I.phone(); const t = root.querySelector(row ? this.barFrom || '[data-x-idx]' : '.d-top') || root.querySelector('[data-x-idx]');
       const on = !!t && !!blocks.length && t.getBoundingClientRect().bottom < head + (row && m ? m.offsetHeight : 2) && list.getBoundingClientRect().bottom > head + 160;
       /* its list of farms closes with it, and when the screen turns and the button is gone */
       const k = root.querySelector('.d-pick'); if (!on || !k || !k.offsetWidth) this.shut(root);
