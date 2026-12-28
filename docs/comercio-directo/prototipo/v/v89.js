@@ -38,7 +38,7 @@
       circles(root).forEach((b) => {
         const was = had.has(b.getAttribute('data-i-farm')); b.classList.toggle('is-seen', was); b.setAttribute('aria-haspopup', 'dialog');
         let s = b.querySelector('[data-s-say]'); if (!s) { s = document.createElement('span'); s.className = 'dt-sr'; s.setAttribute('data-s-say', ''); b.appendChild(s); }
-        s.textContent = was ? T(': see their story again', ': ver su historia otra vez') : T(': see their story', ': ver su historia') + (b.classList.contains('is-out') ? T(', none of its coffees match', ', sin cafés de lo que buscas') : '');
+        s.textContent = (was ? T(': see their story again', ': ver su historia otra vez') : T(': see their story', ': ver su historia')) + (b.classList.contains('is-out') ? T(', none of its coffees match', ', sin cafés de lo que buscas') : '');
       });
     },
     wire(root) {
