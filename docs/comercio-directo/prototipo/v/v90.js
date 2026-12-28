@@ -274,7 +274,7 @@
 @media (max-width:767px){.V .d-bar .x-minin{gap:6px}.V .d-bar .c-cmp{margin-left:auto}.V .d-bar .d-find{margin-left:-6px}}
 @media (min-width:340px) and (max-width:409px){.V .d-pick__b{gap:4px;padding:4px 7px 4px 11px;letter-spacing:-.01em}.V:not(.is-taste) .d-pick__b .dt-photo{display:none}.V .d-pick__b>.dt-ico{width:13px;height:13px}.V.is-taste .d-pick__b{padding-left:5px}.V.is-taste .d-pick__b .dt-photo{width:26px;margin-right:-2px}}
 /* three drawings instead of two: the bar takes half of its margins, so the name of the farm is whole */
-@media (min-width:340px) and (max-width:389px){.V .d-bar .x-minin{margin:0 -9px;gap:5px}.V .d-pick__b{font-size:12px;letter-spacing:-.015em}}
+@media (min-width:340px) and (max-width:389px){.V .s-line{margin-top:10px}.V .d-bar .x-minin{margin:0 -9px;gap:5px}.V .d-bar .d-find{margin-left:-5px}.V .d-pick__b{font-size:12px;letter-spacing:-.015em}}
 @media (min-width:340px) and (max-width:375px){.V.is-taste .d-pick__b{padding-left:11px}.V.is-taste .d-pick__b .dt-photo{display:none}}
 `
   }));

@@ -11,9 +11,10 @@ exports.forms = () => {
   return [...m.matchAll(/"id":\s*"(v\d+)"/g)].map((x) => x[1]);
 };
 
-/* the farms the navigation reaches, in page order (hidden ones too, such as a strip that is not shown yet) */
+/* the farms the navigation reaches, in page order (hidden ones too, such as a strip that is not shown yet).
+   In D2 a faded photo still opens its story, but it is not offered as a result: it does not count */
 exports.navIds = (p) => p.evaluate(() => [...new Set([...document.querySelectorAll('#dt-main [data-i-farm]')]
-  .filter((el) => !el.closest('[data-x-block]')).map((el) => el.getAttribute('data-i-farm')))]);
+  .filter((el) => !el.closest('[data-x-block]') && !el.classList.contains('is-out')).map((el) => el.getAttribute('data-i-farm')))]);
 
 /* the farm blocks on the page, in order */
 exports.blocks = (p) => p.$$eval('#dt-main [data-x-block]', (x) => x.map((e) => e.getAttribute('data-x-block')));

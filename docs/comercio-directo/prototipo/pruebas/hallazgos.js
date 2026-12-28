@@ -39,7 +39,8 @@ const ALL = ['v76', 'v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v85
       await set({}, '');
       /* the count is there for a screen reader before the first search */
       ok(await ev(() => getComputedStyle(document.querySelector('[data-f-count]')).display !== 'none'), 'the live count is not there until the first search');
-      if (w >= 768 && id !== 'v83') { let two = 0; for (let y = 0; y < 900; y += 14) { const r = await ev((d) => { const s = document.querySelector('#x-farms').getBoundingClientRect().top + scrollY; scrollTo(0, s + d); return new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(() => { const m = document.querySelector('[data-x-mini]'); const row = document.querySelector('[data-x-idx]').getBoundingClientRect(); q(m.classList.contains('is-shown') && row.bottom > m.getBoundingClientRect().bottom + 12 ? 1 : 0); }))); }, y); two += r; } ok(!two, `two rows of farms at once in ${two} places`); }
+      /* (v91 has no row of farms at all) */
+      if (w >= 768 && !['v83', 'v91'].includes(id)) { let two = 0; for (let y = 0; y < 900; y += 14) { const r = await ev((d) => { const s = document.querySelector('#x-farms').getBoundingClientRect().top + scrollY; scrollTo(0, s + d); return new Promise((q) => requestAnimationFrame(() => requestAnimationFrame(() => { const m = document.querySelector('[data-x-mini]'); const ix = document.querySelector('[data-x-idx]'); const row = (ix.querySelector('.d-row') || ix).getBoundingClientRect(); q(m.classList.contains('is-shown') && row.bottom > m.getBoundingClientRect().bottom + 12 ? 1 : 0); }))); }, y); two += r; } ok(!two, `two rows of farms at once in ${two} places`); }
     }]);
     if (w === 390) J.push([id, w, h, {}, async ({ p, ok, ev, to, wait }) => {
       /* the bar's list of farms closes when the view changes and when the keyboard leaves it */

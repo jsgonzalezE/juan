@@ -63,7 +63,7 @@ const FORMS = F4.forms();
       await p.focus('[data-f-k="town"][data-f-v="acevedo"]'); await p.keyboard.press('Space'); await p.waitForTimeout(150);
       await p.focus('[data-f-k="proc"][data-f-v="washed"]'); await p.keyboard.press('Space'); await p.waitForTimeout(150);
       ok(await p.evaluate(() => document.activeElement && document.activeElement.matches('[data-f-v="washed"]')), `${tag} pressing a filter lost the focus: ${await active()}`);
-      const towns = await p.evaluate(() => { const ids = [...new Set([...document.querySelectorAll('#dt-main [data-i-farm]')].filter((el) => !el.closest('[data-x-block]')).map((el) => el.getAttribute('data-i-farm')))]; return [...new Set(ids.map((g) => (DT.grower(g) || {}).town))]; });
+      const towns = await p.evaluate(() => { const ids = [...new Set([...document.querySelectorAll('#dt-main [data-i-farm]')].filter((el) => !el.closest('[data-x-block]') && !el.classList.contains('is-out')).map((el) => el.getAttribute('data-i-farm')))]; return [...new Set(ids.map((g) => (DT.grower(g) || {}).town))]; });
       const btowns = await p.evaluate(() => [...new Set([...document.querySelectorAll('#dt-main [data-x-block]')].map((e) => (DT.grower(e.getAttribute('data-x-block')) || {}).town))]);
       const names = await p.$$eval('#dt-main [data-lotcard]', (s) => s.map((x) => DT.lot(x.getAttribute('data-lotcard')).process.es));
       ok(towns.length === 1 && towns[0] === 'acevedo' && btowns.length === 1 && btowns[0] === 'acevedo' && (await p.textContent('[data-f-n]')) === '2', `${tag} Acevedo + Lavado: towns in the navigation ${towns}, in the blocks ${btowns}, badge ${await p.textContent('[data-f-n]')}`);
