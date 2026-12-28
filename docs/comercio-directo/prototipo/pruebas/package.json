@@ -1,0 +1,11 @@
+{
+  "name": "comercio-directo-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas del prototipo de la categoría Comercio directo",
+  "scripts": {
+    "todas": "bash todas.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}
